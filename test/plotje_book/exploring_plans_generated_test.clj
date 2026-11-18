@@ -203,7 +203,7 @@
     [gs]
     (and
      (= 3 (count gs))
-     (every? (fn* [p1__90169#] (= 50 (:n-points p1__90169#))) gs)))
+     (every? (fn* [p1__82892#] (= 50 (:n-points p1__82892#))) gs)))
    v49_l190)))
 
 
@@ -307,9 +307,9 @@
     (and
      (> (count bars) 3)
      (every?
-      (fn* [p1__90170#] (< (:lo p1__90170#) (:hi p1__90170#)))
+      (fn* [p1__82893#] (< (:lo p1__82893#) (:hi p1__82893#)))
       bars)
-     (every? (fn* [p1__90171#] (pos? (:count p1__90171#))) bars)))
+     (every? (fn* [p1__82894#] (pos? (:count p1__82894#))) bars)))
    v74_l266)))
 
 
@@ -515,7 +515,7 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__90172#] (Math/sin (* p1__90172# 0.3))) (range 30))}))
+   (map (fn* [p1__82895#] (Math/sin (* p1__82895# 0.3))) (range 30))}))
 
 
 (def v114_l439 (-> wave (pj/lay-line :x :y)))
@@ -760,20 +760,24 @@
    v161_l615)))
 
 
-(def v164_l623 (:panels faceted-plan))
+(def
+ v164_l624
+ (->> faceted-plan :panels (mapv (juxt :x-domain :y-domain))))
 
 
-(deftest t165_l625 (is ((fn [ps] (every? :x-domain ps)) v164_l623)))
+(deftest
+ t165_l628
+ (is ((fn [ds] (and (= 3 (count ds)) (apply = ds))) v164_l624)))
 
 
-(def v167_l631 (mapv :y-domain (:panels faceted-plan)))
+(def v167_l635 (mapv :y-domain (:panels faceted-plan)))
 
 
-(deftest t168_l633 (is ((fn [ds] (apply = ds)) v167_l631)))
+(deftest t168_l637 (is ((fn [ds] (apply = ds)) v167_l635)))
 
 
 (def
- v170_l638
+ v170_l642
  (def
   free-y-plan
   (->
@@ -784,89 +788,89 @@
    pj/plan)))
 
 
-(def v171_l645 (mapv :y-domain (:panels free-y-plan)))
+(def v171_l649 (mapv :y-domain (:panels free-y-plan)))
 
 
-(deftest t172_l647 (is ((fn [ds] (not (apply = ds))) v171_l645)))
+(deftest t172_l651 (is ((fn [ds] (not (apply = ds))) v171_l649)))
 
 
 (def
- v174_l652
+ v174_l656
  (select-keys
   faceted-plan
   [:layout-type :grid :total-width :total-height]))
 
 
 (deftest
- t175_l654
- (is ((fn [m] (= :facet-grid (:layout-type m))) v174_l652)))
+ t175_l658
+ (is ((fn [m] (= :facet-grid (:layout-type m))) v174_l656)))
 
 
-(def v177_l658 (pj/valid-plan? faceted-plan))
+(def v177_l662 (pj/valid-plan? faceted-plan))
 
 
-(deftest t178_l660 (is (true? v177_l658)))
+(deftest t178_l664 (is (true? v177_l662)))
 
 
-(def v180_l670 (pj/valid-plan? tiny-plan))
+(def v180_l674 (pj/valid-plan? tiny-plan))
 
 
-(deftest t181_l672 (is (true? v180_l670)))
+(deftest t181_l676 (is (true? v180_l674)))
 
 
-(def v182_l674 (pj/valid-plan? iris-plan))
+(def v182_l678 (pj/valid-plan? iris-plan))
 
 
-(deftest t183_l676 (is (true? v182_l674)))
+(deftest t183_l680 (is (true? v182_l678)))
 
 
-(def v184_l678 (pj/valid-plan? hist-plan))
+(def v184_l682 (pj/valid-plan? hist-plan))
 
 
-(deftest t185_l680 (is (true? v184_l678)))
+(deftest t185_l684 (is (true? v184_l682)))
 
 
-(def v186_l682 (pj/valid-plan? bar-plan))
+(def v186_l686 (pj/valid-plan? bar-plan))
 
 
-(deftest t187_l684 (is (true? v186_l682)))
+(deftest t187_l688 (is (true? v186_l686)))
 
 
-(def v188_l686 (pj/valid-plan? lm-plan))
+(def v188_l690 (pj/valid-plan? lm-plan))
 
 
-(deftest t189_l688 (is (true? v188_l686)))
+(deftest t189_l692 (is (true? v188_l690)))
 
 
-(def v190_l690 (pj/valid-plan? final-plan))
+(def v190_l694 (pj/valid-plan? final-plan))
 
 
-(deftest t191_l692 (is (true? v190_l690)))
+(deftest t191_l696 (is (true? v190_l694)))
 
 
 (def
- v193_l696
+ v193_l700
  (pj/explain-plan (assoc tiny-plan :width "not-a-number")))
 
 
-(deftest t194_l698 (is (some? v193_l696)))
+(deftest t194_l702 (is (some? v193_l700)))
 
 
 (def
- v196_l707
+ v196_l711
  (-> tiny-plan :panels first :layers first :groups first :xs type))
 
 
 (deftest
- t197_l717
- (is ((fn [t] (not= clojure.lang.PersistentVector t)) v196_l707)))
+ t197_l721
+ (is ((fn [t] (not= clojure.lang.PersistentVector t)) v196_l711)))
 
 
 (def
- v199_l721
+ v199_l725
  (-> tiny-plan :panels first :layers first :groups first :xs vec))
 
 
 (deftest
- t200_l731
- (is ((fn [v] (and (vector? v) (number? (first v)))) v199_l721)))
+ t200_l735
+ (is ((fn [v] (and (vector? v) (number? (first v)))) v199_l725)))

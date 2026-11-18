@@ -169,22 +169,22 @@
 (def v41_l232 two-up-png)
 
 
-(def v43_l245 (pj/membrane->plot iris-membrane :svg {}))
+(def v43_l241 (pj/membrane->plot iris-membrane :svg {}))
 
 
-(deftest t44_l247 (is ((fn [v] (= :svg (first v))) v43_l245)))
+(deftest t44_l243 (is ((fn [v] (= :svg (first v))) v43_l241)))
 
 
-(def v46_l253 (pj/membrane->plot iris-membrane :bufimg {}))
+(def v46_l249 (pj/membrane->plot iris-membrane :bufimg {}))
 
 
 (deftest
- t47_l255
- (is ((fn [v] (instance? java.awt.image.BufferedImage v)) v46_l253)))
+ t47_l251
+ (is ((fn [v] (instance? java.awt.image.BufferedImage v)) v46_l249)))
 
 
 (def
- v49_l284
+ v49_l280
  (def
   clipped-membrane
   (->
@@ -197,36 +197,36 @@
 
 
 (def
- v51_l297
+ v51_l293
  (->>
   (ui/children clipped-membrane)
   (tree-seq coll? seq)
   (filter
-   (fn* [p1__90576#] (instance? membrane.ui.ScissorView p1__90576#)))
-  (mapv (fn* [p1__90577#] (select-keys p1__90577# [:offset :bounds])))))
+   (fn* [p1__86205#] (instance? membrane.ui.ScissorView p1__86205#)))
+  (mapv (fn* [p1__86206#] (select-keys p1__86206# [:offset :bounds])))))
 
 
 (deftest
- t52_l302
+ t52_l298
  (is
   ((fn
     [rects]
     (and
      (= 2 (count rects))
-     (some (fn* [p1__90578#] (= [0 0] (:offset p1__90578#))) rects)
+     (some (fn* [p1__86207#] (= [0 0] (:offset p1__86207#))) rects)
      (some
-      (fn* [p1__90579#] (every? pos? (:offset p1__90579#)))
+      (fn* [p1__86208#] (every? pos? (:offset p1__86208#)))
       rects)))
-   v51_l297)))
+   v51_l293)))
 
 
-(def v54_l318 (pj/valid-membrane? iris-membrane))
+(def v54_l314 (pj/valid-membrane? iris-membrane))
 
 
-(deftest t55_l320 (is (true? v54_l318)))
+(deftest t55_l316 (is (true? v54_l314)))
 
 
-(def v57_l325 (some? (pj/explain-membrane {:not :a-membrane})))
+(def v57_l321 (some? (pj/explain-membrane {:not :a-membrane})))
 
 
-(deftest t58_l327 (is (true? v57_l325)))
+(deftest t58_l323 (is (true? v57_l321)))

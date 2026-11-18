@@ -149,7 +149,12 @@ gapminder-2007
  [(fn [fr] (= [:linear :log]
               (->> (pj/plan fr)
                    :sub-plots
-                   (mapv #(-> % :plan :panels first :x-scale :type)))))])
+                   (mapv #(-> %
+                              :plan
+                              :panels
+                              first
+                              :x-scale
+                              :type)))))])
 
 ;; On the left most countries are pressed against the edge, because a
 ;; few rich ones stretch the axis. The log plot spreads them out, since
@@ -513,8 +518,7 @@ gapminder-2007
 
 ;; That error is about the scale type, not about the column: a
 ;; categorical column mapped to `:color` is drawn from a palette
-;; without any type being named. Which of the two happens is settled
-;; below.
+;; without any type being named.
 
 ;; ### A log scale on an appearance aesthetic
 ;;
@@ -1052,11 +1056,11 @@ gapminder-2007
       (= ["2" "1"] on-axis on-color on-shape)))])
 
 ;; A category the domain leaves out is still drawn, ordered after the
-;; ones listed, and Plotje says so -- an incomplete list is usually a
+;; ones listed, and Plotje prints a warning -- an incomplete list is usually a
 ;; typo or a stale set of names rather than a request.
 ;;
 ;; A name the data does not hold is the other side of the same
-;; comparison, and is reported too: a `:domain` orders the categories
+;; comparison, and prints a warning too: a `:domain` orders the categories
 ;; the data holds and adds none to them, so the extra name is dropped
 ;; and no band is drawn for it. ggplot2's
 ;; `scale_x_discrete(limits = ...)` draws an empty band there instead.
@@ -1161,8 +1165,9 @@ gapminder-2007
 ;; The range is the extent of drawn values the scale produces: an
 ;; interval of radii for a `:size` column, an interval of opacities for
 ;; an `:alpha` column, a gradient for a numeric `:color` or `:fill`
-;; one. Those four aesthetics write it under a `:range` key -- two
-;; numbers for the first pair, a gradient for the second.
+;; column. Those four aesthetics write it under a `:range` key -- two
+;; numbers for `:size` and `:alpha`, a gradient for `:color` and
+;; `:fill`.
 ;;
 ;; An axis has none to set, since the panel size determines it -- the
 ;; error is shown [above](#what-each-aesthetics-scale-takes). `:shape` spans
@@ -1388,10 +1393,11 @@ gapminder-2007
 ;;
 ;; `:by :area` works the same way on every mark, because what each mark
 ;; draws an aesthetic as -- a radius, an opacity -- is known before any
-;; value is scaled. `:point` is the one built-in layer type that says so
-;; itself, under `:varies`: it draws `:size` as a radius and `:alpha`
-;; as an opacity. A registered mark drawing a stroke would say it
-;; draws a width. What the mark draws also fixes how the area grows
+;; value is scaled. Among the built-in layer types only `:point`
+;; records this, under `:varies`: it draws `:size` as a radius and
+;; `:alpha` as an opacity. A layer type registered as an extension, with
+;; a mark drawing a stroke, would record under `:varies` that it draws
+;; `:size` as a width. What the mark draws also fixes how the area grows
 ;; with it: as the square for a radius, linearly for a width.
 
 (:varies (layer-type/lookup :point))
@@ -1409,8 +1415,8 @@ gapminder-2007
 ;; layer, so a column mapped to that aesthetic changes nothing. Plotje
 ;; warns and draws no legend for it, and the warning names the marks
 ;; that do vary it. A mark that does not take the aesthetic as a layer
-;; option at all -- `:bar` and `:area` do not take `:size` -- reports
-;; it as an option it does not recognize instead. Registering a mark
+;; option at all -- `:bar` and `:area` do not take `:size` -- prints a
+;; warning that it does not recognize the option instead. Registering a mark
 ;; that declares its own is covered in
 ;; [Extensibility](./plotje_book.extensibility.html).
 
@@ -1841,8 +1847,9 @@ gapminder-2007
 ;; appearance aesthetic, so two layers reading `:size` through
 ;; different scales report an error in the same way.
 ;;
-;; A layer that names no scale is no disagreement, on any aesthetic:
-;; it is drawn against whichever scale the plot settles on. Only the
+;; A layer that names no scale does not disagree with the others, on
+;; any aesthetic: the layer is drawn against whichever scale the plot
+;; settles on. Only the
 ;; layers that named one are compared. Two layers naming different
 ;; scales report an error, and the message says the two ways out -- name
 ;; the same scale in each mapping, or set it once with `pj/scale`.

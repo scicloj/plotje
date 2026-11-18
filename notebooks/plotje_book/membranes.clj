@@ -231,10 +231,6 @@ iris-membrane
 
 two-up-png
 
-;; Plotje produces values that any Membrane consumer can draw, so
-;; Plotje plots compose with hand-built Membrane elements. Nothing about the
-;; value type is Plotje-specific beyond the namespaced title key.
-
 ;; ## Rendering through Plotje's backends
 ;;
 ;; The composition shortcut `pj/plot` is the convenience case; the
@@ -332,4 +328,5 @@ two-up-png
 ;;   five-stage pipeline and where the membrane stage fits.
 ;; - [Extensibility](./plotje_book.extensibility.html) -- adding a
 ;;   new format by registering a `membrane->plot` defmethod, plus
-;;   the other extension points (marks, stats, scales, coordinates).
+;;   the other extension points (marks, statistics and
+;;   position adjustments).

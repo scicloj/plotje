@@ -62,7 +62,7 @@
 ;; A layer naming other columns adds no panel either. The layer's
 ;; columns are drawn against the axes the panel already has, each axis
 ;; covers every column drawn on it and is titled by all of them, and
-;; each layer takes a colour and a legend entry naming its columns:
+;; each layer takes a color and a legend entry naming its columns:
 
 (-> measurements
     (pj/lay-point :height :weight)
@@ -70,19 +70,25 @@
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)
                                plan (pj/plan v)
-                               [lo hi] (:x-domain (first (:panels plan)))]
+                               [lo hi] (-> plan
+                                           :panels
+                                           first
+                                           :x-domain)]
                            (and (= 1 (:panels s))
                                 (= "height, depth" (:x-label plan))
                                 ;; :height runs 1-4 and :depth 1.6-4.7
                                 (< lo 1) (> hi 4.7)
                                 (= ["height" "depth"]
-                                   (mapv :label (:entries (:legend plan)))))))])
+                                   (->> plan
+                                        :legend
+                                        :entries
+                                        (mapv :label))))))])
 
-;; How the colour of each layer is decided -- a colour it specifies, a
-;; `:color` on the pose, or a layer coloured by a column -- is in
+;; How the color of each layer is decided -- a color it specifies, a
+;; `:color` on the pose, or a layer colored by a column -- is in
 ;; [Pose Rules](./plotje_book.pose_rules.html#rule-lp5-the-layers-of-a-leaf-share-its-panel),
 ;; and [Inference Rules](./plotje_book.inference_rules.html#multi-layer-plots)
-;; shows a colour specified on each layer and a layer coloured by a
+;; shows a color specified on each layer and a layer colored by a
 ;; column.
 
 ;; ### The panel's columns
@@ -98,7 +104,11 @@
     pj/lay-smooth)
 
 (kind/test-last [(fn [v] (= [:height :weight]
-                            ((juxt :x :y) (second (:layers (pj/draft v))))))])
+                            (-> v
+                                pj/draft
+                                :layers
+                                second
+                                ((juxt :x :y)))))])
 
 ;; The layer that names no columns may be written first. A `pj/lay-*`
 ;; call does not read the data's columns when it is called; the layer
@@ -110,7 +120,10 @@
     (pj/lay-point :height :weight))
 
 (kind/test-last [(fn [v] (= [[:height :weight] [:height :weight]]
-                            (mapv (juxt :x :y) (:layers (pj/draft v)))))])
+                            (->> v
+                                 pj/draft
+                                 :layers
+                                 (mapv (juxt :x :y)))))])
 
 ;; A layer that names one column reads the panel's column on the other
 ;; axis, where its layer type draws from two columns. The line below
@@ -121,8 +134,15 @@
     (pj/lay-line {:y :depth}))
 
 (kind/test-last [(fn [v] (and (= [:height :depth]
-                                 ((juxt :x :y) (second (:layers (pj/draft v)))))
-                              (some #{"weight, depth"} (:texts (pj/svg-summary v)))))])
+                                 (-> v
+                                     pj/draft
+                                     :layers
+                                     second
+                                     ((juxt :x :y))))
+                              (some #{"weight, depth"}
+                                    (-> v
+                                        pj/svg-summary
+                                        :texts))))])
 
 ;; A layer type that can draw from one column is not given a second
 ;; column. A rug draws from one column, so the rug below marks `:depth`
@@ -132,7 +152,10 @@
     (pj/lay-point :height :weight)
     (pj/lay-rug {:x :depth}))
 
-(kind/test-last [(fn [v] (let [rug (second (:layers (pj/draft v)))]
+(kind/test-last [(fn [v] (let [rug (-> v
+                                       pj/draft
+                                       :layers
+                                       second)]
                            (and (= :depth (:x rug))
                                 (nil? (:y rug)))))])
 
@@ -151,18 +174,18 @@
 
 ;; The cells of a facet over columns are made from the panel's columns,
 ;; and the facet replaces the column on the axis it names. Below, the
-;; point layer names `:weight`, so it is drawn in the `:weight` panel.
+;; line layer names `:weight`, so it is drawn in the `:weight` panel.
 ;; The `:depth` panel keeps the panel's `:height` on `:x`. No layer
 ;; names `:depth`, so that panel draws the layer type inferred from
-;; `:height` and `:depth`, which is a scatter too:
+;; `:height` and `:depth`, a scatter, and not the line:
 
 (-> measurements
-    (pj/lay-point :height :weight)
+    (pj/lay-line :height :weight)
     (pj/facet {:y [:weight :depth]}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= {:panels 2 :points 8}
-                                   (select-keys s [:panels :points]))
+                           (and (= {:panels 2 :points 4 :lines 1}
+                                   (select-keys s [:panels :points :lines]))
                                 ;; each panel titled by its own column on :y,
                                 ;; and the shared :x titled once
                                 (= ["weight" "depth" "height"]
@@ -203,8 +226,16 @@
                               (= 9 (:panels (pj/svg-summary v)))
                               ;; bars on the diagonal, points elsewhere
                               (= [:bar :point :point :point :bar :point :point :point :bar]
-                                 (mapv #(:mark (first (:layers (first (:panels (:plan %))))))
-                                       (:sub-plots (pj/plan v))))))])
+                                 (->> v
+                                      pj/plan
+                                      :sub-plots
+                                      (mapv #(-> %
+                                                 :plan
+                                                 :panels
+                                                 first
+                                                 :layers
+                                                 first
+                                                 :mark))))))])
 
 ;; `pj/matrix` writes that facet from the list of columns:
 
@@ -227,7 +258,9 @@
     (pj/facet :species))
 
 (kind/test-last [(fn [v] (let [panels (:panels (pj/plan v))
-                               [lo hi] (:x-domain (first panels))]
+                               [lo hi] (-> panels
+                                           first
+                                           :x-domain)]
                            (and (= 2 (:panels (pj/svg-summary v)))
                                 (apply = (map :x-domain panels))
                                 (apply = (map :y-domain panels))
@@ -271,11 +304,12 @@
 ;; rule for which cells share an axis, and how `:share-scales` changes it.
 
 ;; A `pj/lay-*` call on an arrangement **adds its layer at the root** of
-;; the composite. The layer is **drawn in every cell that fits it**. A
-;; cell fits the layer when two things hold: on each axis the layer
-;; names, the cell's panel draws no other column, and the cell's columns
-;; together with the layer's are a number of columns the layer type
-;; reads. In the arrangement above, `pj/lay-point` names no columns, and
+;; the composite. The layer is **drawn in the cells it fits**: the cells
+;; whose columns agree with the columns the layer names, and whose
+;; number of columns the layer type can draw -- two for a scatter or a
+;; trend line, one for a histogram. [Rule
+;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it) in Pose
+;; Rules states the rule exactly. In the arrangement above, `pj/lay-point` names no columns, and
 ;; each cell draws two, so the points are drawn in every cell. Here the
 ;; line of `:weight` against `:depth` is drawn in the second cell only:
 
@@ -299,9 +333,9 @@
                               (= "" (with-out-str (pj/plan v)))))])
 
 ;; A call naming one column, of a layer type that draws from two
-;; columns, is drawn in every cell whose panel draws no other column on
-;; that axis, and reads the cell's column on the other axis, as on a
-;; leaf.
+;; columns, is drawn in every cell that draws the same column on that
+;; axis, or none, and reads the cell's column on the other axis, as on
+;; a leaf.
 ;;
 ;; Where no cell fits the layer, the layer is drawn in every cell,
 ;; beside each cell's own layers, as the layers of a single pose share
@@ -455,7 +489,10 @@
                                          (pj/facet :species)
                                          (pj/facet {:y [:weight :depth]}))))))])
 
-;; `:col` and `:row` are aesthetics, so a facet written on an arranged
+;; `:col` and `:row` are the panel aesthetics: they decide which panel
+;; a row is drawn in, rather than how a mark looks (see
+;; [Aesthetic](./plotje_book.glossary.html#aesthetic)). A mapping on an
+;; arranged pose reaches every cell, so a facet written on an arranged
 ;; pose reaches every cell:
 
 (-> (pj/arrange [(pj/pose measurements :height :weight)

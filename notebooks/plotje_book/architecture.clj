@@ -138,9 +138,9 @@ graph LR
 ;;
 ;; Every intermediate value can be inspected with `kind/pprint`. The
 ;; same pipeline can be
-;; extended by registering new methods at any stage -- mark, stat,
-;; scale, coordinate system, output format -- without modifying the
-;; core.
+;; extended by registering new methods at several stages -- mark, stat,
+;; position adjustment, output format -- without modifying the core.
+;; The scale types and the coordinate systems are fixed sets.
 ;; The [Extensibility](./plotje_book.extensibility.html)
 ;; chapter walks each extension point.
 
@@ -205,7 +205,7 @@ trace-pose
 ;; alongside layer-specific keys (`:mark`, `:stat`). The layer
 ;; engine downstream receives a uniform shape regardless of where each
 ;; mapping was originally specified. Keys prefixed with double
-;; underscores (e.g. `:__panel-idx`) are internal markers; they pass
+;; underscores (such as `:__panel-idx`) are internal markers; they pass
 ;; through the plan stage and follow the Clojure "do not consume"
 ;; convention.
 ;;
@@ -542,9 +542,9 @@ graph LR
 ;; the user-facing convenience, produces the identical plan.
 ;;
 ;; The same property allows inspection at any stage: stop the chain
-;; before the next step. `(-> data ... pj/pose->draft
-;; kind/pprint)` shows the draft; `(-> data ... pj/pose->draft
-;; pj/draft->plan)` shows the plan.
+;; before the next step. A thread that ends in `pj/pose->draft` returns
+;; the draft, and `kind/pprint` after it shows the draft; a thread that
+;; ends in `pj/draft->plan` returns the plan.
 
 ;; ## Where Inference Happens
 ;;
@@ -585,7 +585,7 @@ graph LR
 ;;   drafting. `pj/->pose`, `pj/pose` and the `pj/lay-*` functions read
 ;;   no column of the data when they are called: a layer naming no
 ;;   column is given its columns when the pose is drafted, and a layer
-;;   left without a column is reported then.
+;;   left without a column reports an error then.
 ;; - **Layer-type inference** is written into the draft. A pose with no
 ;;   `pj/lay-*` call is given one layer, of the type its columns choose:
 ;;   a categorical x with a numerical y gives a boxplot, a temporal x
@@ -929,9 +929,10 @@ faceted-clinics
 ;;
 ;; A facet over columns is kept on the pose as written, and expanded
 ;; into a composite of one cell per column. A series faceted by the key
-;; column the series pivot adds asks for the same panels, so it is first
-;; rewritten into a facet over the columns of the series, and then
-;; expanded like any other, here on weekly counts of visits:
+;; column the series pivot adds draws the same panels as a facet over
+;; the columns of the series. `pj/pose->draft` first rewrites the
+;; series into that facet over columns, and then expands the facet like
+;; any other, here on weekly counts of visits:
 
 (def weekly-visits
   {:week [1 2 3 4]
@@ -1055,7 +1056,7 @@ series-by-key
 
 ;; | Stage | Type | Coordinates |
 ;; |:------|:-----|:------------|
-;; | Pose | Plain map (leaf or composite) | N/A (declarative) |
+;; | Pose | Plain map (leaf or composite) | None (declarative) |
 ;; | Draft | `LeafDraft` (`:layers`, `:opts`) or `CompositeDraft` (`:sub-drafts`, `:chrome-spec`, `:layout`, `:width`, `:height`) record | None for a leaf; drawing units for where a composite's cells sit (`:layout`) |
 ;; | Plan | `Plan` or `CompositePlan` record (with `PlanLayer` records and dtype buffers) | Data space (marks); drawing units (layout) |
 ;; | Membrane | Record tree (membrane.ui primitives in a vector) | Drawing units |
@@ -1087,4 +1088,4 @@ series-by-key
 ;; ## What's Next
 ;;
 ;; - [**Exploring Plans**](./plotje_book.exploring_plans.html) -- a hands-on tour of the plan stage, building intuition for the data shape that the pipeline produces
-;; - [**Extensibility**](./plotje_book.extensibility.html) -- add custom marks, stats, scales, coordinate systems, and output formats by extending the multimethods at each pipeline stage
+;; - [**Extensibility**](./plotje_book.extensibility.html) -- add custom marks, statistics, position adjustments and output formats by extending the multimethods of the pipeline stages

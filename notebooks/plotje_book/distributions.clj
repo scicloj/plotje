@@ -87,7 +87,11 @@
     pj/lay-density)
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)
-                               domain #(-> % pj/plan :panels first :x-domain)]
+                               domain #(-> %
+                                           pj/plan
+                                           :panels
+                                           first
+                                           :x-domain)]
                            (and (= 1 (:panels s))
                                 (= 10 (:polygons s))
                                 (= [4.12 8.08] (domain v))
@@ -177,11 +181,34 @@
                                     :panels
                                     first
                                     :x-domain))
-                 (= [[4.3 7.9] [4.3 7.9] [4.3 7.9]] per-group))))])
+                 (= [[4.3 7.9] [4.3 7.9] [4.3 7.9]] per-group)
+                 ;; At each end, a curve is near zero unless its species
+                 ;; holds that end's value: setosa holds the smallest
+                 ;; length, virginica the largest.
+                 (let [ends (mapv (fn [g]
+                                    (let [ys (:ys g)
+                                          peak (reduce max ys)]
+                                      [(:label g)
+                                       (> (first ys) (* 0.1 peak))
+                                       (> (last ys) (* 0.1 peak))]))
+                                  (-> v
+                                      pj/plan
+                                      :panels
+                                      first
+                                      :layers
+                                      first
+                                      :groups))]
+                   (= [["setosa" true false]
+                       ["versicolor" false false]
+                       ["virginica" false true]]
+                      ends)))))])
 
-;; Each curve is estimated across every species' values, not only its
-;; own, so all three share one interval and each falls away to nothing at
-;; both ends. Pass `{:trim true}` to estimate each species over its own
+;; Each curve is estimated over the range of every species' values, not
+;; only its own, so all three share one interval. A curve falls away to
+;; nothing at an end its species' values stop short of. Setosa holds the
+;; smallest sepal length and virginica the largest, so the setosa curve is
+;; cut off at the left end of the interval and the virginica curve at the
+;; right end. Pass `{:trim true}` to estimate each species over its own
 ;; values instead. Trimming shows where each group's data lies, at the
 ;; cost of cutting each curve off at its extremes.
 
@@ -271,7 +298,11 @@
 
 (kind/test-last
  [(fn [v] (let [s (pj/svg-summary v)
-                domain #(-> % pj/plan :panels first :x-domain)]
+                domain #(-> %
+                            pj/plan
+                            :panels
+                            first
+                            :x-domain)]
             (and (= 1 (:panels s))
                  (= 1 (:polygons s))
                  (= 150 (:lines s))
@@ -359,8 +390,12 @@
     (let [s (pj/svg-summary v)
           plan (pj/plan (-> (rdatasets/reshape2-tips)
                             (pj/lay-boxplot :day :total-bill {:color :smoker})))
-          box-layer (first (filter #(= :boxplot (:mark %))
-                                   (:layers (first (:panels plan)))))]
+          box-layer (->> plan
+                         :panels
+                         first
+                         :layers
+                         (filter #(= :boxplot (:mark %)))
+                         first)]
       (and (= 1 (:panels s))
            (= 8 (:polygons s))
            (pos? (:lines s))
@@ -426,8 +461,12 @@
     (let [s (pj/svg-summary v)
           plan (pj/plan (-> (rdatasets/reshape2-tips)
                             (pj/lay-violin :day :total-bill {:color :smoker})))
-          viol-layer (first (filter #(= :violin (:mark %))
-                                    (:layers (first (:panels plan)))))]
+          viol-layer (->> plan
+                          :panels
+                          first
+                          :layers
+                          (filter #(= :violin (:mark %)))
+                          first)]
       (and (= 1 (:panels s))
            (= 8 (:polygons s))
            (= 2 (count (:color-categories viol-layer))))))])
@@ -446,15 +485,26 @@
 ;; ## [Ridgeline](https://en.wikipedia.org/wiki/Ridgeline_plot) Plot
 ;;
 ;; Overlapping density curves stacked vertically by category -- good
-;; for comparing distribution shapes across many groups.
+;; for comparing distribution shapes across many groups. The category is
+;; given first and drawn on the vertical axis, with the measurement along
+;; the horizontal axis -- the reverse of ggridges'
+;; `aes(x = value, y = group)`.
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-ridgeline :species :sepal-length))
 
 (kind/test-last
- [(fn [v] (let [s (pj/svg-summary v)]
+ [(fn [v] (let [s (pj/svg-summary v)
+                panel (-> v
+                          pj/plan
+                          :panels
+                          first)]
             (and (= 1 (:panels s))
-                 (pos? (:polygons s)))))])
+                 (pos? (:polygons s))
+                 ;; the species on the vertical axis, sepal length along
+                 ;; the horizontal one
+                 (= ["setosa" "versicolor" "virginica"] (vec (:y-domain panel)))
+                 (every? number? (:x-domain panel)))))])
 
 ;; ## Colored Ridgeline
 ;;
@@ -471,7 +521,7 @@
 ;; ## Comparing Multiple Columns
 ;;
 ;; Name several columns in the mapping, `{:x [...]}`, to read them as a
-;; series on one panel, a colour per column -- here with
+;; series on one panel, a color per column -- here with
 ;; `pj/lay-histogram`.
 
 (pj/lay-histogram (rdatasets/datasets-iris)
@@ -480,7 +530,11 @@
 (kind/test-last
  [(fn [v] (and (= 1 (:panels (pj/svg-summary v)))
                (= ["sepal length" "sepal width" "petal length"]
-                  (mapv :label (:entries (:legend (pj/plan v)))))))])
+                  (->> v
+                       pj/plan
+                       :legend
+                       :entries
+                       (mapv :label)))))])
 
 ;; Use `pj/facet` over the columns to create one panel per column.
 ;; This is useful for comparing the shape of different variables side by side.
@@ -495,11 +549,11 @@
                  (pos? (:polygons s)))))])
 
 ;; A `:color` column written beside the several columns of a series
-;; replaces the colour per column. `{:x [:sepal-length :sepal-width
-;; :petal-length] :color :species}` colours the bars by species, and the
+;; replaces the color per column. `{:x [:sepal-length :sepal-width
+;; :petal-length] :color :species}` colors the bars by species, and the
 ;; legend lists the species and no longer the columns, so the three
 ;; columns cannot be told apart. To see both, give each column its own
-;; panel and colour by species within it:
+;; panel and color by species within it:
 
 (-> (rdatasets/datasets-iris)
     (pj/facet {:x [:sepal-length :sepal-width :petal-length]})

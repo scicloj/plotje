@@ -179,7 +179,8 @@ sales-by-region
 
 ;; One pivot per plot, though. A series written in a `lay-*` call on a
 ;; pose that already reads one is two reshapes of one dataset, and the
-;; second would name columns the first consumed, so it is reported:
+;; second would name columns the first consumed, so Plotje reports an
+;; error:
 
 (try
   (-> sales
@@ -428,7 +429,8 @@ sales-by-region
 ;; ## One series per pose
 
 ;; A series pivots the data of the pose it is on, so a second, different
-;; series on the same pose is reported at the call that adds it:
+;; series on the same pose makes the call that adds it report an
+;; error:
 
 (try
   (-> sales
@@ -1098,7 +1100,7 @@ sales-by-region
 ;; The pivot replaces the pose's data when the pose is drawn, so a
 ;; second layer may also read the columns it invented -- `:value` for the number and `:series` for the key -- and
 ;; draws the same series in another mark. The key column is mapped to
-;; `:color` on the layer that asked for the series, so a second layer
+;; `:color` on the layer whose mapping writes the series, so a second layer
 ;; names it to be coloured the same way.
 
 (-> sales
@@ -1112,7 +1114,7 @@ sales-by-region
 ;; A layer naming no columns reads the columns of the panel -- those of
 ;; the series layer, `:quarter` and `:value` -- so it draws at the same
 ;; places. It does not read the series layer's `:color`: the key column
-;; is mapped to `:color` on the layer that asked for the series alone,
+;; is mapped to `:color` only on the layer whose mapping writes the series,
 ;; so the twelve points come out one colour:
 
 (-> sales
@@ -1121,7 +1123,12 @@ sales-by-region
 
 (kind/test-last
  [(fn [v] (let [s (pj/svg-summary v)
-                points (second (:layers (first (:panels (pj/plan v)))))]
+                points (-> v
+                           pj/plan
+                           :panels
+                           first
+                           :layers
+                           second)]
             (and (= 12 (:points s))
                  (= 3 (:lines s))
                  ;; the point layer is one group, in one colour
@@ -1240,7 +1247,7 @@ sales-by-region
 
 (kind/test-last [(fn [v] (= 2 (:panels (pj/svg-summary v))))])
 
-;; #### Three levels of nesting
+;; #### Nested sub-plots
 
 (pj/arrange
  [(pj/arrange

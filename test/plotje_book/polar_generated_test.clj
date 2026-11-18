@@ -36,42 +36,51 @@
      (and
       (= 1 (:panels s))
       (= 150 (:points s))
-      (= [4.3 7.9] [(reduce min lengths) (reduce max lengths)]))))
+      (= [4.3 7.9] [(reduce min lengths) (reduce max lengths)])
+      (let
+       [[lo hi] (-> v pj/plan :panels first :x-domain)]
+       (and (< lo 4.3 7.9 hi) (> (/ (- 7.9 4.3) (- hi lo)) 0.9))))))
    v4_l39)))
 
 
 (def
- v7_l57
+ v7_l68
  (-> (rdatasets/datasets-iris) (pj/lay-bar :species) (pj/coord :polar)))
 
 
 (deftest
- t8_l61
+ t8_l72
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (= 1 (:panels s)) (= 3 (:polygons s)))))
-   v7_l57)))
+     (and
+      (= 1 (:panels s))
+      (= 3 (:polygons s))
+      (= 0.0 (-> v pj/plan :panels first :y-domain first)))))
+   v7_l68)))
 
 
-(def v10_l70 (-> wind (pj/lay-bar :direction :speed) (pj/coord :polar)))
+(def v10_l88 (-> wind (pj/lay-bar :direction :speed) (pj/coord :polar)))
 
 
 (deftest
- t11_l74
+ t11_l92
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (= 1 (:panels s)) (= 8 (:polygons s)))))
-   v10_l70)))
+     (and
+      (= 1 (:panels s))
+      (= 8 (:polygons s))
+      (= 0.0 (-> v pj/plan :panels first :y-domain first)))))
+   v10_l88)))
 
 
 (def
- v13_l84
+ v13_l108
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-bar :island {:position :stack, :color :species})
@@ -79,7 +88,7 @@
 
 
 (deftest
- t14_l88
+ t14_l112
  (is
   ((fn
     [v]
@@ -89,11 +98,11 @@
       (= 1 (:panels s))
       (pos? (:polygons s))
       (every? (set (:texts s)) ["Biscoe" "Dream" "Torgersen"]))))
-   v13_l84)))
+   v13_l108)))
 
 
 (def
- v16_l98
+ v16_l122
  (->
   (rdatasets/datasets-iris)
   (pj/lay-histogram :sepal-length)
@@ -101,18 +110,18 @@
 
 
 (deftest
- t17_l102
+ t17_l126
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v16_l98)))
+   v16_l122)))
 
 
 (def
- v19_l114
+ v19_l138
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -122,7 +131,7 @@
 
 
 (deftest
- t20_l120
+ t20_l144
  (is
   ((fn
     [v]
@@ -143,11 +152,11 @@
       (= 150 (:points (pj/svg-summary v)))
       (< w h)
       (> wide-w w))))
-   v19_l114)))
+   v19_l138)))
 
 
 (def
- v22_l146
+ v22_l170
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -159,7 +168,7 @@
 
 
 (deftest
- t23_l153
+ t23_l177
  (is
   ((fn
     [v]
@@ -172,4 +181,4 @@
        ["Iris in Polar Space"
         "Sepal length (angle)"
         "Sepal width (radius)"]))))
-   v22_l146)))
+   v22_l170)))

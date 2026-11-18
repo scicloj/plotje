@@ -163,14 +163,11 @@
 
 (kind/test-last [(fn [v] (= 3 (:points (pj/svg-summary v))))])
 
-;; The data decides which of two readings a number takes: a number the
-;; data carries as a column name is that column, and any other number
-;; is a value to place a mark at. So the same code can mean different
-;; things on differently named data --
-;; [Known Limitations](./plotje_book.known_limitations.html#integer-column-names)
-;; has the detail, and writing `{:x {:column 0}}` or `{:x {:value 0}}`
-;; chooses the reading in the mapping itself. Renaming the columns is
-;; the other remedy:
+;; A number written in a mapping can also be a value to draw a mark
+;; at, rather than a column name.
+;; [Columns named by number](./plotje_book.specifying_aesthetics.html#columns-named-by-number)
+;; shows when each of the two readings applies. Renaming the columns
+;; to words avoids the question:
 
 (-> (tc/dataset [[1 2] [3 4] [5 7]])
     (tc/rename-columns [:height :weight])
@@ -346,11 +343,10 @@ temps-long
                            (and (= 1 (:panels s))
                                 (= 3 (:lines s)))))])
 
-;; A wide table can also be plotted as it stands. A vector of columns
-;; written where one column goes is a **series**: the columns are drawn
-;; on one panel, each in a color of its own with a legend entry, and
-;; the axis is titled by the columns. [Series](./plotje_book.series.html)
-;; teaches it.
+;; A wide table can also be plotted as it stands, by writing a vector
+;; of columns where one column goes -- a **series**, which
+;; [Series](./plotje_book.series.html) teaches. Each column is drawn in
+;; a color of its own:
 
 (-> temps-wide
     (pj/lay-line :month [:tokyo :paris :nairobi]))
@@ -358,7 +354,11 @@ temps-long
 (kind/test-last [(fn [v] (and (= {:panels 1 :lines 3}
                                  (select-keys (pj/svg-summary v) [:panels :lines]))
                               (= ["tokyo" "paris" "nairobi"]
-                                 (mapv :label (:entries (:legend (pj/plan v)))))))])
+                                 (->> v
+                                      pj/plan
+                                      :legend
+                                      :entries
+                                      (mapv :label)))))])
 
 ;; The inverse, `tc/pivot->wider`, reshapes long back to wide --
 ;; useful for tabular reports but rarely the right shape for

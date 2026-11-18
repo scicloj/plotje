@@ -134,7 +134,7 @@ my-pose
 
 ;; ## Layer Type
 ;;
-;; A **layer type** is the bundle of mark + stat + position that
+;; A **layer type** is the bundle of a mark, a stat and a position that
 ;; determines how data becomes a visual element. It is a context-free
 ;; recipe; placing it on a pose produces a *layer* (next entry).
 ;; See the [Layer Types](./plotje_book.layer_types.html#layer-types) chapter for
@@ -165,14 +165,20 @@ my-pose
 ;; - **Under a facet over columns** -- including `pj/matrix` -- the pose
 ;;   is a leaf, but its panels become cells when the pose is drawn, and
 ;;   each layer is placed among those cells as on a composite, below.
-;; - **On a composite** -- every call adds its layer at the root. A
-;;   call naming no columns is drawn in every cell whose number of
-;;   columns its layer type draws from; where no cell has such a number
-;;   of columns, it is drawn in every cell. A call naming columns is
-;;   drawn in every cell that fits it. A cell fits the layer when, on
-;;   each axis the call names, the cell's panel draws no other column,
-;;   and when the cell's columns together with the call's are a number
-;;   of columns the layer type draws from. Where no cell fits, the call
+;; - **On a composite** -- every call adds its layer at the root, and
+;;   the layer is drawn in the cells it fits. Each cell has at most one
+;;   column on `:x` and one on `:y`: the column the cell's mapping names
+;;   on that axis, after the mappings above the cell are merged in, or,
+;;   where that mapping names none, the column of the cell's first layer
+;;   that names one on that axis. A cell fits a layer when, on each axis
+;;   where the layer names a column, the cell's column is the same one or
+;;   the cell has none; and when the cell's columns and the layer's,
+;;   counted together one per axis, are a number the layer type draws --
+;;   one for a histogram, density or rug, two for a scatter, line or
+;;   smooth, and either for a bar. A call naming no columns is fitted by
+;;   that count alone. [Rule
+;;   LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
+;;   in Pose Rules states the rule with examples. Where no cell fits, the call
 ;;   is drawn in every cell, as written, on that cell's panel; a
 ;;   `pj/lay-*` call adds no cell, and `(pj/arrange pose [cell])` adds
 ;;   one. Where a cell would then hold no layer at all and the call
@@ -442,13 +448,16 @@ my-pose
 ;; | `:row` | A panel per value, laid out down | The same |
 ;;
 ;; The layer's data decides: a value naming one of its columns is a
-;; column reference, and anything else is the value itself --
-;; `"#E74C3C"`, `"red"` or `:red` on `:color`, `0.5` on `:alpha` --
-;; setting that aesthetic for every mark. It has to be a value the
+;; column reference, and anything else is the value itself, setting
+;; that aesthetic for every mark. `:color :red` reads a `:red` column
+;; where the layer's data has one, and draws every mark red where it
+;; does not; `"#E74C3C"` on `:color` and `0.5` on `:alpha` are values
+;; in data with no columns of those names. It has to be a value the
 ;; aesthetic can draw: `0.5` on `:text` names no column and is no
-;; label either, so Plotje reports an error rather than drawing it. Two aesthetics
-;; have no reading for a value at all and say so -- `:fill` and
-;; `:group` take a column and nothing else.
+;; label either, so Plotje reports an error rather than drawing it.
+;; `:fill` and `:group` take a column and nothing else: a value
+;; written on either one reports an error naming the column it did
+;; not find.
 ;;
 ;; To say which you mean where both readings fit, write the mapping in
 ;; full: `{:column "red"}` or `{:value "red"}`.
@@ -468,14 +477,33 @@ my-pose
       (and (= 150 (:points s))
            ;; :alpha 0.7 is a written value -- every point gets the
            ;; same opacity, so the rendered set has a single alpha.
-           (= #{0.7} (:alphas s)))))])
+           (= #{0.7} (:alphas s))
+           ;; The prose above: :color :red reads a :red column where
+           ;; the data has one, and draws red where it does not.
+           (contains? (-> {:a [1 2] :b [3 4]}
+                          (pj/lay-point :a :b {:color :red})
+                          pj/svg-summary
+                          :colors)
+                      "rgb(255,0,0)")
+           (not (contains? (-> {:a [1 2] :b [3 4] :red ["p" "q"]}
+                               (pj/lay-point :a :b {:color :red})
+                               pj/svg-summary
+                               :colors)
+                           "rgb(255,0,0)"))
+           ;; a value on :fill or :group reports an error
+           (every? (fn [m]
+                     (try (pj/plan (pj/lay-tile {:a [1 2] :b [3 4]} :a :b m))
+                          false
+                          (catch Exception e
+                            (boolean (re-find #"not found" (ex-message e))))))
+                   [{:fill "red"} {:group :g}]))))])
 
 ;; ## Role
 ;;
 ;; A **distinction** is a set of things to tell apart, and it is made
 ;; of columns -- one column's values, or several columns united into
-;; one key. A distinction's **role** is what it is put to work as: it
-;; answers where the separated marks go, and how a reader tells them
+;; one key. A distinction's **role** is what it is put to work as:
+;; where the separated marks are drawn, and how a reader tells them
 ;; apart. Every aesthetic carries one, and `pj/aesthetic-roles` says
 ;; which:
 
@@ -720,16 +748,16 @@ my-pose
 ;; large enough to carry a mark past the domain leaves it clipped at the
 ;; panel edge. Widen the domain with `pj/scale` when that happens. A
 ;; shift is therefore a move rather than a claim about where the datum
-;; belongs; ggplot2's `nudge_x` and `nudge_y` differ here, expanding the
-;; axis range to keep the shifted mark in view.
+;; belongs; ggplot2's `nudge_x` and `nudge_y` differ here, widening the
+;; axis to keep the shifted mark in view.
 
-(-> {:x [1 2 3] :y [4 5 6]}
-    (pj/lay-point :x :y {:dx 0.5}))
+(-> {:dose [1 2 3] :response [4 5 6]}
+    (pj/lay-point :dose :response {:dx 0.5}))
 
 (kind/test-last
  [(fn [v]
-    (let [xs (-> {:x [1 2 3] :y [4 5 6]}
-                 (pj/lay-point :x :y {:dx 0.5})
+    (let [xs (-> {:dose [1 2 3] :response [4 5 6]}
+                 (pj/lay-point :dose :response {:dx 0.5})
                  pj/plan
                  (get-in [:panels 0 :layers 0 :groups 0 :xs]))]
       (and (= 3 (:points (pj/svg-summary v)))
@@ -842,18 +870,29 @@ my-pose
 ;;
 ;; In a plan, a panel is a map holding the x and y domains, scale
 ;; specs, ticks, coordinate type, and layers. A facet over categories
-;; adds panels to the plan's `:panels`; a facet over columns and an
+;; adds panels to the plan's `:panels`; a facet over columns, a facet
+;; over categories wrapped into rows with `{:cols n}`, and an
 ;; arrangement add [sub-plots](#sub-plot) instead, each with its own
 ;; panels.
 
-(kind/pprint (first (:panels my-plan)))
+(-> my-plan
+    :panels
+    first
+    kind/pprint)
 
 (kind/test-last
  [(fn [p]
     (and (= :cartesian (:coord p))
          (= [4.12 8.08] (:x-domain p))
          (= 1 (count (:layers p)))
-         ;; a facet over columns plans as sub-plots, not panels
+         ;; a facet over columns, and a facet over categories
+         ;; wrapped with :cols, plan as sub-plots, not panels
+         (let [wrapped (-> (rdatasets/ggplot2-mpg)
+                           (pj/lay-point :displ :hwy)
+                           (pj/facet :class {:cols 4})
+                           pj/plan)]
+           (and (empty? (:panels wrapped))
+                (seq (:sub-plots wrapped))))
          (let [plan (pj/plan (-> (rdatasets/datasets-iris)
                                  (pj/pose {:x :sepal-length})
                                  pj/lay-point
@@ -907,9 +946,11 @@ my-pose
 ;; A **sub-plot** is the plan of one cell: one leaf of a composite
 ;; pose, or the cell of one column in a facet over columns. Where the
 ;; plan of a leaf pose carries `:panels` (one per category of a facet),
-;; the plan of a composite pose, and of a leaf with a facet over
-;; columns, carries `:sub-plots`, one per cell, each with its own
-;; nested `:plan` map. The compositor reads `:sub-plots` and tiles
+;; the plan of a composite pose carries `:sub-plots`, one per cell,
+;; each with its own nested `:plan` map. So does the plan of a leaf
+;; with a facet over columns, and of a leaf with a facet over
+;; categories wrapped into rows with `{:cols n}`. The compositor reads
+;; `:sub-plots` and tiles
 ;; their rendered membranes into the final canvas.
 
 ;; ## Resolve Tree
@@ -1144,9 +1185,9 @@ my-pose
 ;; ## Overlay
 ;;
 ;; **Overlay** is the name of a retired function and layer setting.
-;; The layers of a leaf pose share its one panel without it, each
-;; keeping its own columns, and each axis covers every column drawn on
-;; it. Below, two bar layers naming different columns are drawn on one
+;; The layers of a leaf pose share its one panel with no overlay call
+;; or setting, each keeping its own columns, and each axis covers every
+;; column drawn on it. Below, two bar layers naming different columns are drawn on one
 ;; panel. Separate panels come from `pj/facet` over the columns or from
 ;; `pj/arrange`.
 ;;
@@ -1263,8 +1304,8 @@ my-pose
 ;; Annotations are regular layers, so they are placed as any `lay-*`
 ;; is -- see [Layer](#layer). On a leaf they draw on its panel. On a
 ;; composite, a rule or a band naming no columns is added at the root
-;; and drawn in every cell whose panel draws two columns -- in every
-;; cell, where no cell's panel does -- and a call naming columns is
+;; and drawn in every cell with two columns -- in every cell, where no
+;; cell has two columns -- and a call naming columns is
 ;; drawn in every cell that fits it, or in every cell where none does.
 ;;
 ;; | Constructor | What |

@@ -47,13 +47,13 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__85420#] (= :text (:mark p1__85420#))))
-      (mapv (fn* [p1__85421#] (-> p1__85421# :style :align-x))))))
+      (filter (fn* [p1__86516#] (= :text (:mark p1__86516#))))
+      (mapv (fn* [p1__86517#] (-> p1__86517# :style :align-x))))))
    v3_l79)))
 
 
 (def
- v6_l106
+ v6_l108
  (->
   {:species ["setosa" "versicolor" "virginica"], :pct [33.3 33.3 33.3]}
   (pj/lay-bar :species :pct {:color "#a6cee3"})
@@ -64,7 +64,7 @@
 
 
 (deftest
- t8_l115
+ t8_l117
  (is
   ((fn
     [fr]
@@ -76,7 +76,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__85422#] (= :text (:mark p1__85422#))))
+       (filter (fn* [p1__86518#] (= :text (:mark p1__86518#))))
        first
        :style)
       text-style
@@ -90,12 +90,12 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__85423#] (= :text (:mark p1__85423#))))
+        (filter (fn* [p1__86519#] (= :text (:mark p1__86519#))))
         first
         :style
         ((fn*
-          [p1__85424#]
-          (select-keys p1__85424# [:align-x :align-y])))))]
+          [p1__86520#]
+          (select-keys p1__86520# [:align-x :align-y])))))]
      (and
       (= :center (:align-x style-of))
       (= :bottom (:align-y style-of))
@@ -121,11 +121,11 @@
        (text-style pj/lay-text {:align-x :middle})
        false
        (catch Exception _ true)))))
-   v6_l106)))
+   v6_l108)))
 
 
 (def
- v10_l182
+ v10_l184
  (def
   cars
   (->
@@ -134,11 +134,11 @@
    (tc/select-columns [:rownames :wt :mpg :disp]))))
 
 
-(def v11_l187 cars)
+(def v11_l189 cars)
 
 
 (deftest
- t12_l189
+ t12_l191
  (is
   ((fn
     [ds]
@@ -146,11 +146,11 @@
      (= 6 (tc/row-count ds))
      (= [1.935 5.424] [(apply min (ds :wt)) (apply max (ds :wt))])
      (= [79.0 460.0] [(apply min (ds :disp)) (apply max (ds :disp))])))
-   v11_l187)))
+   v11_l189)))
 
 
 (def
- v14_l198
+ v14_l200
  (->
   cars
   (pj/lay-point :wt :mpg {:size 5})
@@ -158,7 +158,7 @@
 
 
 (deftest
- t15_l202
+ t15_l204
  (is
   ((fn
     [fr]
@@ -166,13 +166,13 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__85425#] (first (pj/to-drawing panel p1__85425# 20.0)))]
+      (fn* [p1__86521#] (first (pj/to-drawing panel p1__86521# 20.0)))]
      (< 8.0 (- (at 2.08) (at 2.0)) 11.0)))
-   v14_l198)))
+   v14_l200)))
 
 
 (def
- v17_l218
+ v17_l220
  (->
   cars
   (pj/lay-point :disp :mpg {:size 5})
@@ -180,7 +180,7 @@
 
 
 (deftest
- t18_l222
+ t18_l224
  (is
   ((fn
     [fr]
@@ -188,7 +188,7 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__85426#] (first (pj/to-drawing panel p1__85426# 20.0)))]
+      (fn* [p1__86522#] (first (pj/to-drawing panel p1__86522# 20.0)))]
      (and
       (=
        [79.0 460.0]
@@ -197,11 +197,11 @@
        [1.935 5.424]
        [(reduce min (cars :wt)) (reduce max (cars :wt))])
       (< (- (at 79.08) (at 79.0)) 0.2))))
-   v17_l218)))
+   v17_l220)))
 
 
 (def
- v20_l240
+ v20_l242
  (->
   cars
   (pj/lay-point :disp :mpg {:size 5})
@@ -209,18 +209,18 @@
 
 
 (deftest
- t21_l244
+ t21_l246
  (is
   ((fn
     [fr]
     (=
      [nil 10]
      (->> fr pj/plan :panels first :layers (mapv :offset-x))))
-   v20_l240)))
+   v20_l242)))
 
 
 (def
- v23_l260
+ v23_l262
  (->
   {:team ["red" "green" "blue"], :score [3 5 4]}
   (pj/lay-bar :team :score)
@@ -228,18 +228,18 @@
 
 
 (deftest
- t24_l264
+ t24_l266
  (is
   ((fn
     [fr]
     (=
      [nil -6]
      (->> fr pj/plan :panels first :layers (mapv :offset-y))))
-   v23_l260)))
+   v23_l262)))
 
 
 (def
- v26_l286
+ v26_l288
  (->
   {:team ["red" "green" "blue"], :score [3 5 4]}
   (pj/lay-bar :team :score {:color "#a6cee3"})
@@ -253,7 +253,7 @@
 
 
 (deftest
- t27_l291
+ t27_l293
  (is
   ((fn
     [fr]
@@ -283,11 +283,11 @@
         {:team ["red" "green" "blue"], :score [3 5 4]}
         (pj/lay-bar :team :score)
         (pj/lay-text {:x 2.5, :y 4.5, :text "note"}))))))
-   v26_l286)))
+   v26_l288)))
 
 
 (def
- v29_l349
+ v29_l351
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -295,18 +295,18 @@
 
 
 (deftest
- t30_l353
+ t30_l355
  (is
   ((fn
     [fr]
     (some
      #{"outliers up here"}
      (:texts (pj/svg-summary (pj/plot fr)))))
-   v29_l349)))
+   v29_l351)))
 
 
 (def
- v32_l368
+ v32_l370
  (->
   cars
   (pj/lay-point :wt :mpg)
@@ -314,18 +314,18 @@
 
 
 (deftest
- t33_l372
+ t33_l374
  (is
   ((fn
     [fr]
     (every?
      (set (:texts (pj/svg-summary (pj/plot fr))))
      ["Mazda RX4" "Valiant" "Merc 280C"]))
-   v32_l368)))
+   v32_l370)))
 
 
 (def
- v35_l383
+ v35_l385
  (->
   {:team ["red" "green" "blue"], :score [3 5 4]}
   (pj/lay-bar :team :score {:color "#a6cee3"})
@@ -339,7 +339,7 @@
 
 
 (deftest
- t36_l389
+ t36_l391
  (is
   ((fn
     [fr]
@@ -370,11 +370,11 @@
           (boolean
            (re-find #"past the ends of this axis" (ex-message e))))))
        [0.4 3.6]))))
-   v35_l383)))
+   v35_l385)))
 
 
 (def
- v38_l427
+ v38_l429
  (->
   {:cohort [2020 2021 2022], :n [3 5 4]}
   (pj/lay-bar :cohort :n {:x-type :categorical, :color "#a6cee3"})
@@ -386,7 +386,7 @@
 
 
 (deftest
- t39_l432
+ t39_l434
  (is
   ((fn
     [fr]
@@ -409,11 +409,11 @@
        e
        (boolean
         (re-find #"past the ends of this axis" (ex-message e)))))))
-   v38_l427)))
+   v38_l429)))
 
 
 (def
- v41_l460
+ v41_l462
  (->
   {:team ["red" "green" "blue"], :score [3 5 4]}
   (pj/lay-bar :team :score {:color "#a6cee3"})
@@ -422,7 +422,7 @@
 
 
 (deftest
- t42_l465
+ t42_l467
  (is
   ((fn
     [fr]
@@ -432,11 +432,11 @@
       at
       (fn [v] (first (pj/to-drawing panel v 4.0)))]
      (and (= (at 1) (at "red")) (= (at 2) (at "green")))))
-   v41_l460)))
+   v41_l462)))
 
 
 (def
- v44_l481
+ v44_l483
  (try
   (->
    {:team ["red" "green" "blue"], :score [3 5 4]}
@@ -447,18 +447,18 @@
 
 
 (deftest
- t45_l487
+ t45_l489
  (is
   ((fn
     [msg]
     (and
      (re-find #"pj/plan got 99 for :x" msg)
      (re-find #"runs from 0.5 to 3.5" msg)))
-   v44_l481)))
+   v44_l483)))
 
 
 (def
- v47_l499
+ v47_l501
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -466,12 +466,12 @@
 
 
 (deftest
- t48_l503
+ t48_l505
  (is
   ((fn
     [fr]
     (let
-     [dom (fn [p] (:x-domain (first (:panels (pj/plan p)))))]
+     [dom (fn [p] (-> p pj/plan :panels first :x-domain))]
      (and
       (= 150 (tc/row-count (rdatasets/datasets-iris)))
       (=
@@ -481,11 +481,11 @@
          :sepal-length
          :sepal-width))
        (dom fr)))))
-   v47_l499)))
+   v47_l501)))
 
 
 (def
- v50_l518
+ v50_l524
  (let
   [base
    (pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
@@ -494,27 +494,25 @@
    in-drawing
    (pj/lay-text base {:in :drawing-area, :x 12, :y 12, :text "x"})
    x-domain
-   (fn*
-    [p1__85427#]
-    (:x-domain (first (:panels (pj/plan p1__85427#)))))]
+   (fn* [p1__86523#] (-> p1__86523# pj/plan :panels first :x-domain))]
   {:no-note (x-domain base),
    :note-in-data (x-domain in-data),
    :note-in-drawing (x-domain in-drawing)}))
 
 
 (deftest
- t51_l527
+ t51_l537
  (is
   ((fn
     [m]
     (and
      (= (:no-note m) (:note-in-drawing m))
      (not= (:no-note m) (:note-in-data m))))
-   v50_l518)))
+   v50_l524)))
 
 
 (def
- v53_l542
+ v53_l552
  (def
   scatter
   (->
@@ -523,14 +521,14 @@
    (pj/options {:width 620, :height 380}))))
 
 
-(def v54_l547 scatter)
+(def v54_l557 scatter)
 
 
-(def v55_l549 (-> scatter pj/frames kind/pprint))
+(def v55_l559 (-> scatter pj/frames kind/pprint))
 
 
 (def
- v57_l561
+ v57_l571
  (let
   [panel (-> scatter pj/frames :panels first)]
   {:mazda-rx4-at (pj/to-drawing panel 2.62 21.0),
@@ -540,7 +538,7 @@
 
 
 (deftest
- t58_l570
+ t58_l580
  (is
   ((fn
     [m]
@@ -548,27 +546,27 @@
      true?
      (map
       (fn*
-       [p1__85428# p2__85429#]
-       (< (abs (- p1__85428# p2__85429#)) 1.0E-9))
+       [p1__86524# p2__86525#]
+       (< (abs (- p1__86524# p2__86525#)) 1.0E-9))
       (:round-trip m)
       [2.62 21.0])))
-   v57_l561)))
+   v57_l571)))
 
 
 (def
- v60_l586
+ v60_l596
  (pj/to-drawing
   (-> scatter pj/frames :panels first)
   {:x [2.62 3.44 5.25], :y [21.0 18.1 10.4]}))
 
 
 (deftest
- t61_l592
- (is ((fn [ds] (= [:x :y] (vec (tc/column-names ds)))) v60_l586)))
+ t61_l602
+ (is ((fn [ds] (= [:x :y] (vec (tc/column-names ds)))) v60_l596)))
 
 
 (def
- v63_l603
+ v63_l613
  (let
   [shift
    (fn
@@ -579,22 +577,22 @@
       lo
       (apply min (cars column))
       at
-      (fn* [p1__85430#] (first (pj/to-drawing panel p1__85430# 20.0)))]
+      (fn* [p1__86526#] (first (pj/to-drawing panel p1__86526# 20.0)))]
      (- (at (+ lo 0.08)) (at lo))))]
   {:on-weight (shift :wt), :on-displacement (shift :disp)}))
 
 
 (deftest
- t64_l615
+ t64_l625
  (is
   ((fn
     [m]
     (and (< 10.0 (:on-weight m) 13.0) (< (:on-displacement m) 0.2)))
-   v63_l603)))
+   v63_l613)))
 
 
 (def
- v66_l642
+ v66_l652
  (let
   [panel
    (->
@@ -626,7 +624,7 @@
 
 
 (deftest
- t67_l662
+ t67_l672
  (is
   ((fn
     [m]
@@ -660,11 +658,11 @@
          (second (:halfway-up m))
          (/ (+ (mid "Meter Expired") (mid "Over Time Limit")) 2.0)))
        1.0E-9))))
-   v66_l642)))
+   v66_l652)))
 
 
 (def
- v69_l700
+ v69_l710
  (let
   [panel
    (->
@@ -684,7 +682,7 @@
 
 
 (deftest
- t70_l712
+ t70_l722
  (is
   ((fn
     [m]
@@ -695,11 +693,11 @@
      (number? (first (:x-domain m)))
      (= ["Over Time Limit"] (vec ((:read-back m) :x)))
      (< (abs (- 200000.0 (first ((:read-back m) :y)))) 1.0E-6)))
-   v69_l700)))
+   v69_l710)))
 
 
 (def
- v72_l727
+ v72_l737
  (let
   [panel
    (-> scatter pj/frames :panels first)
@@ -718,30 +716,30 @@
 
 
 (deftest
- t73_l741
+ t73_l751
  (is
-  ((fn [fr] (= 8 (:points (pj/svg-summary (pj/plot fr))))) v72_l727)))
+  ((fn [fr] (= 8 (:points (pj/svg-summary (pj/plot fr))))) v72_l737)))
 
 
 (def
- v75_l754
+ v75_l764
  (let
   [drawing-area
    (fn*
-    [p1__85431#]
-    (-> p1__85431# pj/frames :panels first :frames :drawing-area))]
+    [p1__86527#]
+    (-> p1__86527# pj/frames :panels first :frames :drawing-area))]
   {:untitled (drawing-area scatter),
    :titled
    (drawing-area (pj/options scatter {:title "Motor Trend Cars"}))}))
 
 
 (deftest
- t76_l758
- (is ((fn [m] (< (last (:titled m)) (last (:untitled m)))) v75_l754)))
+ t76_l773
+ (is ((fn [m] (< (last (:titled m)) (last (:untitled m)))) v75_l764)))
 
 
 (def
- v78_l767
+ v78_l782
  (let
   [[_ _ _ h]
    (-> scatter pj/frames :panels first :frames :drawing-area)]
@@ -756,24 +754,24 @@
 
 
 (deftest
- t79_l776
+ t79_l791
  (is
   ((fn
     [fr]
     (let
      [drawing-area
       (fn*
-       [p1__85432#]
-       (-> p1__85432# pj/frames :panels first :frames :drawing-area))]
+       [p1__86528#]
+       (-> p1__86528# pj/frames :panels first :frames :drawing-area))]
      (and
       (= 6 (tc/row-count cars))
       (some #{"n = 6"} (:texts (pj/svg-summary (pj/plot fr))))
       (= (drawing-area scatter) (drawing-area fr)))))
-   v78_l767)))
+   v78_l782)))
 
 
 (def
- v81_l799
+ v81_l819
  (def
   tickets-by-violation
   {:violation ["Meter Expired" "Over Time Limit" "Stop Prohibited"],
@@ -781,7 +779,7 @@
 
 
 (def
- v82_l803
+ v82_l823
  (->
   tickets-by-violation
   (pj/lay-bar :tickets :violation)
@@ -789,7 +787,7 @@
 
 
 (def
- v84_l811
+ v84_l831
  (->
   tickets-by-violation
   (pj/lay-bar :tickets :violation)
@@ -798,7 +796,7 @@
 
 
 (def
- v86_l818
+ v86_l838
  (let
   [top-end
    (fn
@@ -817,12 +815,12 @@
 
 
 (deftest
- t87_l831
- (is ((fn [m] (> (:fitted m) (:unfitted m))) v86_l818)))
+ t87_l851
+ (is ((fn [m] (> (:fitted m) (:unfitted m))) v86_l838)))
 
 
 (def
- v89_l837
+ v89_l857
  (let
   [top-end
    (fn
@@ -840,12 +838,12 @@
 
 
 (deftest
- t90_l849
- (is ((fn [m] (= (:fitted m) (:unfitted m))) v89_l837)))
+ t90_l869
+ (is ((fn [m] (= (:fitted m) (:unfitted m))) v89_l857)))
 
 
 (def
- v92_l857
+ v92_l877
  (->
   tickets-by-violation
   (pj/lay-bar :tickets :violation)
@@ -857,11 +855,11 @@
   :x-domain))
 
 
-(deftest t93_l866 (is ((fn [d] (= [0 500000] d)) v92_l857)))
+(deftest t93_l886 (is ((fn [d] (= [0 500000] d)) v92_l877)))
 
 
 (def
- v95_l877
+ v95_l897
  (->
   (rdatasets/datasets-mtcars)
   (pj/lay-point :wt :mpg {:color "#bbbbbb"})
@@ -887,7 +885,7 @@
 
 
 (deftest
- t96_l888
+ t96_l908
  (is
   ((fn
     [fr]
@@ -896,4 +894,4 @@
       #{"heaviest car in the set"}
       (:texts (pj/svg-summary (pj/plot fr))))
      (= 5.424 (apply max ((rdatasets/datasets-mtcars) :wt)))))
-   v95_l877)))
+   v95_l897)))

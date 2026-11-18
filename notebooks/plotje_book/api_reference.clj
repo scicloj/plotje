@@ -469,8 +469,8 @@
 ;; reference color, `:alpha` the opacity -- which on a band overrides
 ;; the `:band-opacity` configuration default -- and `:size` a rule's
 ;; width. On a composite, a rule or a band written without columns is
-;; added at the root and drawn in every cell whose panel draws two
-;; columns -- in every cell, where no cell's panel does. One written
+;; added at the root and drawn in every cell with two columns -- in
+;; every cell, where no cell has two columns. One written
 ;; with an `:x` and a `:y` column is placed as any `pj/lay-*` naming
 ;; columns is ([Pose Rules](./plotje_book.pose_rules.html), Rules LP2
 ;; and LP3). On a pose with one panel a rule or a band is drawn on that
@@ -531,8 +531,9 @@
                  (re-find #"one bound per row" msg)
                  (re-find #"pj/lay-band-h" msg)))])
 
-;; One bound given without the other reports an error too, naming the one it
-;; got. An errorbar reads both, one bound per row:
+;; An errorbar given one bound without the other reports an error too,
+;; and the message names the bound that was given. An errorbar reads
+;; both bounds, one bound per row:
 
 (try (-> measurements
          (pj/lay-point :treatment :mean)
@@ -756,7 +757,7 @@
 ;; Mappings as cells -- given the data first, a mapping such as
 ;; `{:x :sepal-length :y :sepal-width}` is a panel of its two columns.
 ;; A layer added afterwards naming no columns is drawn in every cell
-;; whose number of columns its layer type draws from. A layer naming
+;; with as many columns as its layer type draws. A layer naming
 ;; columns is drawn in every cell it fits -- here the trend line, in
 ;; the first cell only, since the second cell draws `:petal-length` and
 ;; `:petal-width`; a layer that fits no cell is drawn in every cell (see
@@ -1472,7 +1473,7 @@ plan1
 (kind/test-last [true?])
 
 ;; Save a plot to a PNG file. Extension inference picks the raster
-;; backend; the file starts with the PNG signature, the four bytes that
+;; backend; the file starts with the PNG signature, the eight bytes that
 ;; open every PNG file:
 
 (let [path (str (java.io.File/createTempFile "plotje-example" ".png"))]
@@ -1513,8 +1514,8 @@ plan1
 
 (kind/doc #'pj/overlay)
 
-;; The layers of a pose share one panel without it, so `pj/overlay`
-;; returns the pose unchanged and prints a warning:
+;; The layers of a pose share one panel without `pj/overlay`, so
+;; `pj/overlay` returns the pose unchanged and prints a warning:
 
 (-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
     (pj/lay-bar :growth :cohort)

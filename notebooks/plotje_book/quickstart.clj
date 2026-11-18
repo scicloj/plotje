@@ -67,7 +67,8 @@
                               ;; column order, not column name, decides the axis
                               (= "weight" (:x-label (pj/plan v)))))])
 
-;; Auto-inference covers 1-3 column datasets. With 4 or more columns
+;; Auto-inference covers datasets of one to three columns, and a third
+;; column is mapped to color. With 4 or more columns
 ;; no column is read by default -- pass column names like
 ;; `(pj/lay-point data :height :weight)`.
 
@@ -219,7 +220,8 @@
 
 ;; For a panel per column, write the column the panels share on the pose,
 ;; add a layer that names no columns, and facet over the other columns.
-;; Each panel draws the layer on its own column:
+;; The pose names no `:y` until the facet gives each panel one. Each
+;; panel draws the layer on its own column:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose {:x :sepal-length})

@@ -55,17 +55,24 @@
     kind/pprint)
 
 (kind/test-last [(fn [v] (and (seq (:data v))
-                              (= :sepal-length (:x (:mapping v)))))])
+                              (= :sepal-length (:x (:mapping v)))
+                              ;; the prose says this pose has no :opts key
+                              (not (contains? v :opts))))])
 
 ;; A pose is a plain Clojure map. The dataset lives under `:data`,
 ;; the column mapping under `:mapping`, chart-type layers under
-;; `:layers` (empty here, since none was attached), and plot-level
-;; options under `:opts`.
+;; `:layers` (empty here, since none was attached). Plot-level
+;; options go under `:opts` once `pj/options` or `pj/coord` adds one,
+;; so this pose has no `:opts` key.
 
 ;; ## Poses carry mappings
 ;;
-;; An **aesthetic** is a visual property of a mark: `:x` and `:y`
-;; (where the mark sits), `:color`, `:size`, `:alpha` and `:shape`.
+;; An **aesthetic** is a property of a mark that can be mapped to a
+;; data column or fixed to a written value. Most aesthetics are visual:
+;; `:x` and `:y` (where the mark sits), `:color`, `:size`, `:alpha` and
+;; `:shape`. Others decide which rows are drawn together (`:group`) or
+;; which panel a row is drawn in (`:col`, `:row`) -- the
+;; [Glossary](./plotje_book.glossary.html#aesthetic) lists them all.
 ;; A **mapping** says which column, or which written value, an
 ;; aesthetic takes. We mapped columns to `:x` and `:y` above; the pose
 ;; also accepts mappings for `:color`, `:size`, `:alpha` and `:shape`:
@@ -152,10 +159,7 @@ multi-layer
 ;; On a leaf pose, layers paint in the order they are added: the first
 ;; `lay-*` call renders first, and each later one on top of it. When
 ;; layers overlap, the order of the layers decides which marks stay
-;; visible -- so add the layer you want on top last. (On an arrangement,
-;; a layer added to the arrangement as a whole is drawn under each
-;; cell's own layers -- see
-;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side).)
+;; visible -- so add the layer you want on top last.
 ;;
 ;; Two points at one spot. The large one is added first and the small
 ;; one second, so the small dot reads on top of the large one:
@@ -333,6 +337,5 @@ two-panel
 ;; ## What's Next
 ;;
 ;; - [**Core Concepts**](./plotje_book.core_concepts.html) -- data formats, marks, stats, color, grouping, coordinates
-;; - [**Composition**](./plotje_book.composition.html) -- composite poses and multi-panel patterns in depth
-;; - [**Inference Rules**](./plotje_book.inference_rules.html) -- how Plotje chooses defaults
-;; - [**Relationships**](./plotje_book.relationships.html) -- scatter, regression, density, and SPLOM examples to explore
+;; - [**Panels**](./plotje_book.panels.html) -- where panels come from, and which forms draw two things inside one panel or across panels
+;; - [**Specifying Aesthetics**](./plotje_book.specifying_aesthetics.html) -- how to write what a mapping means, in full or in shorthand

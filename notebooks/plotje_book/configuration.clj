@@ -538,16 +538,15 @@ precedence-point-radius
 
 ;; Default behavior (validate = true) -- a valid plan passes silently:
 
-(pj/plan (base-plot))
+(-> (base-plot)
+    pj/plan
+    pj/valid-plan?)
 
-(kind/test-last
- [(fn [plan]
-    (and (map? plan)
-         (= 600 (:width plan))))])
+(kind/test-last [true?])
 
 ;; The rendered plot works normally:
 
-(-> (base-plot))
+(base-plot)
 
 (kind/test-last
  [(fn [v] (= 150 (:points (pj/svg-summary v))))])
@@ -588,35 +587,26 @@ precedence-point-radius
     (and (= [:width] (:in m))
          (= "not-a-number" (:value m))))])
 
-;; With validation enabled (the default), `pj/plan` throws an
-;; exception for such a malformed plan. Here the exception is caught:
-
-(try
-  (let [plan (pj/plan (base-plot) {:validate false})
-        bad (assoc plan :width "not-a-number")]
-    (when-let [explanation (pj/explain-plan bad)]
-      (throw (ex-info "Plan does not conform to schema"
-                      {:explanation explanation})))
-    :no-error)
-  (catch Exception e
-    {:caught true
-     :message (.getMessage e)}))
-
-(kind/test-last
- [(fn [m]
-    (and (:caught m)
-         (= "Plan does not conform to schema" (:message m))))])
+;; With validation enabled (the default), `pj/plan` checks the plan it
+;; builds. A plan that does not conform makes `pj/plan` throw an
+;; exception with the message `Plan does not conform to schema`, and
+;; the exception's data holds the `pj/explain-plan` map under
+;; `:explanation`. The plans the built-in layer types produce conform,
+;; so the check fires on a plan from an extension -- an `extract-layer`
+;; method that leaves out a required key, as
+;; [Extensibility](./plotje_book.extensibility.html#extract-layer)
+;; describes.
 
 ;; ### Disabling Validation
 ;;
-;; Disable validation with `:validate false`:
+;; Disable validation with `:validate false`. The plan is built the
+;; same way and is not checked:
 
-(pj/plan (base-plot) {:validate false})
+(-> (base-plot)
+    (pj/plan {:validate false})
+    pj/valid-plan?)
 
-(kind/test-last
- [(fn [plan]
-    (and (map? plan)
-         (= 600 (:width plan))))])
+(kind/test-last [true?])
 
 ;; You can also disable validation globally for a debugging session:
 ;;
@@ -663,7 +653,7 @@ precedence-point-radius
 ;; | Mechanism | Scope | Persistence | Example |
 ;; |:----------|:------|:------------|:--------|
 ;; | plot options | single call | none | `(pj/options {...})` or `(pj/plot pose {...})` |
-;; | `with-config` | lexical body | until body exits | `(pj/with-config {:width 800} ...)` |
+;; | `with-config` | the body and every function it calls, on this thread | until the body exits | `(pj/with-config {:width 800} ...)` |
 ;; | `set-config!` | global | until reset | `(pj/set-config! {:width 800})` |
 ;; | `plotje.edn` | project | file on disk | `{:width 800}` in project root |
 ;; | library defaults | everywhere | built-in | `resources/plotje-defaults.edn` |

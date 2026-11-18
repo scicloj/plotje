@@ -64,7 +64,7 @@
      (filterv
       #{"4" "f" "r"}
       (drop-while
-       (fn* [p1__85712#] (not= "r" p1__85712#))
+       (fn* [p1__11193#] (not= "r" p1__11193#))
        (:texts (pj/svg-summary v))))))
    v6_l65)))
 
@@ -297,8 +297,8 @@
       [[:line] [:point]]
       (mapv
        (fn*
-        [p1__85713#]
-        (mapv :mark (-> p1__85713# :plan :panels first :layers)))
+        [p1__11194#]
+        (mapv :mark (-> p1__11194# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (= "" (with-out-str (pj/plan v)))))
    v33_l229)))
@@ -374,7 +374,7 @@
          (map
           (juxt
            :path
-           (fn* [p1__85714#] (first (:panels (:plan p1__85714#))))))
+           (fn* [p1__11195#] (first (:panels (:plan p1__11195#))))))
          (:sub-plots (pj/plan v)))]
        (every?
         (fn
@@ -552,7 +552,7 @@
      (=
       [3 1]
       (mapv
-       (fn* [p1__85715#] (count (:panels (:plan p1__85715#))))
+       (fn* [p1__11196#] (count (:panels (:plan p1__11196#))))
        (:sub-plots (pj/plan fr))))))
    v63_l458)))
 
@@ -672,26 +672,26 @@
 
 
 (def
- v81_l570
+ v81_l571
  (try
   (-> measures (pj/lay-point :t :v {:color [:part :dimension]}))
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t82_l576
+ t82_l577
  (is
   ((fn [msg] (re-find #":color was given several columns" msg))
-   v81_l570)))
+   v81_l571)))
 
 
 (def
- v84_l582
+ v84_l583
  (-> measures (pj/lay-point :t :v) (pj/facet [:part :dimension])))
 
 
 (deftest
- t85_l586
+ t85_l587
  (is
   ((fn
     [fr]
@@ -700,11 +700,11 @@
      (=
       ["sepal / length" "sepal / width" "petal / length"]
       (mapv :col-label (:panels (pj/plan fr))))))
-   v84_l582)))
+   v84_l583)))
 
 
 (def
- v87_l595
+ v87_l596
  (->
   measures
   (pj/lay-point :t :v)
@@ -712,12 +712,12 @@
 
 
 (deftest
- t88_l599
- (is ((fn [fr] (= 4 (:panels (pj/svg-summary fr)))) v87_l595)))
+ t88_l600
+ (is ((fn [fr] (= 4 (:panels (pj/svg-summary fr)))) v87_l596)))
 
 
 (def
- v90_l621
+ v90_l622
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -726,7 +726,7 @@
 
 
 (deftest
- t91_l626
+ t91_l627
  (is
   ((fn
     [v]
@@ -745,11 +745,11 @@
       (= 150 (:points s))
       (apply = doms)
       (= (pj/plot v) (pj/plot default)))))
-   v90_l621)))
+   v90_l622)))
 
 
 (def
- v93_l641
+ v93_l642
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -758,7 +758,7 @@
 
 
 (deftest
- t94_l646
+ t94_l647
  (is
   ((fn
     [v]
@@ -784,11 +784,11 @@
       (= [1 3] (ranges #{:x}))
       (= [3 1] (ranges #{:y}))
       (= [3 3] (ranges #{})))))
-   v93_l641)))
+   v93_l642)))
 
 
 (def
- v96_l673
+ v96_l675
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -796,22 +796,32 @@
 
 
 (deftest
- t97_l677
+ t97_l679
  (is
   ((fn
     [v]
-    (=
-     v
-     (->
-      (rdatasets/datasets-iris)
-      (pj/lay-point :sepal-length :sepal-width {:color :species})
-      (pj/facet :species)
-      (pj/options {:share-scales #{:x}}))))
-   v96_l673)))
+    (and
+     (=
+      v
+      (->
+       (rdatasets/datasets-iris)
+       (pj/lay-point :sepal-length :sepal-width {:color :species})
+       (pj/facet :species)
+       (pj/options {:share-scales #{:x}})))
+     (re-find
+      #"pj/options does not recognize \[:cols\]"
+      (with-out-str
+       (->
+        (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width)
+        (pj/facet :species)
+        (pj/options {:cols 2})
+        pj/plan)))))
+   v96_l675)))
 
 
 (def
- v99_l688
+ v99_l698
  (let
   [whole
    (->
@@ -820,20 +830,20 @@
    domains
    (fn
     [pose]
-    (mapv (juxt :x-domain :y-domain) (:panels (pj/plan pose))))]
+    (->> pose pj/plan :panels (mapv (juxt :x-domain :y-domain))))]
   {:not-split (first (domains whole)),
    :each-panel (distinct (domains (pj/facet whole :species)))}))
 
 
 (deftest
- t100_l694
+ t100_l708
  (is
   ((fn [{:keys [not-split each-panel]}] (= [not-split] each-panel))
-   v99_l688)))
+   v99_l698)))
 
 
 (def
- v102_l719
+ v102_l733
  (def
   per-panel
   {:g ["L" "L" "L" "R" "R" "R"],
@@ -843,12 +853,12 @@
 
 
 (def
- v103_l725
+ v103_l739
  (-> per-panel (pj/lay-point :x :y {:size :n}) (pj/facet :g)))
 
 
 (deftest
- t104_l729
+ t104_l743
  (is
   ((fn
     [v]
@@ -860,11 +870,11 @@
       (=
        [[1 2 3] [4 7 10]]
        (mapv (fn [l] (vec (mapcat :sizes (:groups l)))) layers)))))
-   v103_l725)))
+   v103_l739)))
 
 
 (def
- v106_l753
+ v106_l767
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy {:color :class})
@@ -872,7 +882,7 @@
 
 
 (deftest
- t107_l757
+ t107_l771
  (is
   ((fn
     [v]
@@ -896,13 +906,13 @@
            (:class
             (tc/select-rows
              mpg
-             (fn* [p1__85716#] (= drv (:drv p1__85716#))))))
+             (fn* [p1__11197#] (= drv (:drv p1__11197#))))))
           (distinct (:drv mpg)))))))))
-   v106_l753)))
+   v106_l767)))
 
 
 (def
- v109_l773
+ v109_l787
  (->
   per-panel
   (pj/lay-point :x :y {:size :n})
@@ -911,7 +921,7 @@
 
 
 (deftest
- t110_l778
+ t110_l792
  (is
   ((fn
     [v]
@@ -921,11 +931,11 @@
       (= 6 (count radii))
       (> (first radii) 2.0)
       (< (last radii) 8.0))))
-   v109_l773)))
+   v109_l787)))
 
 
 (def
- v112_l795
+ v112_l809
  (try
   (->
    (rdatasets/datasets-iris)
@@ -935,7 +945,7 @@
 
 
 (deftest
- t113_l801
+ t113_l815
  (is
   ((fn
     [m]
@@ -945,11 +955,11 @@
      (re-find #"read from a pose's mapping" m)
      (re-find #"pj/facet pose" m)
      (re-find #"in the pose's mapping" m)))
-   v112_l795)))
+   v112_l809)))
 
 
 (def
- v115_l817
+ v115_l831
  (try
   (->
    (rdatasets/datasets-iris)
@@ -960,14 +970,14 @@
 
 
 (deftest
- t116_l824
+ t116_l838
  (is
   ((fn [m] (and (string? m) (re-find #"already facets by" m)))
-   v115_l817)))
+   v115_l831)))
 
 
 (def
- v118_l832
+ v118_l846
  (try
   (->
    (rdatasets/datasets-iris)
@@ -977,7 +987,7 @@
 
 
 (deftest
- t119_l838
+ t119_l852
  (is
   ((fn
     [m]
@@ -985,11 +995,11 @@
      (string? m)
      (re-find #"unexpected key\(s\): \[:share-scales\]" m)
      (re-find #"in a map of its own after this one" m)))
-   v118_l832)))
+   v118_l846)))
 
 
 (def
- v121_l849
+ v121_l863
  (try
   (->
    (rdatasets/ggplot2-mpg)
@@ -1000,7 +1010,7 @@
 
 
 (deftest
- t122_l856
+ t122_l870
  (is
   ((fn
     [m]
@@ -1009,24 +1019,24 @@
      (re-find #"a facet by :model" m)
      (re-find #"holds 38 values" m)
      (re-find #"\(pj/facet pose :model \{:cols 4 :height 1200\}\)" m)))
-   v121_l849)))
+   v121_l863)))
 
 
 (def
- v124_l877
+ v124_l891
  (pj/arrange
   (vec
    (for
     [drive ["4" "f" "r"]]
     (->
      (rdatasets/ggplot2-mpg)
-     (tc/select-rows (fn* [p1__85717#] (= drive (:drv p1__85717#))))
+     (tc/select-rows (fn* [p1__11198#] (= drive (:drv p1__11198#))))
      (pj/lay-point :displ :hwy)
      (pj/options {:title drive}))))))
 
 
 (deftest
- t125_l883
+ t125_l897
  (is
   ((fn
     [v]
@@ -1036,11 +1046,11 @@
        [sp (:sub-plots (pj/plan v)) panel (:panels (:plan sp))]
        (:y-domain panel))]
      (and (= 3 (count y-domains)) (= 3 (count (distinct y-domains))))))
-   v124_l877)))
+   v124_l891)))
 
 
 (deftest
- t127_l895
+ t127_l909
  (is
   ((fn
     [_]
@@ -1053,7 +1063,7 @@
          (->
           (rdatasets/ggplot2-mpg)
           (tc/select-rows
-           (fn* [p1__85718#] (= drive (:drv p1__85718#))))
+           (fn* [p1__11199#] (= drive (:drv p1__11199#))))
           (pj/lay-point :displ :hwy))))
        {:share-scales #{:y}})]
      (apply
@@ -1061,11 +1071,11 @@
       (for
        [sp (:sub-plots (pj/plan arranged)) panel (:panels (:plan sp))]
        (:y-domain panel)))))
-   v124_l877)))
+   v124_l891)))
 
 
 (def
- v129_l909
+ v129_l923
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1073,7 +1083,7 @@
 
 
 (deftest
- t130_l913
+ t130_l927
  (is
   ((fn
     [v]
@@ -1083,11 +1093,11 @@
       (= 3 (count panels))
       (apply = (map :y-domain panels))
       (apply = (map :x-domain panels)))))
-   v129_l909)))
+   v129_l923)))
 
 
 (def
- v132_l925
+ v132_l939
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1096,7 +1106,7 @@
 
 
 (deftest
- t133_l929
+ t133_l943
  (is
   ((fn
     [v]
@@ -1107,11 +1117,11 @@
        (rdatasets/ggplot2-mpg)
        (pj/lay-point :displ :hwy)
        (pj/facet :drv)))))
-   v132_l925)))
+   v132_l939)))
 
 
 (def
- v135_l945
+ v135_l959
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1120,7 +1130,7 @@
 
 
 (deftest
- t136_l950
+ t136_l964
  (is
   ((fn
     [v]
@@ -1133,11 +1143,11 @@
       (=
        ["hwy" "cty"]
        (mapv :label (:entries (:legend (pj/plan v))))))))
-   v135_l945)))
+   v135_l959)))
 
 
 (def
- v138_l963
+ v138_l977
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1147,7 +1157,7 @@
 
 
 (deftest
- t139_l968
+ t139_l982
  (is
   ((fn
     [v]
@@ -1161,16 +1171,16 @@
         (pj/lay-point :displ :hwy)
         (pj/facet :drv)
         (pj/lay-point :displ :cty))))))
-   v138_l963)))
+   v138_l977)))
 
 
 (def
- v141_l981
+ v141_l995
  (pj/arrange (rdatasets/ggplot2-mpg) [{:x :displ, :y :hwy} :hwy]))
 
 
 (deftest
- t142_l983
+ t142_l997
  (is
   ((fn
     [v]
@@ -1186,11 +1196,11 @@
         layer
         (:layers panel)]
        (:mark layer)))))
-   v141_l981)))
+   v141_l995)))
 
 
 (def
- v144_l997
+ v144_l1011
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1200,7 +1210,7 @@
 
 
 (deftest
- t145_l1002
+ t145_l1016
  (is
   ((fn
     [v]
@@ -1227,11 +1237,11 @@
          (rdatasets/ggplot2-mpg)
          (pj/lay-point :displ :hwy)
          (pj/facet :drv {:cols 2})))))))
-   v144_l997)))
+   v144_l1011)))
 
 
 (def
- v147_l1045
+ v147_l1059
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1241,7 +1251,7 @@
 
 
 (def
- v148_l1051
+ v148_l1065
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1251,7 +1261,7 @@
 
 
 (deftest
- t149_l1057
+ t149_l1071
  (is
   ((fn
     [v]
@@ -1272,11 +1282,11 @@
       (=
        (-> p (pj/facet :drv) (pj/coord :flip))
        (-> p (pj/coord :flip) (pj/facet :drv))))))
-   v148_l1051)))
+   v148_l1065)))
 
 
 (deftest
- t151_l1081
+ t151_l1095
  (is
   ((fn
     [_]
@@ -1291,11 +1301,11 @@
       (pj/pose {:x :displ})
       (pj/facet {:y [:hwy :cty]})
       pj/lay-point)))
-   v148_l1051)))
+   v148_l1065)))
 
 
 (def
- v153_l1126
+ v153_l1142
  (let
   [mpg (rdatasets/ggplot2-mpg)]
   (->
@@ -1305,7 +1315,7 @@
 
 
 (deftest
- t154_l1131
+ t154_l1147
  (is
   ((fn
     [v]
@@ -1315,11 +1325,11 @@
       (= (inc (count (distinct (mpg :drv)))) (:panels s))
       (= (* 2 (tc/row-count mpg)) (:points s))
       (some #{"(all)"} (:texts s)))))
-   v153_l1126)))
+   v153_l1142)))
 
 
 (def
- v156_l1147
+ v156_l1163
  (->
   (rdatasets/datasets-iris)
   (pj/lay-histogram :sepal-length {:color :species})
@@ -1327,18 +1337,18 @@
 
 
 (deftest
- t157_l1151
+ t157_l1167
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (pos? (:polygons s)))))
-   v156_l1147)))
+   v156_l1163)))
 
 
 (def
- v159_l1159
+ v159_l1175
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :total-bill :tip {:color :sex})
@@ -1348,18 +1358,18 @@
 
 
 (deftest
- t160_l1165
+ t160_l1181
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:panels s)) (= 244 (:points s)) (= 4 (:lines s)))))
-   v159_l1159)))
+   v159_l1175)))
 
 
 (def
- v162_l1176
+ v162_l1192
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-bar :species {:color :species})
@@ -1368,18 +1378,18 @@
 
 
 (deftest
- t163_l1181
+ t163_l1197
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (= 5 (:polygons s)))))
-   v162_l1176)))
+   v162_l1192)))
 
 
 (def
- v165_l1189
+ v165_l1205
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1391,7 +1401,7 @@
 
 
 (deftest
- t166_l1195
+ t166_l1211
  (is
   ((fn
     [v]
@@ -1402,4 +1412,4 @@
       (= 150 (:points s))
       (some #{"Iris by Species"} (:texts s))
       (some #{"Sepal Length (cm)"} (:texts s)))))
-   v165_l1189)))
+   v165_l1205)))

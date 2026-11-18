@@ -17,7 +17,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__79536#] (dissoc p1__79536# :data))))
+    (partial mapv (fn* [p1__82064#] (dissoc p1__82064# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -92,7 +92,7 @@
 
 
 (def
- v15_l203
+ v15_l204
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -102,12 +102,12 @@
 
 
 (deftest
- t16_l209
- (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l203)))
+ t16_l210
+ (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l204)))
 
 
 (def
- v18_l213
+ v18_l214
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -118,21 +118,21 @@
 
 
 (deftest
- t19_l220
+ t19_l221
  (is
   ((fn
     [m]
     (and
      (= "Iris" (get-in m [:opts :title]))
      (= :flip (get-in m [:opts :coord]))))
-   v18_l213)))
+   v18_l214)))
 
 
-(def v21_l295 (select-keys (pj/config) [:width :height :margin]))
+(def v21_l296 (select-keys (pj/config) [:width :height :margin]))
 
 
 (deftest
- t22_l297
+ t22_l298
  (is
   ((fn
     [m]
@@ -140,11 +140,11 @@
      (number? (:width m))
      (number? (:height m))
      (number? (:margin m))))
-   v21_l295)))
+   v21_l296)))
 
 
 (def
- v24_l308
+ v24_l309
  (def
   demo
   (->
@@ -155,21 +155,21 @@
    (pj/coord :flip))))
 
 
-(def v26_l319 demo)
+(def v26_l320 demo)
 
 
 (deftest
- t27_l321
+ t27_l322
  (is
   ((fn [v] (some #{"Iris measurements"} (:texts (pj/svg-summary v))))
-   v26_l319)))
+   v26_l320)))
 
 
-(def v29_l325 (pose-summary demo))
+(def v29_l326 (pose-summary demo))
 
 
 (deftest
- t30_l327
+ t30_l328
  (is
   ((fn
     [m]
@@ -177,4 +177,4 @@
      (= :species (get-in m [:layers 0 :mapping :color]))
      (= "Iris measurements" (get-in m [:opts :title]))
      (= :flip (get-in m [:opts :coord]))))
-   v29_l325)))
+   v29_l326)))

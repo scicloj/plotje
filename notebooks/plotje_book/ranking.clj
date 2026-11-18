@@ -67,11 +67,13 @@
 (kind/test-last
  [(fn [v]
     (let [s (pj/svg-summary v)
-          panel (first (:panels (pj/plan
-                                 (-> (rdatasets/palmerpenguins-penguins)
-                                     (pj/lay-bar :island
-                                                 {:position :fill
-                                                  :color :species})))))
+          panel (-> (rdatasets/palmerpenguins-penguins)
+                    (pj/lay-bar :island
+                                {:position :fill
+                                 :color :species})
+                    pj/plan
+                    :panels
+                    first)
           [y0 y1] (:y-domain panel)]
       (and (= 1 (:panels s))
            (pos? (:polygons s))
@@ -89,7 +91,10 @@
 
 (kind/test-last
  [(fn [v]
-    (let [panel (first (:panels (pj/plan v)))]
+    (let [panel (-> v
+                    pj/plan
+                    :panels
+                    first)]
       (and (= 3 (:polygons (pj/svg-summary v)))
            (= ["setosa" "versicolor" "virginica"] (:y-domain panel))
            ;; The counts run along x.
@@ -123,8 +128,8 @@
 ;; ggplot2's `coord_flip()` also runs bottom to top, in the order of
 ;; the factor levels rather than of the data. For a ranking chart
 ;; where the biggest value should appear at the top, sort the data
-;; ascending before plotting, for example with
-;; `(tc/order-by data [:value] [:asc])`.
+;; ascending before plotting, or give the category axis a `:domain` in
+;; the order to draw -- both are shown under Ranked below.
 
 ;; ### Horizontal, colored
 
@@ -142,7 +147,11 @@
 ;; ## Value bars
 ;;
 ;; Give `pj/lay-bar` a value column too and it uses those numbers
-;; directly as the bar heights -- no counting.
+;; directly as the bar heights -- no counting. The data holds one row
+;; per bar. To draw a mean or a total per category from data with
+;; several rows per category, summarize it first with `tc/group-by` and
+;; `tc/aggregate`, as in
+;; [Datasets](./plotje_book.datasets.html#useful-tablecloth-operations).
 
 ;; ### Vertical
 
@@ -212,6 +221,38 @@
                         first
                         :y-domain
                         vec)))))])
+
+;; The order can also be written on the category axis, leaving the data
+;; as it is. A `:domain` on a categorical axis lists the categories in
+;; the order to draw them, bottom to top:
+
+(-> sales
+    (pj/lay-bar :revenue :product)
+    (pj/scale :y {:domain [:doohickey :widget :gizmo :gadget]}))
+
+;; Under `(pj/coord :flip)`, the categories are the data's `:x`, so the
+;; `:domain` goes on the `:x` scale, though the categories are drawn
+;; down the vertical axis:
+
+(-> sales
+    (pj/lay-bar :product :revenue)
+    (pj/scale :x {:domain [:doohickey :widget :gizmo :gadget]})
+    (pj/coord :flip))
+
+(kind/test-last
+ [(fn [v]
+    (let [bands (fn [pose] (-> pose
+                               pj/plan
+                               :panels
+                               first
+                               :y-domain
+                               vec))]
+      (and (= ["doohickey" "widget" "gizmo" "gadget"] (bands v))
+           (= (bands v)
+              (bands (-> sales
+                         (pj/lay-bar :revenue :product)
+                         (pj/scale :y {:domain [:doohickey :widget :gizmo :gadget]}))))
+           (= (bands v) (bands (pj/lay-bar sales-ranked :revenue :product))))))])
 
 ;; ### Rotated labels
 
@@ -310,7 +351,7 @@
 ;; of the segment can name columns: `:x` is where the segment starts
 ;; and `:x-end` where it stops. A point layer on each column marks the
 ;; two ends. The two point layers draw different `:x` columns on the
-;; same panel, and each takes a colour and a legend entry of its own:
+;; same panel, and each takes a color and a legend entry of its own:
 
 (-> {:team ["Ops" "Sales" "Support" "Research"]
      :before [62 48 71 55]
@@ -328,9 +369,9 @@
                                    (mapv :label (:entries (:legend p)))))))])
 
 ;; The segment layer names `:before` on `:x` too, so it is drawn in the
-;; colour of the `before` points. Writing `:color "grey"` on the
+;; color of the `before` points. Writing `:color "grey"` on the
 ;; segment layer draws the line grey, and the legend keeps the two point
-;; colours:
+;; colors:
 
 (-> {:team ["Ops" "Sales" "Support" "Research"]
      :before [62 48 71 55]
@@ -363,7 +404,7 @@
                            (pj/lay-point :before :team)
                            (pj/lay-point :after :team))]
       (and (= 4 (:lines (pj/svg-summary v)))
-           ;; Without a colour of its own, the segment takes the colour
+           ;; Without a color of its own, the segment takes the color
            ;; of the before points.
            (= (before-color default-pose) (segment-color default-pose))
            (not= (before-color v) (segment-color v))

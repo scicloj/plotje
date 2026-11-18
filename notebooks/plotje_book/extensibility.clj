@@ -1,8 +1,10 @@
 ;; # Extensibility
 ;;
 ;; Plotje is built on multimethods -- open dispatch points that let
-;; you add new marks, statistics, scales, coordinate systems, and
-;; output formats without modifying the core library.
+;; you add new marks, statistics, position adjustments and output
+;; formats without modifying the core library. The scale types and the
+;; coordinate systems are fixed sets; their multimethods are listed
+;; below to show how the built-in ones are made.
 ;;
 ;; This notebook catalogs every multimethod, shows its dispatch
 ;; mechanism, lists the built-in implementations, and demonstrates
@@ -319,9 +321,8 @@ graph LR
               "lay-bar with x and y" {:mark :rect :stat :identity}}
              m))])
 
-;; So `pj/lay-bar` is two charts under one name. That is why the shapes
-;; table below lists `:rect` twice: a counting bar reads one shape, a value
-;; bar reads another.
+;; The shapes table below lists `:rect` twice, because a counting bar
+;; reads one shape and a value bar reads another.
 
 ;; **Nothing names a mark at all.** When no `lay-*` function has chosen a
 ;; layer type -- a bare `pj/pose`, or raw data handed straight to `pj/plot`
@@ -364,10 +365,10 @@ graph LR
 
 (kind/test-last [(fn [m] (= :identity (:stat m)))])
 
-;; Choosing it explicitly is how a caller says "do not aggregate this".
-;; That is the case a bar chart of pre-computed totals is in -- and it is
-;; what `pj/lay-bar` resolves to on its own when a y column is
-;; present.
+;; Writing `{:stat :identity}` keeps the rows as they are, with no
+;; aggregation. A bar chart of pre-computed totals needs no aggregation,
+;; and `pj/lay-bar` resolves to `:identity` on its own when a y column
+;; is present.
 
 ;; (The other fields in those lookups belong to the layer type rather
 ;; than to the stat. `:column-counts` is the set of numbers of columns
@@ -387,9 +388,9 @@ graph LR
 ;; `:varies` names the appearance aesthetics its mark varies from row
 ;; to row -- `:point` declares `{:size :radius :alpha :opacity}`. An
 ;; aesthetic left out of `:varies` is one the mark draws once for the
-;; whole layer, so a column mapped to it varies nothing, and the plan
-;; says so rather than drawing a legend for an encoding the panel does
-;; not carry.)
+;; whole layer, so a column mapped to it varies nothing, and planning
+;; prints a warning rather than drawing a legend for an encoding the
+;; panel does not carry.)
 ;;
 ;; One entry per row is visible in the output: a scatter of the 150-row
 ;; iris dataset draws 150 marks.
@@ -585,10 +586,11 @@ graph LR
 ;; The stat and the extractor are two halves of one contract, but they are
 ;; not paired one to one. Most of the mark extractors read `:points`, and
 ;; most of those go through one shared reader, `extract-xy-groups`, which
-;; is why they agree about what a group means. `extract-xy-groups` is
-;; internal, so a mark of your own reads the groups itself. So a stat returning
-;; `:points` is readable by any of them, not only by the layer type it was
-;; written for -- and an explicit `{:stat ...}` is how a caller says so.
+;; is why they agree about what a group means. A stat returning
+;; `:points` is therefore readable by any of the `:points` extractors, not
+;; only by the layer type the stat was written for -- and an explicit
+;; `{:stat ...}` is how a caller says so. `extract-xy-groups` is
+;; internal, so a mark of your own reads the groups itself.
 ;;
 ;; A density drawn as a line, rather than as the filled area
 ;; `pj/lay-density` would give:
@@ -610,7 +612,7 @@ graph LR
 ;; The converse holds too: a mark handed a shape it does not read finds
 ;; nothing to draw. Four
 ;; extractors guard against this -- `:bar`, `:boxplot`, `:violin` and
-;; `:ridgeline` -- and raise an error naming the key they wanted. The
+;; `:ridgeline` -- and raise an error naming the key the extractor reads. The
 ;; `:points` readers do not guard, so they produce a layer with no groups,
 ;; and the plot comes out missing that layer rather than failing.
 ;;
@@ -634,8 +636,8 @@ graph LR
 ;;
 ;; The map an `extract-layer` method returns needs `:mark` and `:style`
 ;; -- a map, which may be empty. The plan is checked against its schema,
-;; and a plan layer without `:style` makes `pj/plot` report
-;; `Plan does not conform to schema`. The geometry goes under `:groups`,
+;; and a plan layer without `:style` makes `pj/plot` throw an exception
+;; with the message `Plan does not conform to schema`. The geometry goes under `:groups`,
 ;; or under keys of the mark's own. A layer takes part in a `:position`
 ;; adjustment such as `:dodge` only when it carries the draft layer's
 ;; `:position` -- see [`apply-position`](#apply-position).
@@ -685,7 +687,7 @@ graph LR
 ;; - `:coord-fn` -- takes an `:x` and a `:y` value in data space and
 ;;   returns the point `[px py]` in drawing units, through the panel's
 ;;   coordinate system. A renderer that places its marks through
-;;   `coord-fn` is drawn correctly under `(pj/coord :flip)`; one that
+;;   `coord-fn` is drawn correctly under `(pj/coord :flip)`; a renderer that
 ;;   calls the scales directly is not. On a categorical axis a number
 ;;   is a place among the categories, counted from one, so `coord-fn`
 ;;   also places the edges of a band.
@@ -1145,8 +1147,7 @@ graph LR
 ;; nil. A panel under a coordinate system with no inverse reports
 ;; `:invertible? false` in `pj/frames`, and `pj/to-data` throws for it
 ;; rather than answering with a value that is only sometimes the one
-;; asked about. A custom coord that can be inverted should register a
-;; method; one that cannot needs no action.
+;; asked about.
 
 ;; A flipped bar chart uses `:flip` coordinates:
 

@@ -80,12 +80,12 @@
      [s
       (pj/svg-summary v)
       panel
-      (first
-       (:panels
-        (pj/plan
-         (->
-          (rdatasets/palmerpenguins-penguins)
-          (pj/lay-bar :island {:position :fill, :color :species})))))
+      (->
+       (rdatasets/palmerpenguins-penguins)
+       (pj/lay-bar :island {:position :fill, :color :species})
+       pj/plan
+       :panels
+       first)
       [y0 y1]
       (:y-domain panel)]
      (and
@@ -96,30 +96,30 @@
    v13_l64)))
 
 
-(def v16_l87 (-> (rdatasets/datasets-iris) (pj/lay-bar {:y :species})))
+(def v16_l89 (-> (rdatasets/datasets-iris) (pj/lay-bar {:y :species})))
 
 
 (deftest
- t17_l90
+ t17_l92
  (is
   ((fn
     [v]
     (let
-     [panel (first (:panels (pj/plan v)))]
+     [panel (-> v pj/plan :panels first)]
      (and
       (= 3 (:polygons (pj/svg-summary v)))
       (= ["setosa" "versicolor" "virginica"] (:y-domain panel))
       (zero? (first (:x-domain panel))))))
-   v16_l87)))
+   v16_l89)))
 
 
 (def
- v19_l101
+ v19_l106
  (-> (rdatasets/datasets-iris) (pj/lay-bar :species) (pj/coord :flip)))
 
 
 (deftest
- t20_l105
+ t20_l110
  (is
   ((fn
     [v]
@@ -144,11 +144,11 @@
        s
        (pj/svg-summary
         (-> (rdatasets/datasets-iris) (pj/lay-bar {:y :species})))))))
-   v19_l101)))
+   v19_l106)))
 
 
 (def
- v22_l133
+ v22_l138
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:color :time})
@@ -156,54 +156,54 @@
 
 
 (deftest
- t23_l137
+ t23_l142
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v22_l133)))
+   v22_l138)))
 
 
-(def v25_l151 (-> sales (pj/lay-bar :product :revenue)))
+(def v25_l160 (-> sales (pj/lay-bar :product :revenue)))
 
 
 (deftest
- t26_l154
+ t26_l163
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 4 (:polygons s)))))
-   v25_l151)))
+   v25_l160)))
 
 
-(def v28_l162 (-> sales (pj/lay-bar :revenue :product)))
+(def v28_l171 (-> sales (pj/lay-bar :revenue :product)))
 
 
 (deftest
- t29_l165
+ t29_l174
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 4 (:polygons s)))))
-   v28_l162)))
+   v28_l171)))
 
 
 (def
- v31_l178
+ v31_l187
  (def sales-ranked (-> sales tc/dataset (tc/order-by :revenue :asc))))
 
 
-(def v32_l183 (-> sales-ranked (pj/lay-bar :revenue :product)))
+(def v32_l192 (-> sales-ranked (pj/lay-bar :revenue :product)))
 
 
 (deftest
- t33_l186
+ t33_l195
  (is
   ((fn
     [v]
@@ -231,11 +231,50 @@
         first
         :y-domain
         vec)))))
-   v32_l183)))
+   v32_l192)))
 
 
 (def
- v35_l224
+ v35_l229
+ (->
+  sales
+  (pj/lay-bar :revenue :product)
+  (pj/scale :y {:domain [:doohickey :widget :gizmo :gadget]})))
+
+
+(def
+ v37_l237
+ (->
+  sales
+  (pj/lay-bar :product :revenue)
+  (pj/scale :x {:domain [:doohickey :widget :gizmo :gadget]})
+  (pj/coord :flip)))
+
+
+(deftest
+ t38_l242
+ (is
+  ((fn
+    [v]
+    (let
+     [bands (fn [pose] (-> pose pj/plan :panels first :y-domain vec))]
+     (and
+      (= ["doohickey" "widget" "gizmo" "gadget"] (bands v))
+      (=
+       (bands v)
+       (bands
+        (->
+         sales
+         (pj/lay-bar :revenue :product)
+         (pj/scale :y {:domain [:doohickey :widget :gizmo :gadget]}))))
+      (=
+       (bands v)
+       (bands (pj/lay-bar sales-ranked :revenue :product))))))
+   v37_l237)))
+
+
+(def
+ v40_l265
  (->
   {:department
    ["Office Supplies"
@@ -250,7 +289,7 @@
 
 
 (deftest
- t36_l230
+ t41_l271
  (is
   ((fn
     [v]
@@ -259,41 +298,41 @@
      (and
       (= 6 (:polygons s))
       (.contains (pr-str (pj/plot v)) "rotate(-45"))))
-   v35_l224)))
+   v40_l265)))
 
 
-(def v38_l242 (-> sales (pj/lay-lollipop :product :revenue)))
+(def v43_l283 (-> sales (pj/lay-lollipop :product :revenue)))
 
 
 (deftest
- t39_l245
+ t44_l286
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 4 (:lines s)))))
-   v38_l242)))
+   v43_l283)))
 
 
 (def
- v41_l253
+ v46_l294
  (-> sales (pj/lay-lollipop :product :revenue) (pj/coord :flip)))
 
 
 (deftest
- t42_l257
+ t47_l298
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 4 (:lines s)))))
-   v41_l253)))
+   v46_l294)))
 
 
 (def
- v44_l266
+ v49_l307
  (->
   {:product ["A" "B" "C" "D" "E" "F"],
    :revenue [120 95 150 80 200 110],
@@ -302,57 +341,57 @@
 
 
 (deftest
- t45_l271
+ t50_l312
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v) fills (disj (:colors s) "none")]
      (and (= 6 (:points s)) (= 2 (count fills)))))
-   v44_l266)))
+   v49_l307)))
 
 
-(def v47_l284 (-> sales (pj/lay-segment :product :revenue {:y-end 0})))
+(def v52_l325 (-> sales (pj/lay-segment :product :revenue {:y-end 0})))
 
 
 (deftest
- t48_l287
+ t53_l328
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:lines s)) (zero? (:points s)))))
-   v47_l284)))
+   v52_l325)))
 
 
 (def
- v50_l296
+ v55_l337
  (->
   {:index (range 1 41),
    :residual
    (map
     (fn*
-     [p1__81905#]
-     (* (Math/sin p1__81905#) (Math/exp (- (/ p1__81905# 30.0)))))
+     [p1__87970#]
+     (* (Math/sin p1__87970#) (Math/exp (- (/ p1__87970# 30.0)))))
     (range 1 41))}
   (pj/lay-segment :index :residual {:y-end 0})
   (pj/lay-rule-h {:y-intercept 0})))
 
 
 (deftest
- t51_l301
+ t56_l342
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 41 (:lines s)))))
-   v50_l296)))
+   v55_l337)))
 
 
 (def
- v53_l315
+ v58_l356
  (->
   {:team ["Ops" "Sales" "Support" "Research"],
    :before [62 48 71 55],
@@ -363,7 +402,7 @@
 
 
 (deftest
- t54_l322
+ t59_l363
  (is
   ((fn
     [v]
@@ -374,11 +413,11 @@
       (= 4 (:lines s))
       (= 8 (:points s))
       (= ["before" "after"] (mapv :label (:entries (:legend p)))))))
-   v53_l315)))
+   v58_l356)))
 
 
 (def
- v56_l335
+ v61_l376
  (->
   {:team ["Ops" "Sales" "Support" "Research"],
    :before [62 48 71 55],
@@ -389,7 +428,7 @@
 
 
 (deftest
- t57_l342
+ t62_l383
  (is
   ((fn
     [v]
@@ -424,4 +463,4 @@
       (=
        ["before" "after"]
        (mapv :label (:entries (:legend (pj/plan v))))))))
-   v56_l335)))
+   v61_l376)))

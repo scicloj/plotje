@@ -78,13 +78,13 @@
       (and
        (= [:point :line] (mapv :mark layers))
        (every?
-        (fn* [p1__89849#] (= :petal-length (:x p1__89849#)))
+        (fn* [p1__79587#] (= :petal-length (:x p1__79587#)))
         layers)
        (every?
-        (fn* [p1__89850#] (= :petal-width (:y p1__89850#)))
+        (fn* [p1__79588#] (= :petal-width (:y p1__79588#)))
         layers)
        (every?
-        (fn* [p1__89851#] (= :species (:color p1__89851#)))
+        (fn* [p1__79589#] (= :species (:color p1__79589#)))
         layers)))
      (= {} (:opts d))))
    v14_l224)))
@@ -147,7 +147,7 @@
  (->>
   trace-membrane
   :drawables
-  (mapv (fn* [p1__89852#] (.getSimpleName (class p1__89852#))))))
+  (mapv (fn* [p1__79590#] (.getSimpleName (class p1__79590#))))))
 
 
 (deftest
@@ -247,7 +247,7 @@
        2
        (count
         (filter
-         (fn* [p1__89853#] (.startsWith p1__89853# "rgb"))
+         (fn* [p1__79591#] (.startsWith p1__79591# "rgb"))
          (:colors s)))))))
    v46_l559)))
 
@@ -263,7 +263,7 @@
    pj/pose->draft)
   :layers
   (mapv
-   (fn* [p1__89854#] (select-keys p1__89854# [:mark :x :y :color])))))
+   (fn* [p1__79592#] (select-keys p1__79592# [:mark :x :y :color])))))
 
 
 (deftest
@@ -370,7 +370,7 @@
   composite-pose
   pj/membrane
   :drawables
-  (mapv (fn* [p1__89855#] (.getSimpleName (class p1__89855#))))))
+  (mapv (fn* [p1__79593#] (.getSimpleName (class p1__79593#))))))
 
 
 (deftest
@@ -538,14 +538,14 @@
 
 
 (def
- v100_l936
+ v100_l937
  (def
   weekly-visits
   {:week [1 2 3 4], :adults [30 25 28 35], :children [20 15 18 22]}))
 
 
 (def
- v101_l941
+ v101_l942
  (def
   series-by-key
   (->
@@ -554,21 +554,21 @@
    (pj/facet :series))))
 
 
-(def v102_l946 series-by-key)
+(def v102_l947 series-by-key)
 
 
 (deftest
- t103_l948
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v102_l946)))
+ t103_l949
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v102_l947)))
 
 
 (def
- v105_l954
+ v105_l955
  (-> series-by-key pose/expand-facet-nodes (dissoc :data) kind/pprint))
 
 
 (deftest
- t106_l959
+ t106_l960
  (is
   ((fn
     [expanded]
@@ -577,21 +577,21 @@
      (=
       [{:y :adults} {:y :children}]
       (mapv :mapping (mapcat :poses (:poses expanded))))))
-   v105_l954)))
+   v105_l955)))
 
 
-(def v108_l971 (->> series-by-key pj/draft :sub-drafts (mapv :share)))
+(def v108_l972 (->> series-by-key pj/draft :sub-drafts (mapv :share)))
 
 
 (deftest
- t109_l976
+ t109_l977
  (is
   ((fn [shares] (= [{:x {:group 0}} {:x {:group 0}}] shares))
-   v108_l971)))
+   v108_l972)))
 
 
 (def
- v111_l1001
+ v111_l1002
  (kind/table
   {:column-names
    ["Mistake" "Reported by" "First sentence of the message"],
@@ -673,7 +673,7 @@
 
 
 (deftest
- t112_l1047
+ t112_l1048
  (is
   ((fn
     [table]
@@ -683,4 +683,4 @@
       (repeat 4 "pj/pose->draft")
       (repeat 3 "pj/draft->plan"))
      (map second (:row-vectors table))))
-   v111_l1001)))
+   v111_l1002)))

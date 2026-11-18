@@ -9,8 +9,8 @@
 ;; Because the facet is a mapping, it reaches into a composite, a cell
 ;; can override the facet it inherits, and several columns under `:col`
 ;; unite into one distinction. A facet over columns is written beside
-;; the mapping, and a grid crosses the two kinds. The Examples section
-;; at the end shows faceted plots of several kinds.
+;; the mapping rather than in it. A grid can draw the categories of a
+;; column in one direction and a list of columns in the other.
 
 (ns plotje-book.faceting
   (:require
@@ -112,8 +112,8 @@
 ;; ### Wrapping the panels into rows
 ;;
 ;; A column with many categories gives many narrow panels in one row.
-;; `:cols` in the options map after the facet gives the number of
-;; panels across, and the panels continue on further rows, each under
+;; `:cols` in the map given to `pj/facet` after the column gives the
+;; number of panels across, and the panels continue on further rows, each under
 ;; its strip. Here the seven classes of cars are drawn in rows of four:
 
 (-> (rdatasets/ggplot2-mpg)
@@ -356,9 +356,9 @@
 
 ;; ## A facet over categories is a mapping
 
-;; The panel aesthetics `:col` and `:row` give each value of a column
-;; a panel of its own, told apart by a strip label -- where `:color`
-;; tells the marks apart by colour on one panel. They are documented
+;; The panel aesthetics `:col` and `:row` draw each value of a column
+;; in a separate panel, labelled by a strip. The `:color` aesthetic
+;; tells marks apart by color within one panel instead. They are documented
 ;; here, where they are written, rather than beside the keys of a
 ;; layer's mapping,
 ;; because no `pj/lay-*` call accepts one.
@@ -564,8 +564,9 @@
 
 measures
 
-;; `:color` is outside the set, because a mark has one colour. A vector
-;; written there is reported rather than united:
+;; `:color` is outside the set, because a mark has one color. A vector
+;; written on `:color` reports an error rather than uniting its
+;; columns:
 
 (try
   (-> measures
@@ -668,7 +669,8 @@ measures
 ;;
 ;; The options of a faceted plot may also be written in the facet call,
 ;; in a map after the column. `pj/facet` passes that map to
-;; `pj/options`, so the two spellings build the same pose:
+;; `pj/options`, except for `:cols`, which only `pj/facet` takes. So
+;; for every other option the two spellings build the same pose:
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -676,10 +678,18 @@ measures
 
 (kind/test-last
  [(fn [v]
-    (= v (-> (rdatasets/datasets-iris)
-             (pj/lay-point :sepal-length :sepal-width {:color :species})
-             (pj/facet :species)
-             (pj/options {:share-scales #{:x}}))))])
+    (and (= v (-> (rdatasets/datasets-iris)
+                  (pj/lay-point :sepal-length :sepal-width {:color :species})
+                  (pj/facet :species)
+                  (pj/options {:share-scales #{:x}})))
+         ;; :cols is the exception: pj/options does not take it.
+         (re-find #"pj/options does not recognize \[:cols\]"
+                  (with-out-str
+                    (-> (rdatasets/datasets-iris)
+                        (pj/lay-point :sepal-length :sepal-width)
+                        (pj/facet :species)
+                        (pj/options {:cols 2})
+                        pj/plan)))))])
 ;;
 ;; A shared axis covers what the panels sharing it draw, and is padded
 ;; once. So the panels of a facet read on the axes the same plot has
@@ -687,7 +697,11 @@ measures
 
 (let [whole (-> (rdatasets/datasets-iris)
                 (pj/lay-point :sepal-length :sepal-width))
-      domains (fn [pose] (mapv (juxt :x-domain :y-domain) (:panels (pj/plan pose))))]
+      domains (fn [pose]
+                (->> pose
+                     pj/plan
+                     :panels
+                     (mapv (juxt :x-domain :y-domain))))]
   {:not-split (first (domains whole))
    :each-panel (distinct (domains (pj/facet whole :species)))})
 
@@ -810,8 +824,8 @@ measures
                (re-find #"pj/facet pose" m)
                (re-find #"in the pose's mapping" m)))])
 
-;; A second facet in the same direction on one pose is reported rather
-;; than replacing the first. A facet written on a cell of a composite
+;; A second facet in the same direction on one pose reports an error
+;; rather than replacing the first. A facet written on a cell of a composite
 ;; overrides the facet the cell inherits, by the scope rules.
 
 (try
@@ -825,8 +839,8 @@ measures
  [(fn [m] (and (string? m) (re-find #"already facets by" m)))])
 
 ;; The map given to `pj/facet` says where the panels come from, and
-;; takes no other key. A plot option written inside it is reported, and
-;; the message says to write the option in a map of its own, after the
+;; takes no other key. A plot option written inside it reports an
+;; error, and the message says to write the option in a map of its own, after the
 ;; first:
 
 (try
@@ -1107,7 +1121,9 @@ measures
 ;; | `facet_grid(margins = TRUE)` | no option; stack the data with a copy labelled `"(all)"`, as below |
 ;;
 ;; Panels follow the order the data holds the values. ggplot2 sorts a
-;; text column and follows the levels of a factor;
+;; text or numeric column and follows the levels of a factor, so
+;; `facet_grid(cyl ~ drv)` draws the cylinder rows in increasing order,
+;; where Plotje draws them in the order of the data;
 ;; `(pj/scale pose :col {:domain [...]})` plays the part of
 ;; `factor(levels = ...)`, as the section on ordering the panels shows.
 ;;
@@ -1200,7 +1216,7 @@ measures
 
 ;; ## See Also
 ;;
-;; - [**Specifying Aesthetics**](./plotje_book.specifying_aesthetics.html#what-a-distinction-is-put-to-work-as) -- the role of every aesthetic, `:col` and `:row` among them
+;; - [**Specifying Aesthetics**](./plotje_book.specifying_aesthetics.html#the-role-of-each-aesthetic) -- the role of every aesthetic, `:col` and `:row` among them
 ;; - [**Options and Scopes**](./plotje_book.options_and_scopes.html) -- the scope rules a panel aesthetic obeys
 ;; - [**Composition**](./plotje_book.composition.html) -- composite poses, shared scales, and arbitrary layouts
 ;; - [**Core Concepts**](./plotje_book.core_concepts.html) -- mapping scope as it flows through faceted panels

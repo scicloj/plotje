@@ -531,42 +531,40 @@
    v105_l507)))
 
 
-(def v108_l541 (pj/plan (base-plot)))
+(def v108_l541 (-> (base-plot) pj/plan pj/valid-plan?))
+
+
+(deftest t109_l545 (is (true? v108_l541)))
+
+
+(def v111_l549 (base-plot))
 
 
 (deftest
- t109_l543
- (is ((fn [plan] (and (map? plan) (= 600 (:width plan)))) v108_l541)))
+ t112_l551
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v111_l549)))
 
 
-(def v111_l550 (-> (base-plot)))
+(def v114_l560 (def good-plan (pj/plan (base-plot) {:validate false})))
 
 
-(deftest
- t112_l552
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v111_l550)))
+(def v115_l562 (pj/valid-plan? good-plan))
 
 
-(def v114_l561 (def good-plan (pj/plan (base-plot) {:validate false})))
+(deftest t116_l564 (is ((fn [v] (true? v)) v115_l562)))
 
 
-(def v115_l563 (pj/valid-plan? good-plan))
+(def v118_l569 (def bad-plan (assoc good-plan :width "not-a-number")))
 
 
-(deftest t116_l565 (is ((fn [v] (true? v)) v115_l563)))
+(def v119_l571 (pj/valid-plan? bad-plan))
 
 
-(def v118_l570 (def bad-plan (assoc good-plan :width "not-a-number")))
-
-
-(def v119_l572 (pj/valid-plan? bad-plan))
-
-
-(deftest t120_l574 (is ((fn [v] (false? v)) v119_l572)))
+(deftest t120_l573 (is ((fn [v] (false? v)) v119_l571)))
 
 
 (def
- v122_l581
+ v122_l580
  (->
   (pj/explain-plan bad-plan)
   :errors
@@ -575,51 +573,22 @@
 
 
 (deftest
- t123_l586
+ t123_l585
  (is
   ((fn [m] (and (= [:width] (:in m)) (= "not-a-number" (:value m))))
-   v122_l581)))
+   v122_l580)))
 
 
 (def
- v125_l594
- (try
-  (let
-   [plan
-    (pj/plan (base-plot) {:validate false})
-    bad
-    (assoc plan :width "not-a-number")]
-   (when-let
-    [explanation (pj/explain-plan bad)]
-    (throw
-     (ex-info
-      "Plan does not conform to schema"
-      {:explanation explanation})))
-   :no-error)
-  (catch Exception e {:caught true, :message (.getMessage e)})))
+ v125_l605
+ (-> (base-plot) (pj/plan {:validate false}) pj/valid-plan?))
 
 
-(deftest
- t126_l605
- (is
-  ((fn
-    [m]
-    (and
-     (:caught m)
-     (= "Plan does not conform to schema" (:message m))))
-   v125_l594)))
-
-
-(def v128_l614 (pj/plan (base-plot) {:validate false}))
-
-
-(deftest
- t129_l616
- (is ((fn [plan] (and (map? plan) (= 600 (:width plan)))) v128_l614)))
+(deftest t126_l609 (is (true? v125_l605)))
 
 
 (def
- v131_l640
+ v128_l630
  (pj/with-config
   {:strict false}
   (->
@@ -630,12 +599,12 @@
 
 
 (deftest
- t132_l646
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v131_l640)))
+ t129_l636
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l630)))
 
 
 (def
- v134_l650
+ v131_l640
  (pj/with-config
   {:strict true}
   (try
@@ -648,7 +617,7 @@
 
 
 (deftest
- t135_l658
+ t132_l648
  (is
   ((fn [msg] (and (string? msg) (re-find #"does not recognize" msg)))
-   v134_l650)))
+   v131_l640)))

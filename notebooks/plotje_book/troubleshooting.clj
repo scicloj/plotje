@@ -30,7 +30,7 @@
 
 (kind/test-last [(fn [v] (some #{:sepal-length} v))])
 
-;; **2. Keyword vs string.** A CSV loaded without `:key-fn keyword`
+;; **2. Keyword or string.** A CSV loaded without `:key-fn keyword`
 ;; produces string column names; using a keyword reference against
 ;; that dataset throws:
 
@@ -66,7 +66,7 @@
 ;; keyword whose printed form contains a space, not the hyphenated
 ;; form a Clojure reader would normally produce. Spaces and other
 ;; special characters in CSV headers usually need a custom `:key-fn`,
-;; e.g. `(comp keyword #(clojure.string/replace % " " "-"))`.
+;; such as `(comp keyword #(clojure.string/replace % " " "-"))`.
 
 ;; ## Wrong Chart Type from Inference
 ;;
@@ -97,7 +97,7 @@
 ;; ## Numeric IDs Treated as Continuous Color
 ;;
 ;; **Symptom**: You color by a subject/group ID column that contains
-;; numbers (e.g., 1, 2, 3), but instead of discrete colored groups you
+;; numbers such as 1, 2 and 3, but instead of discrete colored groups you
 ;; get a single continuous gradient.
 ;;
 ;; **Cause**: Inference treats a numeric column as continuous.
@@ -460,9 +460,9 @@
 ;;
 ;; **Cause**: `:col` and `:row` are panel aesthetics, and a panel
 ;; aesthetic is read from a pose's mapping and not from a layer's. A
-;; facet divides every layer of the pose, so a division named on one
-;; layer is a division the draft cannot build, and it reports an error
-;; rather than being dropped.
+;; facet divides every layer of the pose, so Plotje cannot divide the
+;; panels by a column named on one layer. It reports an error rather
+;; than dropping the panel aesthetic.
 
 (try
   (-> (rdatasets/datasets-iris)
@@ -478,15 +478,24 @@
 ;; **Fix**: write the panel aesthetic on the pose -- `(pj/facet pose
 ;; :species)` across, `(pj/facet pose {:row :species})` down, or
 ;; `{:col ... :row ...}` for both -- or put `:col` and `:row` in the
-;; pose's mapping. Faceting is a mapping and obeys the scope rules, so
-;; a facet written on a composite divides every cell, and a facet
-;; written on one cell divides that cell alone:
+;; pose's mapping:
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width)
     (pj/facet :species))
 
 (kind/test-last [(fn [v] (= 3 (:panels (pj/svg-summary v))))])
+
+;; A facet over categories is a mapping and obeys the scope rules, so a
+;; facet written on a composite divides every cell, and a facet written
+;; on one cell divides that cell alone. Here the facet is written on an
+;; arrangement of two cells, and each cell is drawn as three panels:
+
+(-> (pj/arrange [(pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
+                 (pj/lay-point (rdatasets/datasets-iris) :petal-length :petal-width)])
+    (pj/facet :species))
+
+(kind/test-last [(fn [v] (= 6 (:panels (pj/svg-summary v))))])
 
 ;; ## Constant `:x` or `:y` in a Layer's Options
 ;;
@@ -780,7 +789,7 @@
 
 (kind/test-last [(fn [v] (= 3 (:polygons (pj/svg-summary v))))])
 
-;; **Fix for now**: Sort the dataset ascending before plotting -- the
+;; **Fix**: Sort the dataset ascending before plotting -- the
 ;; ascending order shows up top-to-bottom on the flipped axis,
 ;; so the biggest value lands at the top:
 
@@ -794,9 +803,29 @@
 
 (kind/test-last [(fn [v] (= 3 (:polygons (pj/svg-summary v))))])
 
-;; A future opt-in option (e.g. `(pj/coord :flip
-;; {:reverse-categorical true})`) would remove the need to pre-sort.
-;; Listed in [Known Limitations](./plotje_book.known_limitations.html).
+;; Or leave the data as it is and give the category axis a `:domain`
+;; listing the categories in the order to draw them, bottom to top. A
+;; scale is named by the data's column, not by the axis it is drawn on:
+;; under `(pj/coord :flip)` the categories are the data's `:x`, so the
+;; scale is `(pj/scale pose :x ...)`, though the categories run down the
+;; vertical axis:
+
+(-> [{:category "A" :value 100}
+     {:category "B" :value 50}
+     {:category "C" :value 25}]
+    (pj/lay-bar :category :value)
+    (pj/coord :flip)
+    (pj/scale :x {:domain ["C" "B" "A"]}))
+
+(kind/test-last
+ [(fn [v]
+    (and (= 3 (:polygons (pj/svg-summary v)))
+         (= ["C" "B" "A"]
+            (-> v
+                pj/plan
+                :panels
+                first
+                :y-domain))))])
 
 ;; ## Point Sizes Changed From an Earlier Release
 ;;
@@ -873,7 +902,7 @@
 ;;
 ;; **Cause**: The key was renamed. Plotje warns about a key it does not
 ;; read rather than merging it with no message, and where a release
-;; renamed a key the warning names the one that replaced it. `:annotation-stroke` sets
+;; renamed a key the warning names the key that replaced it. `:annotation-stroke` sets
 ;; the colour a rule draws in where its layer names none, and it is
 ;; `:rule-color` now.
 
@@ -905,10 +934,10 @@
 ;; did.
 ;;
 ;; **Cause**: The layer setting was renamed. `:nudge-x` and `:nudge-y` are
-;; `:dx` and `:dy`. A renamed layer setting is not handled the way the
-;; renamed configuration key above is: dropping a shift would move a
-;; label back onto the mark it was written to clear, so the old name is
-;; read as the new one and the warning names the edit. The warning is
+;; `:dx` and `:dy`. Plotje reads the old name as the new one, and the
+;; warning names the edit, where a renamed configuration key is dropped:
+;; dropping a shift would move a label back onto the mark it was
+;; written to clear. The warning is
 ;; printed where the layer is built rather than where the plan is
 ;; built:
 
@@ -996,28 +1025,31 @@
 ;; ignored. The marks that do not draw a dodge on any axis are listed
 ;; in [Known Limitations](./plotje_book.known_limitations.html).
 ;;
-;; The two plans below produce identical x-coordinates for the
-;; rendered points -- `:position :dodge` has no effect here:
+;; The points below are drawn with `:position :dodge`, and they sit at
+;; the same x values as they do without it:
 
 (def points-data
-  {:x [1 1 2 2 3 3] :y [10 15 20 25 30 35] :group ["A" "B" "A" "B" "A" "B"]})
+  {:dose [1 1 2 2 3 3] :response [10 15 20 25 30 35] :batch ["A" "B" "A" "B" "A" "B"]})
 
-(defn point-xs [pose]
-  (-> pose
-      pj/plan
-      :panels
-      first
-      :layers
-      first
-      :groups
-      (->> (mapcat :xs)
-           sort
-           vec)))
+(-> points-data
+    (pj/lay-point :dose :response {:color :batch :position :dodge}))
 
-(= (point-xs (-> points-data (pj/lay-point :x :y {:color :group})))
-   (point-xs (-> points-data (pj/lay-point :x :y {:color :group :position :dodge}))))
-
-(kind/test-last [(fn [v] (true? v))])
+(kind/test-last
+ [(fn [v]
+    (let [point-xs (fn [pose]
+                     (-> pose
+                         pj/plan
+                         :panels
+                         first
+                         :layers
+                         first
+                         :groups
+                         (->> (mapcat :xs)
+                              sort
+                              vec)))]
+      (= (point-xs v)
+         (point-xs (-> points-data
+                       (pj/lay-point :dose :response {:color :batch}))))))])
 
 ;; **Fix**: Where the x values are categories, read them as categories
 ;; -- a column of text is read that way already, and `{:x-type
@@ -1025,12 +1057,12 @@
 ;; dodged within each band:
 
 (-> points-data
-    (pj/lay-point :x :y {:color :group :position :dodge :x-type :categorical}))
+    (pj/lay-point :dose :response {:color :batch :position :dodge :x-type :categorical}))
 
 (kind/test-last
  [(fn [v] (not= (pj/plot v)
                 (pj/plot (-> points-data
-                             (pj/lay-point :x :y {:color :group :x-type :categorical})))))])
+                             (pj/lay-point :dose :response {:color :batch :x-type :categorical})))))])
 
 ;; Where x is a true quantity, distinguish the groups with `:color` or
 ;; `:shape`, or pre-compute small offsets in the data.
@@ -1166,9 +1198,11 @@
 ;; and printed a note saying so. The layers now share the panel, so a
 ;; plot written for 0.16.1 can draw something different, and no message
 ;; says that the plot changed. Two of the cases below print a message
-;; about the new plot -- a Note where one axis holds columns of very
+;; about the new plot: a Note where one axis holds columns of very
 ;; different size, and a warning where no layer draws the pose's
-;; columns -- and the two retired spellings in the list warn. A plot
+;; columns. The two retired spellings in the list, the `:scales`
+;; option and the direction argument of `pj/facet`, also print a
+;; warning. A plot
 ;; written for 0.16.1 also meets every change listed under
 ;; [Coming from 0.17.0](#coming-from-0.17.0).
 ;; An axis stretches to fit everything drawn
@@ -1203,7 +1237,8 @@
 ;;   draws the layer's columns only, and warns that no layer draws the
 ;;   pose's `:x` and `:y`. Draw both pairs of columns with `pj/arrange`.
 ;;
-;; For each of the first two, split the pose with `pj/facet`, or draw
+;; For columns of very different size on one axis, and for layers that
+;; specify their own colour, split the pose with `pj/facet`, or draw
 ;; the layers as separate poses with `pj/arrange`. A series and a facet
 ;; over columns on one pose report an error, so for a layer beside a
 ;; series draw the series and the layer as separate poses with
@@ -1285,10 +1320,9 @@
                                 (some #(= "rgb(26,26,46)" (:fill %)))))])
 
 ;; A `pj/lay-*` call naming columns, written on an arrangement, is drawn
-;; in every cell whose panel draws no other column on an axis the call
-;; names, and whose columns together with the call's are a number of
-;; columns the layer type reads -- see Rules LP2 and LP3 in
-;; [Pose Rules](./plotje_book.pose_rules.html). Plotje 0.16.1 and
+;; in the cells it fits -- see [Rule
+;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
+;; and Rule LP3 in Pose Rules. Plotje 0.16.1 and
 ;; 0.17.0 added such a layer to the last of those cells alone, cells
 ;; split with `:where` included. A plot written for those releases can
 ;; draw the layer in more cells, and no message says so. The layer is
@@ -1365,14 +1399,15 @@
                                            :sub-plots)))))])
 
 ;; A layer drawn in only some panels of a facet over columns prints no
-;; Note, as on an arrangement; Plotje 0.17.0 printed one naming the
-;; panels without the layer.
+;; Note, and neither does a layer drawn in only some cells of an
+;; arrangement; Plotje 0.17.0 printed a Note naming the panels without
+;; the layer.
 
 ;; `pj/lay-line` and `pj/lay-smooth` under `(pj/coord :flip)` join their
 ;; points in order of the data's `:x`; to join them in order of the
 ;; other column, swap the columns in the mapping. `:margin-multi` and
-;; `:panel-size` warn that they are retired, and the plot draws without
-;; them: write `:margin` for the margin of every plot, and
+;; `:panel-size` warn that they are retired, and the plot draws as if
+;; neither key were written: write `:margin` for the margin of every plot, and
 ;; `:panel-width` or `:panel-height` for the size of each panel.
 
 ;; ## See Also

@@ -113,7 +113,7 @@
                            (and (= 1 (:panels s))
                                 (= 5 (:points s)))))])
 
-;; ## Numeric Range
+;; ## Unusual Values and Sizes
 ;; ### Negative Values
 
 ;; Data spanning positive and negative values.
@@ -321,7 +321,7 @@
 
 (kind/test-last [(fn [v] (= 20 (:points (pj/svg-summary v))))])
 
-;; ### Dates with very narrow range (two days apart)
+;; ### Dates two days apart
 
 (-> {:date [(jt/local-date 2025 1 1)
             (jt/local-date 2025 1 2)]
@@ -333,7 +333,7 @@
 ;; ### Sub-day precision (LocalDateTime spanning hours)
 ;;
 ;; `LocalDateTime` values preserve sub-day precision. Tick labels
-;; show `HH:MM` format when the range is less than a day.
+;; show `HH:MM` format when the data spans less than a day.
 
 (-> {:time (dt-dt/plus-temporal-amount
             (dtype/const-reader (jt/local-date-time 2025 3 15 8 0) 24)
@@ -350,7 +350,7 @@
 ;; ### Instant with sub-day precision
 ;;
 ;; `java.time.Instant` values are converted to `LocalDateTime` (UTC) for
-;; calendar-aware tick formatting. Tick labels show hours when the range
+;; calendar-aware tick formatting. Tick labels show hours when the data
 ;; spans less than a day.
 
 (-> {:time (dt-dt/plus-temporal-amount
@@ -365,9 +365,9 @@
                                 (= 1 (:lines s))
                                 (some #(re-find #":\d\d" %) (:texts s)))))])
 
-;; ### Multi-year date range
+;; ### Dates spanning several years
 ;;
-;; With a date range spanning several years, tick labels show year values.
+;; With dates spanning several years, tick labels show year values.
 
 (-> {:date (dt-dt/plus-temporal-amount
             (dtype/const-reader (jt/local-date 2020 1 1) 20)
@@ -391,9 +391,9 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Log scale + coord flip combined
+;; ### Log scale on a flipped coordinate system
 ;;
-;; When log scale and coord flip are both applied, the panel should
+;; When a log scale and `(pj/coord :flip)` are both applied, the panel should
 ;; have log ticks on the (now vertical) axis and the domain should
 ;; reflect the flipped layout.
 

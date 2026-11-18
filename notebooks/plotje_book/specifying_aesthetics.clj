@@ -19,6 +19,12 @@
 ;; conventions, and which combination each one produces. Then the cases
 ;; where the conventions cannot decide, and you write the full form
 ;; instead.
+;;
+;; On a first read through the book, the sections up to and including
+;; [The short form](#the-short-form) are enough. The sections from
+;; [The positional aesthetics and `:scale false`](#the-positional-aesthetics-x-y-and-scale-false)
+;; on are reference to return to when a mapping does not draw what you
+;; expected.
 
 (ns plotje-book.specifying-aesthetics
   (:require
@@ -32,10 +38,13 @@
 ;; The terms below are used throughout this chapter. Each has a fuller
 ;; entry in the [Glossary](./plotje_book.glossary.html).
 ;;
-;; An **aesthetic** is a visual property of a mark: where it sits
-;; (`:x`, `:y`), what color it is (`:color`), how large (`:size`), how
-;; opaque (`:alpha`), which symbol (`:shape`), what it says (`:text`).
-;; See [Aesthetic](./plotje_book.glossary.html#aesthetic).
+;; An **aesthetic** is a property of a mark that can be mapped to a
+;; data column or fixed to a written value. Most aesthetics are visual:
+;; where the mark sits (`:x`, `:y`), what color it is (`:color`), how
+;; large (`:size`), how opaque (`:alpha`), which symbol (`:shape`), what
+;; it says (`:text`). Others decide which rows are drawn together
+;; (`:group`) or which panel a row is drawn in (`:col`, `:row`) -- the
+;; [Glossary](./plotje_book.glossary.html#aesthetic) lists them all.
 ;;
 ;; A **mapping** says where one aesthetic gets its values.
 ;; `{:color :species}` is a mapping. What it supplies may differ from
@@ -851,7 +860,7 @@ integer-named
 ;; Both still take the full form's source key, which is what settles a
 ;; column name that could be read as a value.
 
-;; ## What a distinction is put to work as
+;; ## The role of each aesthetic
 
 ;; A distinction is a set of things to tell apart, and it is made of
 ;; columns. Every aesthetic answers two questions about the
@@ -876,6 +885,16 @@ integer-named
 ;; them apart not at all. The panel aesthetics `:col` and `:row` give
 ;; each value a panel of its own, told apart by a strip label -- see
 ;; [Faceting](./plotje_book.faceting.html).
+
+;; ## What's Next
+;;
+;; This chapter ends the first-read path through Foundations. To start
+;; making plots, continue with the chart-type chapters:
+;;
+;; - [**Distributions**](./plotje_book.distributions.html), [**Ranking**](./plotje_book.ranking.html), [**Change Over Time**](./plotje_book.change_over_time.html), and [**Relationships**](./plotje_book.relationships.html) -- recipes for common plotting goals
+;;
+;; Come back to [Composition](./plotje_book.composition.html) and the
+;; other Foundations chapters when a question needs them.
 
 ;; ## See Also
 ;;

@@ -329,7 +329,7 @@
 ;; ### Heatmap (density2d)
 ;; Source: [R Graph Gallery: 2D Density Chart](https://r-graph-gallery.com/2d-density-chart.html)
 
-;; Two-dimensional density estimate for diamond carat vs price:
+;; Two-dimensional density estimate for diamond carat against price:
 
 (-> (rdatasets/ggplot2-diamonds)
     (tc/random 2000 {:seed 1 :repeat? false})
@@ -382,7 +382,7 @@
 ;; ### Faceted scatter
 ;; Source: [R Graph Gallery: Scatter Plot](https://r-graph-gallery.com/scatterplot.html)
 
-;; Scatter plot of engine size vs highway MPG, faceted by drive type:
+;; Scatter plot of engine size against highway MPG, faceted by drive type:
 
 (-> (rdatasets/ggplot2-mpg)
     (pj/pose :displ :hwy {:color :class})
@@ -644,7 +644,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Scatter + LOESS with confidence band
+;; ### Scatter with LOESS and confidence band
 ;; Source: [Python Graph Gallery: Scatter with Smoothing](https://python-graph-gallery.com/42-custom-linear-regression-fit-seaborn/)
 
 (-> (rdatasets/reshape2-tips)
@@ -684,7 +684,7 @@
                            (and (= 150 (:points s))
                                 (pos? (:lines s)))))])
 
-;; ### Violin + boxplot
+;; ### Violin with boxplot
 ;; Source: [Python Graph Gallery: Violin with Box](https://python-graph-gallery.com/violin-plot/)
 
 (-> (rdatasets/reshape2-tips)
@@ -730,11 +730,11 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Density-normalized histogram + density curve
+;; ### Density-normalized histogram with density curve
 ;; Source: [Python Graph Gallery: Histogram + Density](https://python-graph-gallery.com/density-and-histogram-together/)
 
 ;; Both layers would be drawn in the default grey, so the density is
-;; given a colour of its own, partly transparent, to stand apart from the
+;; given a color of its own, partly transparent, to stand apart from the
 ;; bars:
 
 (-> (rdatasets/datasets-iris)
@@ -777,7 +777,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Scatter with LOESS + confidence band by group
+;; ### Scatter with LOESS and confidence band by group
 ;; Source: [R Graph Gallery: Scatter with smoothing](https://r-graph-gallery.com/scatterplot.html)
 
 (-> (rdatasets/datasets-iris)
@@ -799,7 +799,7 @@
 
 (kind/test-last [(fn [v] (pos? (:points (pj/svg-summary v))))])
 
-;; ### Point + rug (marginal marks)
+;; ### Points with rug (marginal marks)
 ;; Source: [Python Graph Gallery: Rug Plot](https://python-graph-gallery.com/rug-plot/)
 
 (-> (rdatasets/datasets-iris)
@@ -955,7 +955,7 @@
 
 (kind/test-last [(fn [v] (= 32 (:points (pj/svg-summary v))))])
 
-;; ### Scatter with multiple aesthetics (color + size)
+;; ### Scatter with multiple aesthetics (color and size)
 ;; Source: [D3 Graph Gallery: Bubble Chart](https://d3-graph-gallery.com/graph/bubble_basic.html)
 
 (-> (rdatasets/datasets-mtcars)
@@ -989,7 +989,7 @@
 
 (kind/test-last [(fn [v] (pos? (:points (pj/svg-summary v))))])
 
-;; ### Sleep study: body weight vs brain weight (log-log)
+;; ### Sleep study: body weight against brain weight (log-log)
 ;; Source: [ECharts: Scatter Logarithmic](https://echarts.apache.org/examples/en/editor.html?c=scatter-logarithmic-regression)
 
 (def msleep
@@ -1018,7 +1018,7 @@
 
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
 
-;; ### Point + labels (top fuel-efficient cars)
+;; ### Points with labels (top fuel-efficient cars)
 ;; Source: [Vega-Lite: Text Marks](https://vega.github.io/vega-lite/examples/text_scatterplot_colored.html)
 
 (-> (rdatasets/datasets-mtcars)
@@ -1100,7 +1100,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Density + rug on Old Faithful
+;; ### Density with rug on Old Faithful
 ;; Source: [Python Graph Gallery: Density + Rug](https://python-graph-gallery.com/71-density-plot-with-shade-seaborn/)
 
 (-> (rdatasets/datasets-faithful)
@@ -1127,7 +1127,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Diamond depth histogram + density
+;; ### Diamond depth histogram with density
 ;; Source: [Python Graph Gallery: Histogram + Density](https://python-graph-gallery.com/density-and-histogram-together/)
 
 (-> (rdatasets/ggplot2-diamonds)
@@ -1255,7 +1255,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Violin + points (raincloud-like)
+;; ### Violin with points (raincloud-like)
 ;; Source: [Python Graph Gallery: Raincloud Plot](https://python-graph-gallery.com/raincloud-plot/)
 
 ;; Layering violin and points shows both distribution shape and
@@ -1273,7 +1273,7 @@
                            (and (pos? (:polygons s))
                                 (= 244 (:points s)))))])
 
-;; ### Triple layer: violin + boxplot + points
+;; ### Triple layer: violin, boxplot and points
 ;; Source: [Python Graph Gallery: Violin + Box](https://python-graph-gallery.com/violin-plot/)
 
 ;; All three distribution representations combined:
@@ -1450,7 +1450,7 @@
 
 (kind/test-last [(fn [v] (pos? (:visible-tiles (pj/svg-summary v))))])
 
-;; ### Scatter + 2D density on Old Faithful
+;; ### Scatter with 2D density on Old Faithful
 ;; Source: [Python Graph Gallery: Scatter + 2D Density](https://python-graph-gallery.com/2d-density-plot-with-ggplot2/)
 
 (-> (rdatasets/datasets-faithful)
@@ -1588,8 +1588,8 @@
 ;; ### Two columns on one axis
 ;; Source: [Vega-Lite: Multi Series Line](https://vega.github.io/vega-lite/examples/line_color.html)
 
-;; A vector of columns where one column goes draws each column as a
-;; line on one panel, with a color and a legend entry per column:
+;; A vector of columns in the `:y` slot draws each column as a line on
+;; one panel, with a color and a legend entry per column:
 
 (-> (rdatasets/ggplot2-economics)
     (pj/lay-line :date [:psavert :uempmed])
@@ -1627,7 +1627,7 @@
 (kind/test-last [(fn [v] (= {:panels 3 :lines 3}
                             (select-keys (pj/svg-summary v) [:panels :lines])))])
 
-;; ### Scatter + line, one per panel
+;; ### Scatter and line, one per panel
 
 ;; Highway MPG as a scatter and city MPG as a line, side by side. Each
 ;; pose carries its own layer type, and `pj/arrange` places the two poses
@@ -1842,7 +1842,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Faceted scatter + regression per panel
+;; ### Faceted scatter with regression per panel
 ;; Source: [Vega-Lite: Faceted with Regression](https://vega.github.io/vega-lite/examples/trellis_scatter.html)
 
 (-> (rdatasets/datasets-iris)
@@ -1886,7 +1886,7 @@
 
 (kind/test-last [(fn [v] (pos? (:points (pj/svg-summary v))))])
 
-;; ### Faceted line + point (sleepstudy per subject)
+;; ### Faceted line and points (sleepstudy per subject)
 ;; Source: [Python Graph Gallery: Small Multiples](https://python-graph-gallery.com/125-small-multiples-for-line-chart/)
 
 ;; Eighteen subjects do not fit in one row, so `{:cols 6}` wraps the
@@ -1909,7 +1909,7 @@
                                 ;; Wrapped into rows of six: three rows.
                                 (= {:cols 6} (:layout v)))))])
 
-;; ### Faceted scatter + LOESS (mpg by cylinder)
+;; ### Faceted scatter with LOESS (mpg by cylinder)
 ;; Source: [Vega-Lite: Faceted with Loess](https://vega.github.io/vega-lite/examples/trellis_scatter.html)
 
 (-> (rdatasets/ggplot2-mpg)
@@ -1989,7 +1989,7 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Bar + point
+;; ### Bars with points
 
 ;; Bars of the mean bill for each day, with every bill drawn over them.
 ;; The bar layer reads a dataset of its own, the means computed with

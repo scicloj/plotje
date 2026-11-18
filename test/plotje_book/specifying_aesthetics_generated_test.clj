@@ -7,7 +7,7 @@
 
 
 (def
- v3_l65
+ v3_l74
  (def
   plants
   {:height [12 25 18 31],
@@ -16,11 +16,11 @@
    :shade ["#EE7733" "#AA3377" "#EE7733" "#000000"]}))
 
 
-(def v4_l74 plants)
+(def v4_l83 plants)
 
 
 (def
- v6_l124
+ v6_l133
  (->
   plants
   (pj/lay-point
@@ -30,18 +30,18 @@
 
 
 (deftest
- t7_l127
+ t7_l136
  (is
   ((fn
     [fr]
     (=
      ["fern" "moss" "ivy"]
      (mapv :label (:entries (:legend (pj/plan fr))))))
-   v6_l124)))
+   v6_l133)))
 
 
 (def
- v9_l143
+ v9_l152
  (->
   plants
   (pj/lay-point
@@ -51,7 +51,7 @@
 
 
 (deftest
- t10_l147
+ t10_l156
  (is
   ((fn
     [fr]
@@ -72,11 +72,11 @@
         first
         :colors
         first)))))
-   v9_l143)))
+   v9_l152)))
 
 
 (def
- v12_l184
+ v12_l193
  (->
   {:cohort ["a" "b" "c"],
    :growth [10 20 30],
@@ -85,7 +85,7 @@
 
 
 (deftest
- t13_l188
+ t13_l197
  (is
   ((fn
     [fr]
@@ -94,11 +94,11 @@
      (and
       (= 1 (count (:groups layer)))
       (= 3 (count (:colors (first (:groups layer))))))))
-   v12_l184)))
+   v12_l193)))
 
 
 (def
- v15_l208
+ v15_l217
  (try
   (->
    {:day [1 2 3],
@@ -110,7 +110,7 @@
 
 
 (deftest
- t16_l215
+ t16_l224
  (is
   ((fn
     [m]
@@ -120,11 +120,11 @@
       #"For one color over the layer, write the value itself"
       m)
      (re-find #"drop the :scale" m)))
-   v15_l208)))
+   v15_l217)))
 
 
 (def
- v18_l232
+ v18_l241
  (->
   plants
   (pj/lay-point
@@ -134,7 +134,7 @@
 
 
 (deftest
- t19_l236
+ t19_l245
  (is
   ((fn
     [fr]
@@ -143,11 +143,11 @@
      (and
       (nil? (:legend p))
       (= 1 (count (-> p :panels first :layers first :groups))))))
-   v18_l232)))
+   v18_l241)))
 
 
 (def
- v21_l259
+ v21_l268
  (->
   plants
   (pj/lay-point
@@ -157,16 +157,16 @@
 
 
 (deftest
- t22_l263
+ t22_l272
  (is
   ((fn
     [fr]
     (= ["Model A"] (mapv :label (:entries (:legend (pj/plan fr))))))
-   v21_l259)))
+   v21_l268)))
 
 
 (def
- v24_l274
+ v24_l283
  (->
   plants
   (pj/pose :height :weight)
@@ -175,7 +175,7 @@
 
 
 (deftest
- t25_l279
+ t25_l288
  (is
   ((fn
     [fr]
@@ -195,11 +195,11 @@
       (=
        ivy
        (-> p :panels first :layers second :groups first :color)))))
-   v24_l274)))
+   v24_l283)))
 
 
 (def
- v27_l303
+ v27_l312
  (->
   plants
   (pj/pose :height :weight)
@@ -208,47 +208,47 @@
 
 
 (deftest
- t28_l308
+ t28_l317
  (is
   ((fn
     [fr]
     (=
      ["fern" "moss" "ivy" "predicted"]
      (mapv :label (:entries (:legend (pj/plan fr))))))
-   v27_l303)))
+   v27_l312)))
 
 
 (def
- v30_l334
+ v30_l343
  (-> plants (pj/lay-point :height :weight {:color :weight})))
 
 
 (deftest
- t31_l337
+ t31_l346
  (is
-  ((fn [fr] (= :continuous (-> fr pj/plan :legend :type))) v30_l334)))
+  ((fn [fr] (= :continuous (-> fr pj/plan :legend :type))) v30_l343)))
 
 
 (def
- v33_l380
+ v33_l389
  (-> plants (pj/lay-point :height :weight {:color :shade})))
 
 
 (deftest
- t34_l383
+ t34_l392
  (is
-  ((fn [fr] (= 3 (count (:entries (:legend (pj/plan fr)))))) v33_l380)))
+  ((fn [fr] (= 3 (count (:entries (:legend (pj/plan fr)))))) v33_l389)))
 
 
 (def
- v36_l394
+ v36_l403
  (->
   plants
   (pj/lay-point :height :weight {:color "steelblue", :size 9})))
 
 
 (deftest
- t37_l397
+ t37_l406
  (is
   ((fn
     [fr]
@@ -257,11 +257,11 @@
      (and
       (= 9 (:radius (:style (-> p :panels first :layers first))))
       (nil? (:legend p)))))
-   v36_l394)))
+   v36_l403)))
 
 
 (def
- v39_l414
+ v39_l423
  (->
   plants
   (pj/lay-point :height :weight)
@@ -269,14 +269,14 @@
 
 
 (deftest
- t40_l418
+ t40_l427
  (is
   ((fn [fr] (<= 6.0 (second (-> fr pj/plan :panels first :y-domain))))
-   v39_l414)))
+   v39_l423)))
 
 
 (def
- v42_l451
+ v42_l460
  (defn
   drawn-colors
   "The colors a `:color` mapping draws on the plants scatter."
@@ -290,7 +290,7 @@
 
 
 (def
- v43_l460
+ v43_l469
  {:species-short (drawn-colors {:color :species}),
   :species-full
   (drawn-colors {:color {:column :species, :scale true}}),
@@ -302,7 +302,7 @@
 
 
 (deftest
- t44_l467
+ t44_l476
  (is
   ((fn
     [m]
@@ -312,11 +312,11 @@
      (= (:written-short m) (:written-full m))
      (= 3 (count (:species-short m)))
      (= #{"rgb(0,119,187)"} (:written-short m))))
-   v43_l460)))
+   v43_l469)))
 
 
 (def
- v46_l484
+ v46_l493
  {:column-alone (drawn-colors {:color {:column :shade}}),
   :column-scaled (drawn-colors {:color {:column :shade, :scale true}}),
   :value-alone (drawn-colors {:color {:value "#0077BB"}}),
@@ -325,23 +325,23 @@
 
 
 (deftest
- t47_l489
+ t47_l498
  (is
   ((fn
     [m]
     (and
      (= (:column-alone m) (:column-scaled m))
      (= (:value-alone m) (:value-drawn m))))
-   v46_l484)))
+   v46_l493)))
 
 
 (def
- v49_l503
+ v49_l512
  (-> plants (pj/lay-point :height :weight {:color {:from :shade}})))
 
 
 (deftest
- t50_l506
+ t50_l515
  (is
   ((fn
     [fr]
@@ -351,18 +351,18 @@
       plants
       (pj/lay-point :height :weight {:color :shade})
       pj/svg-summary)))
-   v49_l503)))
+   v49_l512)))
 
 
 (def
- v52_l517
+ v52_l526
  (->
   plants
   (pj/lay-point :height :weight {:color {:from :shade, :scale false}})))
 
 
 (deftest
- t53_l520
+ t53_l529
  (is
   ((fn
     [fr]
@@ -381,18 +381,18 @@
       :groups
       first
       :colors)))
-   v52_l517)))
+   v52_l526)))
 
 
 (def
- v55_l545
+ v55_l554
  (->
   plants
   (pj/lay-point :height :weight {:color {:from :red}, :size 9})))
 
 
 (deftest
- t56_l548
+ t56_l557
  (is
   ((fn
     [fr]
@@ -417,11 +417,11 @@
         pj/plan)
        "no error"
        (catch clojure.lang.ExceptionInfo e (ex-message e))))))
-   v55_l545)))
+   v55_l554)))
 
 
 (def
- v58_l583
+ v58_l592
  (->
   plants
   (pj/lay-point :height :weight)
@@ -430,7 +430,7 @@
 
 
 (deftest
- t59_l589
+ t59_l598
  (is
   ((fn
     [fr]
@@ -439,28 +439,28 @@
      (and
       (true? (:y-drawn? (last (:layers panel))))
       (< (second (:y-domain panel)) 14))))
-   v58_l583)))
+   v58_l592)))
 
 
 (def
- v61_l617
+ v61_l626
  (def
   named-after-a-color
   {:height [12 25], :weight [1.4 3.9], "blue" ["p" "q"]}))
 
 
-(def v62_l622 named-after-a-color)
+(def v62_l631 named-after-a-color)
 
 
 (def
- v64_l626
+ v64_l635
  (->
   named-after-a-color
   (pj/lay-point :height :weight {:color {:value "blue"}, :size 9})))
 
 
 (deftest
- t65_l629
+ t65_l638
  (is
   ((fn
     [fr]
@@ -471,73 +471,73 @@
       (=
        [[0.0 0.0 1.0 1.0]]
        (->> p :panels first :layers first :groups (mapv :color))))))
-   v64_l626)))
+   v64_l635)))
 
 
 (def
- v67_l645
+ v67_l654
  (->
   named-after-a-color
   (pj/lay-point :height :weight {:color {:column "blue"}, :size 9})))
 
 
 (deftest
- t68_l648
+ t68_l657
  (is
   ((fn
     [fr]
     (= ["p" "q"] (mapv :label (:entries (:legend (pj/plan fr))))))
-   v67_l645)))
+   v67_l654)))
 
 
-(def v70_l659 (def integer-named {0 [1 2 3], 1 [4 5 6]}))
+(def v70_l668 (def integer-named {0 [1 2 3], 1 [4 5 6]}))
 
 
-(def v71_l663 integer-named)
+(def v71_l672 integer-named)
 
 
-(def v73_l669 (-> integer-named (pj/lay-point {:x 0, :y 1})))
+(def v73_l678 (-> integer-named (pj/lay-point {:x 0, :y 1})))
 
 
 (deftest
- t74_l672
+ t74_l681
  (is
   ((fn [fr] (= [0.9 3.1] (-> fr pj/plan :panels first :x-domain)))
-   v73_l669)))
+   v73_l678)))
 
 
-(def v76_l684 (-> plants (pj/lay-point {:x 0, :y :weight})))
+(def v76_l693 (-> plants (pj/lay-point {:x 0, :y :weight})))
 
 
 (deftest
- t77_l687
+ t77_l696
  (is
   ((fn [fr] (= [-1.0 1.0] (-> fr pj/plan :panels first :x-domain)))
-   v76_l684)))
+   v76_l693)))
 
 
-(def v79_l699 (-> integer-named (pj/lay-point {:x {:column 0}, :y 1})))
+(def v79_l708 (-> integer-named (pj/lay-point {:x {:column 0}, :y 1})))
 
 
 (deftest
- t80_l702
+ t80_l711
  (is
   ((fn [fr] (= [0.9 3.1] (-> fr pj/plan :panels first :x-domain)))
-   v79_l699)))
+   v79_l708)))
 
 
-(def v82_l712 (-> integer-named (pj/lay-point {:x {:value 0}, :y 1})))
+(def v82_l721 (-> integer-named (pj/lay-point {:x {:value 0}, :y 1})))
 
 
 (deftest
- t83_l715
+ t83_l724
  (is
   ((fn [fr] (= [-1.0 1.0] (-> fr pj/plan :panels first :x-domain)))
-   v82_l712)))
+   v82_l721)))
 
 
 (def
- v85_l730
+ v85_l739
  (->
   plants
   (pj/lay-point
@@ -547,14 +547,14 @@
 
 
 (deftest
- t86_l733
+ t86_l742
  (is
   ((fn [fr] (= :log (-> fr pj/plan :size-legend :scale-type)))
-   v85_l730)))
+   v85_l739)))
 
 
 (def
- v88_l744
+ v88_l753
  (->
   plants
   (pj/lay-point
@@ -564,7 +564,7 @@
 
 
 (deftest
- t89_l748
+ t89_l757
  (is
   ((fn
     [fr]
@@ -584,11 +584,11 @@
         pj/plan
         :size-legend
         :entries
-        (mapv (fn* [p1__78820#] (* 2 (:magnitude p1__78820#))))))
+        (mapv (fn* [p1__77852#] (* 2 (:magnitude p1__77852#))))))
       (every?
        (fn*
-        [p1__78821#]
-        (re-find #":values does not recognize" (refusal p1__78821#)))
+        [p1__77853#]
+        (re-find #":values does not recognize" (refusal p1__77853#)))
        [(fn*
          []
          (->
@@ -603,11 +603,11 @@
           plants
           (pj/lay-point :height :weight {:shape :species})
           (pj/scale :shape {:values [:blob]})))]))))
-   v88_l744)))
+   v88_l753)))
 
 
 (def
- v91_l806
+ v91_l815
  (->
   plants
   (pj/lay-point
@@ -615,14 +615,14 @@
 
 
 (deftest
- t92_l809
+ t92_l818
  (is
   ((fn [fr] (= :log (-> fr pj/plan :panels first :x-scale :type)))
-   v91_l806)))
+   v91_l815)))
 
 
 (def
- v94_l822
+ v94_l831
  (try
   (->
    plants
@@ -634,14 +634,14 @@
 
 
 (deftest
- t95_l831
+ t95_l840
  (is
   ((fn [m] (re-find #"Layers name different scales for the :x axis" m))
-   v94_l822)))
+   v94_l831)))
 
 
 (def
- v97_l843
+ v97_l852
  (try
   (pj/lay-text
    plants
@@ -652,12 +652,12 @@
 
 
 (deftest
- t98_l848
- (is ((fn [m] (re-find #":text has no scale to set" m)) v97_l843)))
+ t98_l857
+ (is ((fn [m] (re-find #":text has no scale to set" m)) v97_l852)))
 
 
 (def
- v100_l864
+ v100_l873
  (kind/table
   {:column-names [:aesthetic :role],
    :row-vectors
@@ -668,11 +668,11 @@
 
 
 (deftest
- t101_l870
+ t101_l879
  (is
   ((fn
     [_]
     (=
      #{:grouping :panel :positional :appearance}
      (set (vals (pj/aesthetic-roles)))))
-   v100_l864)))
+   v100_l873)))

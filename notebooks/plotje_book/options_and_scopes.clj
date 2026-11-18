@@ -194,11 +194,12 @@
 ;; with one panel the rule or band is drawn on that panel; columns
 ;; named in the call that the panel does not draw are not read there,
 ;; and a warning says so. On a composite pose the rule or band is added
-;; at the root and placed as any layer is (Rules LP2 and LP3 in
-;; [Pose Rules](./plotje_book.pose_rules.html)): with no columns named,
-;; it is drawn in every cell whose panel draws two columns, and with
-;; columns named, in every cell whose panel draws no other column; where
-;; no cell qualifies, it is drawn in every cell.
+;; at the root and drawn in the cells it fits ([Rule
+;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
+;; in Pose Rules). A rule or a band draws two columns, so a cell fits it
+;; when the cell and the call together name two columns, and the cell
+;; names no other column on an axis where the call names one. Where no
+;; cell fits, the rule or band is drawn in every cell.
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)

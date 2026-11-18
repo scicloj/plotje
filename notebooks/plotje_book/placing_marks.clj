@@ -97,7 +97,9 @@
             first
             :layers
             (filter #(= :text (:mark %)))
-            (mapv #(-> % :style :align-x)))))])
+            (mapv #(-> %
+                       :style
+                       :align-x)))))])
 
 ;; A practical use of `:align-y`: float a value label above each bar by
 ;; pinning the label's bottom edge to the bar top, centered over the
@@ -502,7 +504,11 @@ cars
 
 (kind/test-last
  [(fn [fr]
-    (let [dom (fn [p] (:x-domain (first (:panels (pj/plan p)))))]
+    (let [dom (fn [p] (-> p
+                          pj/plan
+                          :panels
+                          first
+                          :x-domain))]
       (and (= 150 (tc/row-count (rdatasets/datasets-iris)))
            (= (dom (pj/lay-point (rdatasets/datasets-iris)
                                  :sepal-length :sepal-width))
@@ -519,7 +525,11 @@ cars
                                :sepal-length :sepal-width)
       in-data    (pj/lay-text base {:x 12 :y 12 :text "x"})
       in-drawing (pj/lay-text base {:in :drawing-area :x 12 :y 12 :text "x"})
-      x-domain   #(:x-domain (first (:panels (pj/plan %))))]
+      x-domain   #(-> %
+                      pj/plan
+                      :panels
+                      first
+                      :x-domain)]
   {:no-note         (x-domain base)
    :note-in-data    (x-domain in-data)
    :note-in-drawing (x-domain in-drawing)})
@@ -751,7 +761,12 @@ scatter
 ;; so a caption positioned from frames measured before the title was
 ;; added would land below the panel and be clipped away:
 
-(let [drawing-area #(-> % pj/frames :panels first :frames :drawing-area)]
+(let [drawing-area #(-> %
+                        pj/frames
+                        :panels
+                        first
+                        :frames
+                        :drawing-area)]
   {:untitled (drawing-area scatter)
    :titled   (drawing-area (pj/options scatter {:title "Motor Trend Cars"}))})
 
@@ -775,7 +790,12 @@ scatter
 
 (kind/test-last
  [(fn [fr]
-    (let [drawing-area #(-> % pj/frames :panels first :frames :drawing-area)]
+    (let [drawing-area #(-> %
+                            pj/frames
+                            :panels
+                            first
+                            :frames
+                            :drawing-area)]
       (and (= 6 (tc/row-count cars))
            (some #{"n = 6"} (:texts (pj/svg-summary (pj/plot fr))))
            (= (drawing-area scatter) (drawing-area fr)))))])

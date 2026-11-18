@@ -118,13 +118,15 @@
 ;; Among the places that read it:
 ;;
 ;; - A layer added to a composite, or after a facet crossing two lists
-;;   of columns, is drawn in the panels whose columns, together with any
-;;   the layer names, are a number of columns its layer type draws from;
-;;   where no panel has such a number, it is drawn in every panel. The
+;;   of columns, is drawn in the panels it fits. The number of columns
+;;   the layer type draws from is one of the two things that decide
+;;   whether a panel fits the layer; [Rule
+;;   LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
+;;   in Pose Rules states both. Where no panel fits, the layer is drawn
+;;   in every panel. The
 ;;   [scatter plot matrix](./plotje_book.relationships.html#scatter-plot-matrix-splom)
 ;;   is the case where the panels differ: a point layer is drawn off the
-;;   diagonal, and the diagonal keeps its histograms. See Rules LP2 and
-;;   LP3 in [Pose Rules](./plotje_book.pose_rules.html).
+;;   diagonal, and the diagonal keeps its histograms.
 ;; - A pose that names a column on `:y` alone, with no `:x`, is drawn
 ;;   with a layer type that draws from one column, turned on its side
 ;;   -- a numerical column gives a horizontal histogram.

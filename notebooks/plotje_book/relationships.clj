@@ -218,7 +218,11 @@
     (pj/lay-tile :x :y {:fill :value}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)
-                               [lo hi] (:x-domain (first (:panels (pj/plan v))))]
+                               [lo hi] (-> v
+                                           pj/plan
+                                           :panels
+                                           first
+                                           :x-domain)]
                            (and (= 1 (:panels s))
                                 (pos? (:visible-tiles s))
                                 ;; The outer tiles' edges, half a step
@@ -302,7 +306,10 @@
     (pj/marginal :right :histogram))
 
 (kind/test-last
- [(fn [v] (let [panels (mapv #(-> % :plan :panels first)
+ [(fn [v] (let [panels (mapv #(-> %
+                                   :plan
+                                   :panels
+                                   first)
                              (:sub-plots (pj/plan v)))]
             (and (= 2 (:panels (pj/svg-summary v)))
                  (= 150 (:points (pj/svg-summary v)))
@@ -446,10 +453,10 @@
 ;; get scatter plots. All panels share the color aesthetic set on the
 ;; pose.
 
-;; A layer written on the matrix is drawn in each panel that fits it: a
-;; panel fits a layer when the panel's columns, together with any the
-;; layer names, are a number of columns the layer type draws from (Rule
-;; LP2 in [Pose Rules](./plotje_book.pose_rules.html)). A scatter draws
+;; A layer written on the matrix is drawn in each panel it fits ([Rule
+;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
+;; in Pose Rules). A layer naming no columns fits a panel when the
+;; layer type draws as many columns as the panel has. A scatter draws
 ;; two columns, so `pj/lay-point` is drawn in the panels off the
 ;; diagonal, and each diagonal panel, which names one column, keeps the
 ;; histogram that inference gives it:

@@ -42,7 +42,9 @@ scatter-pose
 (kind/test-last
  [(fn [v]
     (let [plan (pj/plan scatter-pose)
-          p (first (:panels plan))
+          p (-> plan
+                :panels
+                first)
           g (first (:groups (first (:layers p))))
           ;; Render with an explicit :color set to the configured
           ;; default; the rendered RGBA must match what we get with
@@ -76,7 +78,7 @@ scatter-pose
 ;; - The x-axis label `"x"` and y-axis label `"y"`, taken from
 ;;   the column keywords
 ;; - A linear scale on each axis, since both columns are numeric
-;; - The data range `[1.0, 5.0]` widened to `[0.8, 5.2]` -- a 5%
+;; - The data extent `[1.0, 5.0]` widened to `[0.8, 5.2]` -- a 5%
 ;;   padding so the extreme points do not sit on the panel edge
 ;; - Round tick values: `1.0, 1.5, 2.0, ...`
 ;; - No legend, since no color mapping was given
@@ -99,7 +101,7 @@ scatter-pose
 ;; | Aesthetic classification | the data decides: a name it carries is a column, anything else is a value | `{:color {:column "red"}}` / `{:color {:value "red"}}` |
 ;; | Grouping | categorical color column | `:group` aesthetic |
 ;; | Layer type (mark + stat) | column types (see Layer Type section) | `pj/lay-point`, `pj/lay-histogram`, and the others |
-;; | Domain extent | data range + 5% padding | `(pj/scale pose :x {:domain [0 10]})` |
+;; | Domain extent | the data's extent plus 5% padding | `(pj/scale pose :x {:domain [0 10]})` |
 ;; | Domain reach | the axis spans what the data covers | `(pj/scale pose :y {:include 0})` |
 ;; | Domain zero-anchor | bar/stacked charts include zero | `(pj/scale pose :y {:domain [5 20]})` |
 ;; | Fill domain | `[0.0, 1.0]` for fill position | `(pj/scale pose :y {:domain [0 2]})` |
@@ -327,7 +329,10 @@ bar-pose
 
 (kind/test-last
  [(fn [v]
-    (let [p (first (:panels (pj/plan bar-pose)))]
+    (let [p (-> bar-pose
+                pj/plan
+                :panels
+                first)]
       (and (= 4 (:polygons (pj/svg-summary v)))
            (= ["cat" "dog" "bird" "fish"] (:x-domain p))
            (true? (:categorical? (:x-ticks p))))))])
@@ -352,7 +357,10 @@ temporal-pose
 
 (kind/test-last
  [(fn [v]
-    (let [p (first (:panels (pj/plan v)))]
+    (let [p (-> v
+                pj/plan
+                :panels
+                first)]
       (and (= {:type :linear} (:x-scale p))
            (= 2 (count (:x-domain p)))
            (every? number? (:x-domain p))
@@ -428,7 +436,11 @@ hour-bar-pose
  [(fn [v]
     (and (= 4 (:polygons (pj/svg-summary v)))
          (= ["9" "10" "11" "12"]
-            (:x-domain (first (:panels (pj/plan hour-bar-pose)))))
+            (-> hour-bar-pose
+                pj/plan
+                :panels
+                first
+                :x-domain))
          ;; Without the override: four bars on a numerical axis whose
          ;; ticks are not one per hour.
          (let [plain (pj/lay-bar {:hour [9 10 11 12] :count [5 8 12 7]} :hour :count)
@@ -458,17 +470,21 @@ hour-bar-pose
 ;; ### Column reference -- colored by palette
 
 (def colored-pose
-  (-> {:x [1 2 3 4 5 6]
-       :y [3 5 4 7 6 8]
+  (-> {:dose [1 2 3 4 5 6]
+       :response [3 5 4 7 6 8]
        :g ["a" "a" "a" "b" "b" "b"]}
-      (pj/lay-point :x :y {:color :g})))
+      (pj/lay-point :dose :response {:color :g})))
 
 colored-pose
 
 (kind/test-last
  [(fn [v]
     (let [plan (pj/plan colored-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 6 (:points (pj/svg-summary v)))
            (= 2 (count (:groups layer)))
            (some? (:legend plan))
@@ -493,7 +509,11 @@ fixed-color-pose
 (kind/test-last
  [(fn [v]
     (let [plan (pj/plan fixed-color-pose)
-          layer (first (:layers (first (:panels plan))))
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)
           c (:color (first (:groups layer)))]
       (and (= 5 (:points (pj/svg-summary v)))
            (nil? (:legend plan))
@@ -566,7 +586,11 @@ red-color-pose
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan red-color-pose)
-          c (:color (first (:groups (first (:layers (first (:panels plan)))))))]
+          c (:color (first (:groups (-> plan
+                                        :panels
+                                        first
+                                        :layers
+                                        first))))]
       (and (nil? (:legend plan))
            (> (first c) 0.9))))])
 
@@ -601,7 +625,11 @@ colored-pose
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan colored-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 2 (count (:groups layer)))
            (= ["a" "b"] (mapv :label (:groups layer)))
            (some? (:legend plan)))))])
@@ -613,8 +641,8 @@ colored-pose
 ;; rather than data, so no categories come out of it and the rows are
 ;; not split:
 
-(-> {:x [1 2 3] :y [4 5 6] :hex ["#EE7733" "#AA3377" "#000000"]}
-    (pj/lay-point :x :y {:color {:column :hex :scale false}}))
+(-> {:dose [1 2 3] :response [4 5 6] :hex ["#EE7733" "#AA3377" "#000000"]}
+    (pj/lay-point :dose :response {:color {:column :hex :scale false}}))
 
 (kind/test-last
  [(fn [fr]
@@ -638,17 +666,21 @@ colored-pose
 ;; with 20 pre-computed color stops.
 
 (def numeric-color-pose
-  (-> {:x [1 2 3 4 5]
-       :y [2 4 3 5 4]
+  (-> {:dose [1 2 3 4 5]
+       :response [2 4 3 5 4]
        :val [10 20 30 40 50]}
-      (pj/lay-point :x :y {:color :val})))
+      (pj/lay-point :dose :response {:color :val})))
 
 numeric-color-pose
 
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan numeric-color-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 1 (count (:groups layer)))
            (= :continuous (:type (:legend plan)))
            (= 20 (count (:stops (:legend plan)))))))])
@@ -682,7 +714,11 @@ study-continuous-pose
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan study-continuous-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 1 (count (:groups layer)))
            (= :continuous (:type (:legend plan))))))])
 
@@ -698,7 +734,11 @@ study-categorical-pose
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan study-categorical-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 3 (count (:groups layer)))
            (= 3 (count (:entries (:legend plan)))))))])
 
@@ -726,20 +766,24 @@ study-categorical-pose
 ;; when you want per-group statistics but uniform appearance.
 
 (def grouped-data
-  {:x [1 2 3 4 5 6]
-   :y [3 5 4 7 6 8]
+  {:dose [1 2 3 4 5 6]
+   :response [3 5 4 7 6 8]
    :g ["a" "a" "a" "b" "b" "b"]})
 
 (def explicit-group-pose
   (-> grouped-data
-      (pj/lay-point :x :y {:group :g})))
+      (pj/lay-point :dose :response {:group :g})))
 
 explicit-group-pose
 
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan explicit-group-pose)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 2 (count (:groups layer)))
            (nil? (:legend plan)))))])
 
@@ -757,7 +801,7 @@ explicit-group-pose
 ;; One regression line -- no grouping:
 
 (-> grouped-data
-    (pj/pose :x :y)
+    (pj/pose :dose :response)
     pj/lay-point
     (pj/lay-smooth {:stat :linear-model}))
 
@@ -768,7 +812,7 @@ explicit-group-pose
 ;; Two regression lines -- grouped by color:
 
 (-> grouped-data
-    (pj/pose :x :y {:color :g})
+    (pj/pose :dose :response {:color :g})
     pj/lay-point
     (pj/lay-smooth {:stat :linear-model}))
 
@@ -877,7 +921,12 @@ hist-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan hist-pose)))))]
+    (let [layer (-> hist-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (pos? (:polygons (pj/svg-summary v)))
            (= :bar (:mark layer)))))])
 
@@ -897,7 +946,12 @@ temporal-hist-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan temporal-hist-pose)))))]
+    (let [layer (-> temporal-hist-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (pos? (:polygons (pj/svg-summary v)))
            (= :bar (:mark layer)))))])
 
@@ -911,7 +965,12 @@ count-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan count-pose)))))]
+    (let [layer (-> count-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 4 (:polygons (pj/svg-summary v)))
            (= :rect (:mark layer)))))])
 
@@ -931,7 +990,11 @@ count-pose-on-y
 (kind/test-last
  [(fn [v]
     (let [plan (pj/plan count-pose-on-y)
-          layer (first (:layers (first (:panels plan))))]
+          layer (-> plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 4 (:polygons (pj/svg-summary v)))
            (= :rect (:mark layer))
            (= "animal" (:y-label plan)))))])
@@ -981,7 +1044,12 @@ num-num-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan num-num-pose)))))]
+    (let [layer (-> num-num-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 5 (:points (pj/svg-summary v)))
            (= :point (:mark layer)))))])
 
@@ -997,7 +1065,12 @@ ts-line-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan ts-line-pose)))))]
+    (let [layer (-> ts-line-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (= 1 (:lines (pj/svg-summary v)))
            (= :line (:mark layer)))))])
 
@@ -1013,7 +1086,12 @@ boxplot-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan boxplot-pose)))))]
+    (let [layer (-> boxplot-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (pos? (:lines (pj/svg-summary v)))
            (= :boxplot (:mark layer))
            (= 3 (count (:boxes layer))))))])
@@ -1030,26 +1108,34 @@ horizontal-boxplot-pose
 
 (kind/test-last
  [(fn [v]
-    (let [layer (first (:layers (first (:panels (pj/plan horizontal-boxplot-pose)))))]
+    (let [layer (-> horizontal-boxplot-pose
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first)]
       (and (pos? (:lines (pj/svg-summary v)))
            (= :boxplot (:mark layer))
            (= 3 (count (:boxes layer))))))])
 
 ;; ## Domains
 ;;
-;; Numerical domains extend 5% beyond the data range so points
+;; Numerical domains extend 5% beyond the data's extent so points
 ;; aren't clipped at the edges.
 
 scatter-pose
 
 (kind/test-last
  [(fn [_]
-    (let [p (first (:panels (pj/plan scatter-pose)))]
+    (let [p (-> scatter-pose
+                pj/plan
+                :panels
+                first)]
       (and (== 0.8 (first (:x-domain p)))
            (== 5.2 (second (:x-domain p))))))])
 
-;; The x-domain is `[0.8, 5.2]` -- the data range `[1.0, 5.0]` plus
-;; 0.2 padding on each side (5% of the data range, 4.0).
+;; The x-domain is `[0.8, 5.2]` -- the data's extent `[1.0, 5.0]` plus
+;; 0.2 padding on each side (5% of the data's span, 4.0).
 ;;
 ;; The domain follows the data, so an axis reaches zero only where the
 ;; data does. Two settings say otherwise: `:include` names a value the
@@ -1067,7 +1153,10 @@ bar-pose
 
 (kind/test-last
  [(fn [_]
-    (let [p (first (:panels (pj/plan bar-pose)))]
+    (let [p (-> bar-pose
+                pj/plan
+                :panels
+                first)]
       (<= (first (:y-domain p)) 0)))])
 
 ;; Percentage-filled layers normalize the y-domain to `[0.0, 1.0]`:
@@ -1081,7 +1170,10 @@ fill-pose
 
 (kind/test-last
  [(fn [_]
-    (let [d (:y-domain (first (:panels (pj/plan fill-pose))))]
+    (let [d (:y-domain (-> fill-pose
+                           pj/plan
+                           :panels
+                           first))]
       (and (== 0.0 (first d))
            (== 1.0 (second d)))))])
 
@@ -1115,7 +1207,10 @@ scatter-pose
 
 (kind/test-last
  [(fn [_]
-    (let [p (first (:panels (pj/plan scatter-pose)))]
+    (let [p (-> scatter-pose
+                pj/plan
+                :panels
+                first)]
       (and (= [1.0 2.0 3.0 4.0 5.0] (:values (:x-ticks p)))
            (= ["1" "2" "3" "4" "5"] (:labels (:x-ticks p)))
            (= ["2.0" "2.5" "3.0" "3.5" "4.0" "4.5" "5.0"]
@@ -1136,7 +1231,10 @@ log-scale-pose
 
 (kind/test-last
  [(fn [_]
-    (let [p (first (:panels (pj/plan log-scale-pose)))]
+    (let [p (-> log-scale-pose
+                pj/plan
+                :panels
+                first)]
       (and (= [0.1 1.0 10.0 100.0 1000.0] (:values (:x-ticks p)))
            (= ["0.1" "1" "10" "100" "1000"] (:labels (:x-ticks p))))))])
 
@@ -1150,7 +1248,10 @@ bar-pose
 
 (kind/test-last
  [(fn [_]
-    (let [p (first (:panels (pj/plan bar-pose)))]
+    (let [p (-> bar-pose
+                pj/plan
+                :panels
+                first)]
       (= ["cat" "dog" "bird" "fish"] (:values (:x-ticks p)))))])
 
 ;; All of this is what Plotje selects on its own. An axis scale also
@@ -1341,8 +1442,9 @@ full-layout-pose
 ;; - A single panel is `:single`, also where its layers name different
 ;;   columns
 ;; - A faceted pose -- one mapping `:col` or `:row` -- is `:facet-grid`
-;; - A facet over columns, and a pose built with `pj/arrange`, are
-;;   planned as a composite: the plan holds one sub-plot per cell, and
+;; - A facet over columns, a facet over categories wrapped into rows
+;;   with `{:cols n}`, and a pose built with `pj/arrange` are planned
+;;   as a composite: the plan holds one sub-plot per cell, and
 ;;   each sub-plot has a layout type of its own
 
 scatter-pose
@@ -1386,8 +1488,14 @@ flip-pose
 
 (kind/test-last
  [(fn [v]
-    (let [np (first (:panels (pj/plan normal-pose)))
-          fp (first (:panels (pj/plan flip-pose)))]
+    (let [np (-> normal-pose
+                 pj/plan
+                 :panels
+                 first)
+          fp (-> flip-pose
+                 pj/plan
+                 :panels
+                 first)]
       (and (= 4 (:polygons (pj/svg-summary v)))
            (true? (:categorical? (:x-ticks np)))
            (not (:categorical? (:y-ticks np)))
@@ -1434,7 +1542,10 @@ multi-pose
 (kind/test-last
  [(fn [v]
     (let [s (pj/svg-summary v)
-          p (first (:panels (pj/plan multi-pose)))]
+          p (-> multi-pose
+                pj/plan
+                :panels
+                first)]
       (and (= 5 (:points s))
            (= 1 (:lines s))
            (= 2 (count (:layers p))))))])

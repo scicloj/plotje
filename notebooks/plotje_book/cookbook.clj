@@ -292,9 +292,9 @@
                                 (pos? (:points s))
                                 (pos? (:lines s)))))])
 
-;; ### Stacked vs grouped bars
+;; ### Stacked and grouped bars
 
-;; Side-by-side comparison: default dodged bars vs stacked bars.
+;; Side-by-side comparison: the default dodged bars beside stacked bars.
 
 (-> (rdatasets/reshape2-tips)
     (pj/lay-bar :day {:color :sex})
@@ -383,8 +383,8 @@ longest-per-species
 ;; ### Value labels inside bars
 ;;
 ;; To print a value on each bar, add a `lay-text` layer after
-;; the bar so it paints on top. Use `:align-x :right` so the label's
-;; right edge sits at the bar's end, so the text extends leftward
+;; the bar so it paints on top. With `:align-x :right`, the label's
+;; right edge sits at the bar's end, and the text extends leftward
 ;; inside the bar rather than past its end.
 
 (def species-share
@@ -650,11 +650,13 @@ longest-per-species
             (and (= 1 (:lines s))
                  (pos? (:visible-tiles s)))))])
 
-;; The rule leaves the axis it spans alone. A histogram counts, so its y
-;; axis reaches past any line drawn across it; a density is a proportion
-;; per unit and stays small, and a y axis stretched to reach the rule
-;; would press the curve flat against the bottom. So a density keeps the
-;; extent it computed for itself, with the rule drawn across it:
+;; A vertical rule is placed on the x axis and leaves the y axis alone,
+;; so a density keeps the height it computed for itself, with the rule
+;; drawn across it. A horizontal rule is placed on the y axis, and the y
+;; axis stretches to reach it. A density is a proportion per unit and
+;; stays small, so a `:y-intercept` above the curve's height presses the
+;; curve flat against the bottom; keep the intercept within the curve's
+;; height:
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-density :sepal-length)
@@ -668,10 +670,17 @@ longest-per-species
  ;; well under 1. It used to reach 1, because the rule reported 0 to 1
  ;; for the axis it spans and that won the domain merge.
  [(fn [fr]
-    (let [top (fn [p] (second (:y-domain (first (:panels (pj/plan p))))))
+    (let [top (fn [p] (-> p
+                          pj/plan
+                          :panels
+                          first
+                          :y-domain
+                          second))
           bare (-> (rdatasets/datasets-iris) (pj/lay-density :sepal-length))]
       (and (< (top fr) 0.5)
-           (= (top fr) (top bare)))))])
+           (= (top fr) (top bare))
+           ;; a horizontal rule above the curve stretches the y axis to it
+           (<= 2 (top (pj/lay-rule-h bare {:y-intercept 2}))))))])
 
 ;; ### Labels on the lines instead of a legend
 ;;
@@ -747,7 +756,14 @@ longest-per-species
             (and (every? (set (:texts s))
                          ["life expectancy fell to 23.6 years in 1992"
                           "Rwanda, 1952-2007"])
-                 (= 1 (:points s)))))])
+                 (= 1 (:points s))
+                 ;; the data line and the four annotating layers
+                 (= 5 (-> v
+                          pj/plan
+                          :panels
+                          first
+                          :layers
+                          count)))))])
 
 ;; The two text layers are placed in different spaces on purpose. The
 ;; callout is placed at a year and a life expectancy, so it tracks the
@@ -767,8 +783,8 @@ longest-per-species
 ;; color.
 ;;
 ;; Pick the three to name from the data rather than by hand -- the
-;; country that ends highest, the one that gained most,
-;; and the one with the sharpest single fall:
+;; country that ends highest, the country that gained most,
+;; and the country with the sharpest single fall:
 
 (def life-history
   (-> (rdatasets/gapminder-gapminder)
@@ -792,16 +808,18 @@ longest-per-species
       first
       :$group-name))
 
-;; The sharpest fall, as a country and as the size of the drop between
-;; two consecutive readings:
+;; The sharpest fall, as the reading it ends at -- a country, a year and
+;; a life expectancy -- together with the size of the drop from the
+;; country's reading before:
 
 (def sharpest-fall
   (-> life-history
       (tc/order-by [:country :year])
       (tc/group-by :country)
-      (tc/aggregate {:fall (fn [ds]
+      (tc/add-column :fall (fn [ds]
                              (let [ys (vec (:life-exp ds))]
-                               (reduce min 0 (map - (rest ys) ys))))})
+                               (cons 0 (map - (rest ys) ys)))))
+      tc/ungroup
       (tc/order-by :fall)
       (tc/rows :as-maps)
       first))
@@ -811,14 +829,15 @@ longest-per-species
 (kind/test-last
  [(fn [[a b c]] (and (= "Japan" a)
                      (= "Oman" b)
-                     (= "Rwanda" (:$group-name c))
+                     (= "Rwanda" (:country c))
+                     (= 1992 (:year c))
                      (< -21 (:fall c) -20)))])
 
 ;; Now the chart. Every country in pale grey, those three in color with
 ;; their names at the line ends, a callout whose wording is built from
 ;; the number computed above, and a caption placed on the panel.
 
-(let [named #{ends-highest gained-most (:$group-name sharpest-fall)}
+(let [named #{ends-highest gained-most (:country sharpest-fall)}
       chosen (tc/select-rows life-history #(named (:country %)))]
   (-> life-history
       (pj/lay-line :year :life-exp {:group :country :color "#d0d0d0"})
@@ -826,13 +845,15 @@ longest-per-species
       (pj/lay-text {:data (tc/select-rows chosen #(= 2007 (:year %)))
                     :x :year :y :life-exp :text :country
                     :color :country :offset-x 8})
-      (pj/lay-line {:data {:year [1972 1989] :life-exp [31 25]}
+      (pj/lay-line {:data {:year [1972 (:year sharpest-fall)]
+                           :life-exp [31 (:life-exp sharpest-fall)]}
                     :x :year :y :life-exp
                     :color "#777777" :stroke-dash :dotted})
       (pj/lay-text {:x 1971 :y 31 :align-x :right :offset-x -4
                     :color "#333333"
-                    :text (format "%s, 1992: a fall of %.0f years in one step"
-                                  (:$group-name sharpest-fall)
+                    :text (format "%s, %d: a fall of %.0f years in one step"
+                                  (:country sharpest-fall)
+                                  (:year sharpest-fall)
                                   (- (:fall sharpest-fall)))})
       (pj/lay-text {:in :drawing-area :x 10 :y 8 :color "#888888"
                     :text (format "%d countries, 1952-2007"
@@ -920,7 +941,7 @@ longest-per-species
                            (and (= 1 (:panels s))
                                 (pos? (:polygons s)))))])
 
-;; Flipper length vs body mass -- a strong positive correlation.
+;; Flipper length against body mass -- a strong positive correlation.
 
 (-> (rdatasets/palmerpenguins-penguins)
     (pj/pose :flipper-length-mm :body-mass-g {:color :species})
@@ -944,7 +965,7 @@ longest-per-species
 
 ;; ### Tips
 
-;; Tipping behavior: smokers vs non-smokers.
+;; Tipping behavior: smokers and non-smokers.
 
 (-> (rdatasets/reshape2-tips)
     (pj/pose :total-bill :tip {:color :smoker})
@@ -990,7 +1011,7 @@ longest-per-species
 
 ;; ### MPG
 
-;; Engine displacement vs highway fuel efficiency, colored by vehicle class.
+;; Engine displacement against highway fuel efficiency, colored by vehicle class.
 
 (-> (rdatasets/ggplot2-mpg)
     (pj/pose :displ :hwy {:color :class})
@@ -1002,7 +1023,7 @@ longest-per-species
                            (and (= 234 (:points s))
                                 (pos? (:lines s)))))])
 
-;; Displacement vs city MPG -- a similar negative correlation.
+;; Displacement against city MPG -- a similar negative correlation.
 
 (-> (rdatasets/ggplot2-mpg)
     (pj/lay-point :displ :cty {:color :drv})
@@ -1041,7 +1062,7 @@ longest-per-species
 ;; This is the default SVG output for a smaller subset:
 
 (-> (rdatasets/ggplot2-diamonds)
-    (tc/head 500)
+    (tc/random 500 {:seed 1 :repeat? false})
     (pj/lay-point :carat :price {:color :cut})
     (pj/options {:title "Diamonds (500 rows, SVG)"}))
 

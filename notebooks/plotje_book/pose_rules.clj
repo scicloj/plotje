@@ -134,7 +134,9 @@
     (and (= {:x :sepal-length :y :sepal-width} (:mapping pose))
          (not (contains? pose :poses))))])
 
-;; And an aesthetic-on-aesthetic extension merges with later-wins:
+;; A second call naming other aesthetics adds them beside the leaf's
+;; own -- here `:x` and `:y` beside `:color`. Where both calls name one
+;; aesthetic, the later call's column is kept:
 
 (-> iris
     (pj/pose {:color :species})
@@ -142,7 +144,13 @@
 
 (kind/test-last
  [(fn [pose]
-    (= {:x :sepal-length :y :sepal-width :color :species} (:mapping pose)))])
+    (and (= {:x :sepal-length :y :sepal-width :color :species} (:mapping pose))
+         ;; the later call wins on an aesthetic both calls name
+         (= {:x :petal-length :y :sepal-width}
+            (-> iris
+                (pj/pose :sepal-length :sepal-width)
+                (pj/pose {:x :petal-length})
+                :mapping))))])
 
 ;; **Property P-C2 -- construction commutativity.** A mapping built
 ;; over several `pj/pose` calls is equal to the same mapping written in
@@ -510,9 +518,9 @@ composite-pose
 ;; A `lay-*` call naming no columns attaches the layer to
 ;; the current pose's top-level `:layers`. On a leaf, that is the
 ;; leaf's own `:layers`. On a composite, it is the root `:layers`,
-;; and the layer is drawn in every cell whose number of columns is one
-;; its layer type draws from (Property P-LP1); where no cell has such a
-;; number of columns, it is drawn in every cell (Rule LP3) -- a
+;; and the layer is drawn in every cell with as many columns as its
+;; layer type draws (Property P-LP1); where no cell has that many
+;; columns, it is drawn in every cell (Rule LP3) -- a
 ;; histogram added to two scatter cells draws a histogram of each
 ;; cell's `:x` column.
 
@@ -612,24 +620,30 @@ composite-pose
 ;; to the composite's root `:layers`, as a bare layer is (Rule LP1), and
 ;; its own `:mapping` carries the columns the call named. It is drawn in
 ;; **every cell that fits it**; where no cell fits it, Rule LP3 applies.
-;; A cell fits the layer when two things hold. First, on each
-;; axis the layer names, the cell's panel draws no other column than the
-;; layer names there; an axis the layer does not name is not compared.
-;; Second, the cell's columns together with the layer's are a number of
-;; columns the layer type draws from. So a trend line naming
-;; `{:y :petal-width}` fits every cell drawing `:petal-width` on `:y`,
-;; and a histogram naming `:sepal-length` does not fit a scatter cell of
-;; `:sepal-length` and `:sepal-width`, because the scatter cell's two
-;; columns are more than the one a histogram draws from. Beside a cell
-;; of `:sepal-length` alone, the histogram is drawn in that cell only;
-;; where no cell fits it, Rule LP3 draws it in every cell. The columns
-;; of a cell's panel
-;; are the `:x` and `:y` of the cell's mapping after the mappings above
-;; the cell are merged in; where that mapping names no column on an
-;; axis, the panel's column on that axis is the column of the cell's
-;; first layer that names a column there. Matching is by strict
-;; equality: a column reference is the keyword or string the user
-;; typed, and the two forms are not interchangeable.
+;;
+;; Each cell has at most one column on `:x` and one on `:y`. The cell's
+;; column on an axis is the column the cell's mapping names there, after
+;; the mappings above the cell are merged in. Where that mapping names
+;; none, it is the column of the cell's first layer that names one on
+;; that axis. Other layers of the cell may draw other columns on the
+;; same panel, but they do not count here.
+;;
+;; A cell fits a layer when both of these hold:
+;;
+;; - On each axis where the layer names a column, the cell's column is
+;;   the same one, or the cell has none.
+;; - Counting the cell's columns and the layer's together, one per axis,
+;;   gives a number the layer type draws: one for a histogram, density
+;;   or rug, two for a scatter, line or smooth, and either for a bar.
+;;
+;; So a trend line naming `{:y :petal-width}` fits every cell whose
+;; column on `:y` is `:petal-width`. A histogram naming `:sepal-length`
+;; does not fit a scatter cell of `:sepal-length` and `:sepal-width`,
+;; because that cell has two columns and a histogram draws one. Beside a
+;; cell of `:sepal-length` alone, the histogram is drawn in that cell
+;; only. Columns are matched by strict equality: a column reference is
+;; the keyword or string the user typed, and the two forms are not
+;; interchangeable.
 ;;
 ;; Here the trend line names the first cell's columns, so it is drawn
 ;; in the first cell only. The second cell draws the points added at
@@ -715,8 +729,8 @@ composite-pose
             (select-keys (pj/svg-summary pose) [:panels :points :lines]))))])
 
 ;; A `lay-*` call naming one column follows the same rule: it is drawn
-;; in every cell whose panel draws no other column on that axis, and
-;; reads that panel's column on the other axis -- as a layer naming one
+;; in every cell whose column on that axis is the same one or none, and
+;; reads the cell's column on the other axis -- as a layer naming one
 ;; column on a leaf does (Rule LP6). Here a trend line naming only
 ;; `:sepal-width` on `:y` is drawn in the first cell, against that
 ;; cell's `:sepal-length`:
@@ -891,7 +905,8 @@ composite-pose
 ;;
 ;; `lay-*` called with a dataset as its first argument coerces the
 ;; data into a leaf pose first, then applies the layer. The result
-;; draws what `(-> data (pj/pose :x :y) pj/lay-point)` draws. This
+;; draws what calling `pj/pose` on the data with the same two columns,
+;; and then `pj/lay-point`, draws. This
 ;; keeps the convenience one-liner `(-> data (pj/lay-point :x :y))`
 ;; working as the shortest path from data to plot.
 
@@ -1027,36 +1042,50 @@ composite-pose
 ;; `(pj/lay-line pose :sepal-length :petal-width)` and
 ;; `(pj/lay-line pose {:x :sepal-length :y :petal-width})` add the same
 ;; layer. A written value is not a column -- it places a mark at
-;; that value -- and the layer's data decides which of the two a value
-;; is.
+;; that value. Where a number could also name a column, the data
+;; decides between the two readings, as
+;; [Columns named by number](./plotje_book.specifying_aesthetics.html#columns-named-by-number)
+;; shows.
 ;;
 ;; Two lines over one `:x`, each naming its own `:y` in its mapping,
 ;; therefore draw on one panel, the y axis covering both columns:
 
-(-> {:X [1 2 3 4 5] :Y [1 2 3 4 5] :Z [1 4 9 16 25]}
-    (pj/pose :X)
-    (pj/lay-line {:y :Y})
-    (pj/lay-line {:y :Z}))
+(-> {:time [1 2 3 4 5] :linear [1 2 3 4 5] :squared [1 4 9 16 25]}
+    (pj/pose :time)
+    (pj/lay-line {:y :linear})
+    (pj/lay-line {:y :squared}))
 
 (kind/test-last
  [(fn [pose]
     (and (nil? (:poses pose))
-         (= [{:y :Y} {:y :Z}] (mapv :mapping (:layers pose)))
+         (= [{:y :linear} {:y :squared}] (mapv :mapping (:layers pose)))
          (= 1 (:panels (pj/svg-summary pose)))
-         (some #{"Y, Z"} (:texts (pj/svg-summary pose)))))])
+         (some #{"linear, squared"} (:texts (pj/svg-summary pose)))))])
 
 ;; A written value in the same slot places a label. Here `:x` and `:y`
-;; are numbers on a dataset that has no column named 2, so the label is
-;; drawn at 2 and 4:
+;; are numbers, and the dataset has no column named 2 or 4, so the
+;; label is drawn at 2 on `:x` and 4 on `:y`:
 
-(-> {:X [1 2 3 4 5] :Y [1 2 3 4 5] :Z [1 4 9 16 25]}
-    (pj/lay-point :X :Y)
+(-> {:time [1 2 3 4 5] :linear [1 2 3 4 5] :squared [1 4 9 16 25]}
+    (pj/lay-point :time :linear)
     (pj/lay-text {:x 2 :y 4 :text "a note"}))
 
 (kind/test-last
  [(fn [pose]
-    (and (nil? (:poses pose))
-         (= 2 (count (:layers pose)))))])
+    (let [text-layer (-> pose
+                         pj/plan
+                         :panels
+                         first
+                         :layers
+                         second)
+          group (-> text-layer
+                    :groups
+                    first)]
+      (and (nil? (:poses pose))
+           (= 2 (count (:layers pose)))
+           (= :text (:mark text-layer))
+           (= [2] (vec (:xs group)))
+           (= [4] (vec (:ys group))))))])
 
 ;; Separate panels for the layers of one leaf come from a split,
 ;; `(pj/facet pose {:x [...] :y [...]})`, or from `pj/arrange`. Asking
@@ -1146,8 +1175,8 @@ composite-pose
                          (pj/lay-point {:y :nope}))]
       (and (string? msg)
            (re-find #"doesn't exist in the data" msg)
-           ;; Written in the mapping, the name passes the call and is
-           ;; reported when the pose is drawn.
+           ;; Written in the mapping, the name passes the call, and
+           ;; drawing the pose reports an error.
            (pj/pose? in-mapping)
            (re-find #"Column :nope \(from :y\) not found"
                     (try (pj/plan in-mapping) ""
@@ -1159,7 +1188,7 @@ composite-pose
 (-> iris
     (pj/pose :sepal-length :sepal-width)
     (pj/lay-point :foo :bar
-                  {:data (tc/dataset {:foo [1 2 3] :bar [4 5 6]})}))
+                  {:data {:foo [1 2 3] :bar [4 5 6]}}))
 
 (kind/test-last
  [(fn [fr]
@@ -1281,11 +1310,14 @@ s1-siblings
 (kind/test-last
  [(fn [pose]
     (let [sub-plots (:sub-plots (pj/plan pose))
-          panel-groups (mapv (fn [sp]
-                               (count (:groups (first (:layers
-                                                       (first (-> sp
-                                                                  :plan
-                                                                  :panels)))))))
+          panel-groups (mapv #(-> %
+                                  :plan
+                                  :panels
+                                  first
+                                  :layers
+                                  first
+                                  :groups
+                                  count)
                              sub-plots)]
       ;; Sub-plot 0: no color -> 1 group. Sub-plot 1: :color :species -> 3.
       (= [1 3] panel-groups)))])
@@ -1366,8 +1398,8 @@ s2-tree
             (and (= 150 (:points s))
                  (= 1 (:lines s)))))])
 
-;; A series is the exception. A vector of columns written on one layer
-;; reshapes the pose's dataset into one row per column and value, and
+;; A series written on one layer reaches the other layers of the pose.
+;; A vector of columns written on one layer reshapes the pose's dataset into one row per column and value, and
 ;; the other layers of the pose read the reshaped rows. Here a point
 ;; layer naming no columns follows a line layer drawing two columns as
 ;; a series, and draws a point for each row of the reshaped data -- two
@@ -1754,10 +1786,8 @@ s2-tree
 ;; ### Rule A1: one rendered layer per applicable (leaf, layer) pair
 ;;
 ;; For each leaf, the rendered layers are the leaf's own, plus each
-;; layer written above it that the leaf fits: the leaf's columns
-;; together with the layer's are a number of columns the layer type
-;; draws from (Property P-LP1), and, on each axis the layer names, the
-;; leaf's panel draws no other column (Rule LP2). A layer that fits no
+;; layer written above it that fits the leaf, by Rule LP2 (Property
+;; P-LP1 for a layer naming no columns). A layer that fits no
 ;; leaf below the composite is drawn in every leaf (Rule LP3). A leaf drawing none
 ;; of these layers has a layer inferred for it.
 
@@ -1773,10 +1803,12 @@ s2-tree
 (kind/test-last
  [(fn [pose]
     (let [plan (pj/plan pose)
-          panel-layer-counts (mapv (fn [sp]
-                                     (count (:layers (first (-> sp
-                                                                :plan
-                                                                :panels)))))
+          panel-layer-counts (mapv #(-> %
+                                        :plan
+                                        :panels
+                                        first
+                                        :layers
+                                        count)
                                    (:sub-plots plan))]
       ;; sub-plot 0: point + smooth (2); sub-plot 1: point only (1)
       (= [2 1] panel-layer-counts)))])
@@ -2016,8 +2048,8 @@ l4-shared
 ;; A panel with one column on both axes draws a histogram of that
 ;; column, and every other panel draws the layer type inferred for its
 ;; two columns -- a scatter for two numerical columns. A layer added
-;; with `pj/lay-*` is drawn in the panels whose number of columns its
-;; layer type draws from, so `pj/lay-point` after the facet leaves the
+;; with `pj/lay-*` is drawn in the panels with as many columns as its
+;; layer type draws, so `pj/lay-point` after the facet leaves the
 ;; histograms on the diagonal (Property P-LP1). `pj/pose` given pairs of
 ;; columns reports an error that suggests `pj/arrange` and `pj/matrix`,
 ;; which writes this facet.

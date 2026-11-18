@@ -6,11 +6,11 @@
   [clojure.test :refer [deftest is]]))
 
 
-(def v3_l122 (select-keys (pj/config) [:width :height :domain-padding]))
+(def v3_l126 (select-keys (pj/config) [:width :height :domain-padding]))
 
 
 (deftest
- t4_l124
+ t4_l128
  (is
   ((fn [m] (= {:width 600, :height 400, :domain-padding 0.05} m))
-   v3_l122)))
+   v3_l126)))

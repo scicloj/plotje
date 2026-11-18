@@ -97,7 +97,7 @@
       (= 1 (:panels s))
       (pos? (:polygons s))
       (some
-       (fn* [p1__81638#] (= "Distribution of Total Bill" p1__81638#))
+       (fn* [p1__82238#] (= "Distribution of Total Bill" p1__82238#))
        (:texts s)))))
    v15_l68)))
 
@@ -120,8 +120,8 @@
       (pj/svg-summary v)
       domain
       (fn*
-       [p1__81639#]
-       (-> p1__81639# pj/plan :panels first :x-domain))]
+       [p1__82239#]
+       (-> p1__82239# pj/plan :panels first :x-domain))]
      (and
       (= 1 (:panels s))
       (= 10 (:polygons s))
@@ -138,7 +138,7 @@
 
 
 (def
- v21_l113
+ v21_l117
  (->
   {:x (mapcat (fn [i] (repeat (long (Math/pow 2 i)) i)) (range 10))}
   (pj/lay-histogram {:bins 10})
@@ -147,7 +147,7 @@
 
 
 (deftest
- t22_l118
+ t22_l122
  (is
   ((fn
     [v]
@@ -158,16 +158,16 @@
       (pos? lo)
       (< lo 1.0)
       (< 500.0 hi 2000.0))))
-   v21_l113)))
+   v21_l117)))
 
 
 (def
- v24_l135
+ v24_l139
  (-> (rdatasets/datasets-iris) (pj/lay-density :sepal-length)))
 
 
 (deftest
- t25_l138
+ t25_l142
  (is
   ((fn
     [v]
@@ -181,18 +181,18 @@
       (= 1 (:polygons s))
       (= [4.12 8.08] (-> v pj/plan :panels first :x-domain))
       (= [4.3 7.9] [(apply min curve-xs) (apply max curve-xs)]))))
-   v24_l135)))
+   v24_l139)))
 
 
 (def
- v27_l160
+ v27_l164
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length {:color :species})))
 
 
 (deftest
- t28_l163
+ t28_l167
  (is
   ((fn
     [v]
@@ -207,19 +207,35 @@
       (= 1 (:panels s))
       (= 3 (:polygons s))
       (= [4.12 8.08] (-> v pj/plan :panels first :x-domain))
-      (= [[4.3 7.9] [4.3 7.9] [4.3 7.9]] per-group))))
-   v27_l160)))
+      (= [[4.3 7.9] [4.3 7.9] [4.3 7.9]] per-group)
+      (let
+       [ends
+        (mapv
+         (fn
+          [g]
+          (let
+           [ys (:ys g) peak (reduce max ys)]
+           [(:label g)
+            (> (first ys) (* 0.1 peak))
+            (> (last ys) (* 0.1 peak))]))
+         (-> v pj/plan :panels first :layers first :groups))]
+       (=
+        [["setosa" true false]
+         ["versicolor" false false]
+         ["virginica" false true]]
+        ends)))))
+   v27_l164)))
 
 
 (def
- v30_l188
+ v30_l215
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length {:color :species, :trim true})))
 
 
 (deftest
- t31_l191
+ t31_l218
  (is
   ((fn
     [v]
@@ -231,18 +247,18 @@
      (and
       (= [[4.3 5.8] [4.9 7.0] [4.9 7.9]] per-group)
       (= [4.12 8.08] (-> v pj/plan :panels first :x-domain)))))
-   v30_l188)))
+   v30_l215)))
 
 
 (def
- v33_l215
+ v33_l242
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length {:bandwidth 0.1})))
 
 
 (deftest
- t34_l218
+ t34_l245
  (is
   ((fn
     [v]
@@ -266,11 +282,11 @@
         (->
          (rdatasets/datasets-iris)
          (pj/lay-density :sepal-length)))))))
-   v33_l215)))
+   v33_l242)))
 
 
 (def
- v36_l241
+ v36_l268
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density
@@ -279,7 +295,7 @@
 
 
 (deftest
- t38_l247
+ t38_l274
  (is
   ((fn
     [v]
@@ -291,11 +307,11 @@
       (= 1 (:lines s))
       (contains? (:colors s) "rgb(173,216,230)")
       (contains? (:colors s) "rgb(0,0,0)"))))
-   v36_l241)))
+   v36_l268)))
 
 
 (def
- v40_l268
+ v40_l295
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length)
@@ -303,7 +319,7 @@
 
 
 (deftest
- t41_l272
+ t41_l299
  (is
   ((fn
     [v]
@@ -312,8 +328,8 @@
       (pj/svg-summary v)
       domain
       (fn*
-       [p1__81640#]
-       (-> p1__81640# pj/plan :panels first :x-domain))]
+       [p1__82240#]
+       (-> p1__82240# pj/plan :panels first :x-domain))]
      (and
       (= 1 (:panels s))
       (= 1 (:polygons s))
@@ -329,52 +345,52 @@
          :xs
          (-> v pj/plan :panels first :layers first :groups))]
        (= [4.3 7.9] [(apply min curve-xs) (apply max curve-xs)])))))
-   v40_l268)))
+   v40_l295)))
 
 
 (def
- v43_l297
+ v43_l328
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :species :sepal-width {:jitter true})))
 
 
 (deftest
- t44_l300
+ t44_l331
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 150 (:points s)))))
-   v43_l297)))
+   v43_l328)))
 
 
 (def
- v46_l306
+ v46_l337
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :species :sepal-width {:jitter 10, :alpha 0.5})))
 
 
 (deftest
- t47_l309
+ t47_l340
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 150 (:points s)))))
-   v46_l306)))
+   v46_l337)))
 
 
 (def
- v49_l317
+ v49_l348
  (-> (rdatasets/datasets-iris) (pj/lay-boxplot :species :sepal-width)))
 
 
 (deftest
- t51_l323
+ t51_l354
  (is
   ((fn
     [v]
@@ -387,7 +403,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__81641#] (= :boxplot (:mark p1__81641#))))
+       (filter (fn* [p1__82241#] (= :boxplot (:mark p1__82241#))))
        first
        :boxes)
       within-fences?
@@ -412,18 +428,18 @@
       (pos? (:lines s))
       (= 3 (count boxes))
       (every? within-fences? boxes))))
-   v49_l317)))
+   v49_l348)))
 
 
 (def
- v53_l351
+ v53_l382
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-boxplot :day :total-bill {:color :smoker})))
 
 
 (deftest
- t55_l357
+ t55_l388
  (is
   ((fn
     [v]
@@ -436,20 +452,23 @@
         (rdatasets/reshape2-tips)
         (pj/lay-boxplot :day :total-bill {:color :smoker})))
       box-layer
-      (first
-       (filter
-        (fn* [p1__81642#] (= :boxplot (:mark p1__81642#)))
-        (:layers (first (:panels plan)))))]
+      (->>
+       plan
+       :panels
+       first
+       :layers
+       (filter (fn* [p1__82242#] (= :boxplot (:mark p1__82242#))))
+       first)]
      (and
       (= 1 (:panels s))
       (= 8 (:polygons s))
       (pos? (:lines s))
       (= 2 (count (:color-categories box-layer))))))
-   v53_l351)))
+   v53_l382)))
 
 
 (def
- v57_l373
+ v57_l408
  (->
   (rdatasets/datasets-iris)
   (pj/lay-boxplot :species :sepal-width)
@@ -457,23 +476,23 @@
 
 
 (deftest
- t58_l377
+ t58_l412
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 3 (:polygons s)) (pos? (:lines s)))))
-   v57_l373)))
+   v57_l408)))
 
 
 (def
- v60_l388
+ v60_l423
  (-> (rdatasets/reshape2-tips) (pj/lay-violin :day :total-bill)))
 
 
 (deftest
- t61_l391
+ t61_l426
  (is
   ((fn
     [v]
@@ -496,18 +515,18 @@
         [b]
         (and (>= (apply min (:ys b)) lo) (<= (apply max (:ys b)) hi)))
        bodies))))
-   v60_l388)))
+   v60_l423)))
 
 
 (def
- v63_l418
+ v63_l453
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-violin :day :total-bill {:color :smoker})))
 
 
 (deftest
- t65_l424
+ t65_l459
  (is
   ((fn
     [v]
@@ -520,19 +539,22 @@
         (rdatasets/reshape2-tips)
         (pj/lay-violin :day :total-bill {:color :smoker})))
       viol-layer
-      (first
-       (filter
-        (fn* [p1__81643#] (= :violin (:mark p1__81643#)))
-        (:layers (first (:panels plan)))))]
+      (->>
+       plan
+       :panels
+       first
+       :layers
+       (filter (fn* [p1__82243#] (= :violin (:mark p1__82243#))))
+       first)]
      (and
       (= 1 (:panels s))
       (= 8 (:polygons s))
       (= 2 (count (:color-categories viol-layer))))))
-   v63_l418)))
+   v63_l453)))
 
 
 (def
- v67_l437
+ v67_l476
  (->
   (rdatasets/datasets-iris)
   (pj/lay-violin :species :petal-length)
@@ -540,61 +562,65 @@
 
 
 (deftest
- t68_l441
+ t68_l480
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 3 (:polygons s)))))
-   v67_l437)))
+   v67_l476)))
 
 
 (def
- v70_l451
+ v70_l493
  (->
   (rdatasets/datasets-iris)
   (pj/lay-ridgeline :species :sepal-length)))
 
 
 (deftest
- t71_l454
+ t71_l496
  (is
   ((fn
     [v]
     (let
-     [s (pj/svg-summary v)]
-     (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v70_l451)))
+     [s (pj/svg-summary v) panel (-> v pj/plan :panels first)]
+     (and
+      (= 1 (:panels s))
+      (pos? (:polygons s))
+      (= ["setosa" "versicolor" "virginica"] (vec (:y-domain panel)))
+      (every? number? (:x-domain panel)))))
+   v70_l493)))
 
 
 (def
- v73_l463
+ v73_l513
  (->
   (rdatasets/datasets-iris)
   (pj/lay-ridgeline :species :sepal-length {:color :species})))
 
 
 (deftest
- t74_l466
+ t74_l516
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 3 (:polygons s)))))
-   v73_l463)))
+   v73_l513)))
 
 
 (def
- v76_l477
+ v76_l527
  (pj/lay-histogram
   (rdatasets/datasets-iris)
   {:x [:sepal-length :sepal-width :petal-length]}))
 
 
 (deftest
- t77_l480
+ t77_l530
  (is
   ((fn
     [v]
@@ -602,12 +628,12 @@
      (= 1 (:panels (pj/svg-summary v)))
      (=
       ["sepal length" "sepal width" "petal length"]
-      (mapv :label (:entries (:legend (pj/plan v)))))))
-   v76_l477)))
+      (->> v pj/plan :legend :entries (mapv :label)))))
+   v76_l527)))
 
 
 (def
- v79_l488
+ v79_l542
  (->
   (rdatasets/datasets-iris)
   (pj/facet {:x [:sepal-length :sepal-width :petal-length]})
@@ -615,18 +641,18 @@
 
 
 (deftest
- t80_l492
+ t80_l546
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (pos? (:polygons s)))))
-   v79_l488)))
+   v79_l542)))
 
 
 (def
- v82_l504
+ v82_l558
  (->
   (rdatasets/datasets-iris)
   (pj/facet {:x [:sepal-length :sepal-width :petal-length]})
@@ -634,7 +660,7 @@
 
 
 (deftest
- t83_l508
+ t83_l562
  (is
   ((fn
     [v]
@@ -654,22 +680,22 @@
         :legend
         :entries
         (mapv :label))))))
-   v82_l504)))
+   v82_l558)))
 
 
 (def
- v85_l529
+ v85_l583
  (pj/lay-boxplot
   (rdatasets/datasets-iris)
   {:x :species, :y [:sepal-length :sepal-width :petal-length]}))
 
 
 (deftest
- t86_l533
+ t86_l587
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 9 (:polygons s)))))
-   v85_l529)))
+   v85_l583)))

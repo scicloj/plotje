@@ -496,7 +496,7 @@ bar-layer
 
 ;; ## Flipped Coordinates
 ;;
-;; Setting `:coord :flip` swaps x and y in the plan's panel:
+;; `(pj/coord :flip)` swaps x and y in the plan's panel:
 
 (def flip-plan (-> (rdatasets/datasets-iris)
                    (pj/lay-bar :species)
@@ -545,7 +545,7 @@ opts-plan
                                 (pos? (:x-label-pad lay))
                                 (pos? (:y-label-pad lay))))])
 
-;; ## Plan vs Plot -- Side by Side
+;; ## Plan and Plot, Side by Side
 ;;
 ;; `pj/plan` and `pj/plot` accept the same pose.
 ;; `pj/plan` returns the intermediate data map; `pj/plot` returns the final SVG.
@@ -618,11 +618,15 @@ final-plan
                                (every? :col-label ps)
                                (= [[0 0] [0 1] [0 2]] (mapv (juxt :row :col) ps))))])
 
-;; Panel-level domains show the data range for each subset:
+;; The panels share their axes, so every panel's domains cover the data
+;; of all three species, not only its own:
 
-(:panels faceted-plan)
+(->> faceted-plan
+     :panels
+     (mapv (juxt :x-domain :y-domain)))
 
-(kind/test-last [(fn [ps] (every? :x-domain ps))])
+(kind/test-last [(fn [ds] (and (= 3 (count ds))
+                               (apply = ds)))])
 
 ;; With shared scales (the default), all panels have the same
 ;; domains. The faceted plan above uses the default, so its panels
@@ -700,8 +704,8 @@ final-plan
 ;; ## Data Types
 ;;
 ;; Plans are plain inspectable data -- maps, numbers, strings,
-;; keywords, and dtype-next buffers for numeric arrays (`:xs`,
-;; `:ys`, etc.). The buffers support `nth`, `count`, `seq`, and
+;; keywords, and dtype-next buffers for numeric arrays such as `:xs`
+;; and `:ys`. The buffers support `nth`, `count`, `seq`, and
 ;; standard sequence operations.
 
 (-> tiny-plan

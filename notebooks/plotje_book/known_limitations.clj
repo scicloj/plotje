@@ -14,8 +14,9 @@
 ;; ## Layout and Visuals
 ;;
 ;; - Layers that draw the same columns are drawn in one color with no
-;;   legend entry per layer, so the two curves of
-;;   `(-> data (pj/lay-point ...) (pj/lay-smooth {:stat :linear-model}) (pj/lay-smooth {:stat :loess}))`
+;;   legend entry per layer. A pose with a `pj/lay-point`, a
+;;   `pj/lay-smooth` with `{:stat :linear-model}` and a `pj/lay-smooth`
+;;   with `{:stat :loess}` on the same two columns draws two curves that
 ;;   cannot be told apart. Layers that draw different columns are each
 ;;   given a color and a legend entry. Workaround: color each layer
 ;;   explicitly.
@@ -28,11 +29,14 @@
 ;;   data at the bottom of the chart, so a dataset sorted descending
 ;;   (natural "top N" order) produces the biggest bar at the bottom.
 ;;   ggplot2's `coord_flip()` also runs bottom to top, in the order of
-;;   the factor levels rather than of the data. Workaround: sort
-;;   the dataset ascending before plotting, e.g.
-;;   `(tc/order-by data [:value] [:asc])`. A future opt-in flag such
-;;   as `(pj/coord :flip {:reverse-categorical true})` would spare
-;;   users the sort.
+;;   the factor levels rather than of the data. Workaround: give the
+;;   category axis a `:domain` in the order to draw, bottom to top.
+;;   Under `(pj/coord :flip)` the categories are still the data's `:x`,
+;;   so the scale is written on `:x`, as in
+;;   `(pj/scale pose :x {:domain ["C" "B" "A"]})`, which draws `"A"` at
+;;   the top. Sorting the dataset ascending before plotting, as in
+;;   `(tc/order-by data [:value] [:asc])`, puts the biggest bar at the
+;;   top.
 ;;
 ;; - `:fit-text-domain` widens a numeric domain so that text and label
 ;;   marks near its edge are drawn in full. Nothing widens the domain
@@ -54,7 +58,7 @@
 ;;
 ;; - A mark that occupies a band cannot be drawn at a place between two
 ;;   categories. `pj/lay-boxplot` and `pj/lay-violin` require a category
-;;   column and report that they do; `pj/lay-bar` given a written place
+;;   column and report an error without one; `pj/lay-bar` given a written place
 ;;   draws the histogram bar instead, one place wide and centred there,
 ;;   rather than a bar in a band of its own. Workaround: none -- a mark
 ;;   between two bands would need a band the axis does not have.
@@ -136,14 +140,15 @@
 ;;   |:----------|:------------|:------------------|
 ;;   | `:size` (a column) | `lay-point` | warned, and no legend is drawn for it |
 ;;   | `:alpha` (a column) | `lay-point` | warned, and no legend is drawn for it (a written `:alpha N` works on most via `:fixed-alpha`) |
-;;   | numeric (continuous) `:color` | every mark drawn once per row | a mark drawn once for many rows -- a line, an area, a histogram bin, a box -- draws one color and reports that the column is not painted on it |
+;;   | numeric (continuous) `:color` | every mark drawn once per row | a mark drawn once for many rows -- a line, an area, a histogram bin, a box -- draws one color and prints a warning that the column is not painted on it |
 ;;   | `:tooltip`, and the row index written beside it | `lay-point`, `lay-interval-h` | warned, and no tooltip is drawn |
 ;;
 ;;   Only `lay-point` varies a radius or an opacity from row to row, so
 ;;   `{:size {:column :r :scale false}}` -- the column's own values as
 ;;   radii -- reports an error on any other layer type, rather than a
 ;;   warning: there is no reading for it at all. The warning and the
-;;   error both name the `:point` mark. Which marks those are is read from the registry,
+;;   error both name the `:point` mark. The marks that vary a radius or
+;;   an opacity per row are read from the registry,
 ;;   where each layer type declares what its mark varies under
 ;;   `:varies`, so an extension that draws a per-row size says so and is
 ;;   named alongside `lay-point`.
@@ -167,9 +172,8 @@
 ;;
 ;; - **Interaction reaches a reader only through SVG.** A tooltip and a
 ;;   brush are behaviours a browser runs over the figure, so a plot
-;;   rendered to `:bufimg`, or saved as a PNG, carries neither. The
-;;   table above is the per-mark half of the same question; this is the
-;;   per-format half. Writing either for such a format prints a warning
+;;   rendered to `:bufimg`, or saved as a PNG, carries neither. Writing
+;;   a tooltip or a brush for such a format prints a warning
 ;;   naming the format and the formats that draw interaction, and the
 ;;   figure still renders.
 ;;   [Interactivity](./plotje_book.interactivity.html#formats-that-draw-interaction)
@@ -192,8 +196,8 @@
 ;;   between the pose and the plan on `lay-summary`. `lay-point`
 ;;   honours it on a categorical x, and ignores it on a numeric x,
 ;;   which has no bands to divide. `lay-bar` dodges by default, so
-;;   asking for it there changes nothing rather than failing. Workaround for the
-;;   two that do not draw it: pre-compute the offsets with
+;;   asking for it there changes nothing rather than failing. Workaround
+;;   for `lay-line` and `lay-summary`: pre-compute the offsets with
 ;;   `tc/group-by`, or use `:dx` to shift a layer by a fraction of
 ;;   its band.
 ;;
@@ -203,7 +207,7 @@
 ;;
 ;; - `pj/lay-tile` with neither `:fill` nor `:color` counts rows in
 ;;   two-dimensional bins (the `:bin2d` stat), which needs numeric x and
-;;   y columns; a categorical axis reports "Stat :bin2d requires a
+;;   y columns; a categorical axis reports the error "Stat :bin2d requires a
 ;;   numeric column". Given `:fill` or `:color`, a tile draws one cell
 ;;   per row and takes categorical axes -- see
 ;;   [Troubleshooting](./plotje_book.troubleshooting.html#heatmap-with-categorical-axes).
@@ -223,7 +227,7 @@
 ;; - Value bars (`pj/lay-bar` with a value column) cannot use a log scale
 ;;   on the value axis: a bar is measured from zero, so its axis always
 ;;   reaches zero, and a log scale has no reading for zero. Plotje reports
-;;   this and names the alternatives -- a linear value axis, or a mark that
+;;   an error that names the alternatives -- a linear value axis, or a mark that
 ;;   is not measured from a baseline (`pj/lay-point`, `pj/lay-line`). Count
 ;;   bars and histograms do support a log axis, as do the other marks that
 ;;   are measured from a baseline: `pj/lay-area` and `pj/lay-lollipop` rest
@@ -271,7 +275,7 @@
 ;; ## Mixing Keyword and String Column References
 ;;
 ;; - Mapping the same column with a keyword in one place and a
-;;   string in another (e.g. `(pj/pose ds {:color :group})` then
+;;   string in another (as in `(pj/pose ds {:color :group})` then
 ;;   `(pj/lay-point :x :y {:color "group"})`) is not normalized: the
 ;;   scope hierarchy treats them as different keys. The mismatch
 ;;   reports an error rather than drawing -- the spelling that does not
@@ -284,13 +288,13 @@
 
 ;; ## Integer Column Names
 ;;
-;; - A dataset built without column names gets integer ones, and
-;;   Plotje reads them wherever a mapping is written:
+;; - A dataset built without column names gets integer column names,
+;;   and Plotje reads integer column names wherever a mapping is written:
 ;;   `(pj/lay-point ds {:x 0 :y 1})`, `(pj/lay-point ds 0 1)` and
 ;;   `(pj/pose ds {:x 0 :y 1})` all plot those two columns, and the
 ;;   derived axis titles read as the names.
 ;;
-;; A number has two possible readings on `:x` and `:y`, and the data
+;;   A number has two possible readings on `:x` and `:y`, and the data
 ;;   decides between them: a number the data carries as a column name
 ;;   is that column, and any other number is a value to place a mark
 ;;   at. So the same code can change meaning on a dataset whose column

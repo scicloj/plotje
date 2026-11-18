@@ -92,10 +92,11 @@
                                 (= 300 (:points s))
                                 (= 1 (count (filter #{"sepal length"} (:texts s)))))))])
 
-;; A layer that names columns is drawn in every cell that fits it: on
-;; each axis the layer names, the cell's panel draws no other column,
-;; and the cell's columns together with the layer's are a number of
-;; columns the layer type reads. Below, the trend line names the first
+;; A layer that names columns is drawn in the cells it fits: the cells
+;; whose columns agree with the columns the layer names, and whose
+;; number of columns the layer type can draw ([Rule
+;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it) in Pose
+;; Rules states the rule exactly). Below, the trend line names the first
 ;; cell's columns and is drawn there only:
 
 (-> (rdatasets/datasets-iris)
@@ -124,8 +125,9 @@
 ;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side).
 ;;
 ;; A `pj/lay-*` call adds no cell. An arrangement is built in steps with
-;; `pj/arrange`: given an arrangement, it adds the new cells after its
-;; own and draws what one `pj/arrange` call with the longer list draws,
+;; `pj/arrange`: given an arrangement, `pj/arrange` adds the new cells
+;; after the arrangement's own cells and draws what one `pj/arrange`
+;; call with the longer list draws,
 ;; so a third panel joins the row:
 
 (-> (rdatasets/datasets-iris)
@@ -234,11 +236,10 @@ weighted
 (-> (rdatasets/ggplot2-mpg)
     (pj/arrange [{:x :displ :y :hwy} :hwy] {:panel-width [300 150] :panel-height 200}))
 
-(kind/test-last [(fn [v] (every? (fn [[got want]] (<= (Math/abs (- got want)) 1.0))
-                                 (map vector
-                                      (mapcat (fn [s] [(get-in s [:plan :panel-width]) (get-in s [:plan :panel-height])])
-                                              (:sub-plots (pj/plan v)))
-                                      [300 200 150 200])))])
+(kind/test-last [(fn [v] (= [[300.0 200.0] [150.0 200.0]]
+                            (mapv (fn [s] [(get-in s [:plan :panel-width])
+                                           (get-in s [:plan :panel-height])])
+                                  (:sub-plots (pj/plan v)))))])
 
 ;; Giving both kinds for one direction, `:panel-width` with
 ;; `:col-weights`, reports an error. A facet over categories draws its
@@ -1005,19 +1006,19 @@ dashboard
 ;; ### On the same panel
 ;;
 ;; Here a base scatter gets a second set of points from another
-;; dataset, whose columns are named `:x` and `:y`:
+;; dataset, whose columns are named `:prediction` and `:error`:
 
 (def base-data
   {:fitted   [1 2 3]
    :residual [1 2 3]})
 
 (def other-data
-  (tc/dataset {:x [0.5 1.5 2.5]
-               :y [1.5 2.5 3.5]}))
+  (tc/dataset {:prediction [0.5 1.5 2.5]
+               :error [1.5 2.5 3.5]}))
 
 (-> base-data
     (pj/lay-point :fitted :residual {:color "#377eb8"})
-    (pj/lay-point :x :y {:color "#e6550d" :data other-data}))
+    (pj/lay-point :prediction :error {:color "#e6550d" :data other-data}))
 
 (kind/test-last
  [(fn [v]
@@ -1030,8 +1031,8 @@ dashboard
 ;; [Poses](./plotje_book.pose_model.html#layer-order-is-paint-order) --
 ;; so add the layer you want on top last.
 ;;
-;; Each axis is titled by both columns drawn on it, `fitted, x` and
-;; `residual, y`. Where the incoming columns are the same quantity under
+;; Each axis is titled by both columns drawn on it, `fitted, prediction`
+;; and `residual, error`. Where the incoming columns are the same quantity under
 ;; another name, renaming them to the pose's columns with
 ;; `tc/rename-columns` draws the same marks under one name per axis:
 
@@ -1040,17 +1041,17 @@ dashboard
     (pj/lay-point :fitted :residual
                   {:color "#e6550d"
                    :data (tc/rename-columns other-data
-                                            {:x :fitted :y :residual})}))
+                                            {:prediction :fitted :error :residual})}))
 
 (kind/test-last
  [(fn [v]
     (let [unrenamed (-> base-data
                         (pj/lay-point :fitted :residual {:color "#377eb8"})
-                        (pj/lay-point :x :y {:color "#e6550d" :data other-data}))
+                        (pj/lay-point :prediction :error {:color "#e6550d" :data other-data}))
           titles (fn [pose] ((juxt :x-label :y-label) (pj/plan pose)))
           domains (fn [pose] ((juxt :x-domain :y-domain) (first (:panels (pj/plan pose)))))]
       (and (= ["fitted" "residual"] (titles v))
-           (= ["fitted, x" "residual, y"] (titles unrenamed))
+           (= ["fitted, prediction" "residual, error"] (titles unrenamed))
            ;; the same marks on the same axes
            (= (domains v) (domains unrenamed))
            (= (:points (pj/svg-summary v)) (:points (pj/svg-summary unrenamed))))))])
@@ -1061,7 +1062,7 @@ dashboard
 ;; pose and arrange them:
 
 (pj/arrange [(pj/lay-point base-data :fitted :residual {:color "#377eb8"})
-             (pj/lay-point other-data :x :y {:color "#e6550d"})])
+             (pj/lay-point other-data :prediction :error {:color "#e6550d"})])
 
 (kind/test-last
  [(fn [v]
@@ -1082,12 +1083,12 @@ dashboard
 ;; data runs past the panel's domain -- a reference line drawn well
 ;; beyond the visible range, say -- is clipped at the panel edge
 ;; rather than painting across its neighbours. The clip is applied per
-;; panel, so a stacked arrangement reports one clip region per panel.
+;; panel, so a stacked arrangement draws one clip region per panel.
 
 (def bounded
-  (-> {:x [1 2 3 4 5] :y [10 20 15 25 18]}
-      (pj/lay-point :x :y)
-      (pj/lay-line {:data {:x [1 5] :y [-200 300]}})
+  (-> {:day [1 2 3 4 5] :reading [10 20 15 25 18]}
+      (pj/lay-point :day :reading)
+      (pj/lay-line {:data {:day [1 5] :reading [-200 300]}})
       (pj/scale :y {:type :linear :domain [0 30]})))
 
 (pj/arrange [bounded bounded] {:cols 1})
@@ -1136,20 +1137,23 @@ dashboard
 ;;   `:subtitle` and `:caption` written there are drawn once, around
 ;;   the whole arrangement, and not in each cell. Two layers of one
 ;;   pose cannot read one aesthetic through different scales, and two
-;;   cells can: to read an aesthetic through a second scale, put the
-;;   layer in a cell of its own with `pj/arrange`.
+;;   cells can read one aesthetic through different scales: to read an
+;;   aesthetic through a second scale, put the layer in a cell of its
+;;   own with `pj/arrange`.
 ;; - **Cells that map the same column share one scale and one
 ;;   legend.** If every leaf maps an aesthetic to the same column
 ;;   (for example `:color :species` in all cells), each cell is given one
 ;;   scale for it -- the categories of all the cells together, or the
 ;;   range of all their values -- and a single legend is drawn for the
-;;   composite. A category is then the same colour, and a value the
+;;   composite. A category is then the same color, and a value the
 ;;   same shade, in every cell, even where the cells hold different
 ;;   data. A legend is drawn once, so its scale has to hold in every
 ;;   cell; cells with data of their own share an axis only where
 ;;   `:share-scales` names that axis. A cell that writes
 ;;   its own scale for the aesthetic keeps it, and each cell then
-;;   draws its own legend. When the mappings disagree -- or when only
+;;   draws its own legend. A layer that writes its color instead of mapping
+;;   it, such as a black trend line in one cell, is left out of this
+;;   comparison, and the cells still share one legend. When the mappings disagree -- or when only
 ;;   some leaves carry the aesthetic, as in the dashboard above --
 ;;   each leaf with that aesthetic draws its own legend.
 ;; - **Rows of different poses go through `pj/arrange`.** A row of rows is
@@ -1165,7 +1169,7 @@ dashboard
 
 ;; Below, both cells map `:color` to `:species`, and they hold different
 ;; rows: the left cell holds setosa and versicolor, the right cell
-;; versicolor and virginica. Versicolor is drawn in the same colour in
+;; versicolor and virginica. Versicolor is drawn in the same color in
 ;; both, and the one legend lists all three species:
 
 (pj/arrange
@@ -1200,6 +1204,17 @@ dashboard
                                :entries)))
            (some? (versicolor left))
            (= (versicolor left) (versicolor right))
+           ;; A black trend line in one cell writes its color, so the
+           ;; cells still share the legend.
+           (= #{:color} (-> (pj/arrange
+                             [(-> (rdatasets/datasets-iris)
+                                  (pj/lay-point :sepal-length :sepal-width {:color :species})
+                                  (pj/lay-smooth {:color "black"}))
+                              (-> (rdatasets/datasets-iris)
+                                  (pj/lay-point :petal-length :petal-width {:color :species}))])
+                            pj/plan
+                            :chrome
+                            :shared-aesthetics))
            ;; The dashboard above pairs a histogram with a colored
            ;; scatter, so its siblings do not agree and nothing merges.
            (= #{} (-> (pj/arrange

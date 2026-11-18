@@ -103,9 +103,9 @@
 ;; be mapped like any other column name. `(tc/rename-columns ds [:height :weight])`
 ;; gives them words. A vector of vectors given to `pj/arrange` means
 ;; something else -- rows of cells, each cell a column, a mapping or a
-;; pose. What tells the
-;; two apart is where the vector is written -- in a mapping, or in
-;; `pj/arrange`'s list of cells -- not what it holds.
+;; pose. Where the vector is written decides which it is: given as the
+;; data, it is rows of values, and in `pj/arrange`'s list of cells, it
+;; is rows of cells. What the vector holds does not decide it.
 
 ;; When the dataset has 1, 2, or 3 columns, you can omit the column
 ;; names entirely -- they are inferred from the order of the columns:
@@ -128,9 +128,10 @@
 ;; ## Mappings and Layers
 ;;
 ;; The [Poses](./plotje_book.pose_model.html#poses-carry-mappings) chapter introduced
-;; the mapping-vs-layer split (what vs how). This section is the
-;; practical follow-up: how the split plays out across multi-layer
-;; plots and explicit-vs-shorthand calls.
+;; the split between mappings and layers: a mapping says what is drawn,
+;; and a layer says how. This section is the practical follow-up: how
+;; the split plays out across multi-layer plots, and in explicit and
+;; shorthand calls.
 ;;
 ;; Declare a mapping once with `pj/pose`, then add layers with
 ;; `pj/lay-*` -- both layers share the same axes:
@@ -180,7 +181,7 @@ two-panel
 ;; property -- like mapping `:species` to color. Where you write a
 ;; mapping determines which layers read it. There are two levels:
 ;;
-;; | Where you write it | What it reaches |
+;; | Where you write it | Which layers it reaches |
 ;; |:-------------------|:-------------|
 ;; | `(pj/pose ... {:color :c})` | All layers on this pose |
 ;; | `(pj/lay-point ... {:color :c})` | This layer only |
@@ -282,8 +283,7 @@ two-panel
 ;;   mapping -- see
 ;;   [Scales](./plotje_book.scales.html#a-scale-set-higher-up-combines-with-one-set-below).
 ;; - **Row filters**: two `:where` maps combine column by column; a
-;;   column named in both takes the later or inner value. A
-;;   composite's filter reaches every cell -- see
+;;   column named in both takes the later or inner value. See
 ;;   [Pose Rules](./plotje_book.pose_rules.html#rule-s5-a-row-filter-combines-column-by-column-at-every-level).
 ;; - **Plot options**: the later or inner value wins, except `:theme`
 ;;   and `:config`, whose settings combine key by key.
@@ -378,8 +378,7 @@ two-panel
 ;; layers find their pose? The rule depends on whether the pose is a
 ;; leaf or a composite.
 ;;
-;; Two words name the parts of a plot with several sets of axes. A
-;; **panel** is a part of the drawing: one set of axes and the marks
+;; A **panel** is a part of the drawing: one set of axes and the marks
 ;; drawn against them. A **cell** is a part of the pose: one of the
 ;; sub-poses `pj/arrange` is given, or the part of a facet over columns
 ;; that draws one column. A pose without a facet draws one panel, and an
@@ -390,51 +389,29 @@ two-panel
 
 (-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
     (pj/lay-bar :growth :cohort)
-    (pj/lay-bar :tax :cohort {:bar-width 0.4}))
+    (pj/lay-bar :tax :cohort))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 1 (:panels s))
                                 (= 6 (:polygons s))
-                                (some #{"growth, tax"} (:texts s)))))])
+                                (some #{"growth, tax"} (:texts s))
+                                (= ["growth" "tax"]
+                                   (->> v
+                                        pj/plan
+                                        :legend
+                                        :entries
+                                        (mapv :label))))))])
 
-;; Each layer takes a color and a legend entry naming its column, and
-;; the axis title names both columns.
+;; Each layer takes a color and a legend entry naming its column, the
+;; two layers' bars are drawn side by side in each band, and the axis
+;; title names both columns.
 ;; Separate panels come from `pj/facet` and `pj/arrange` -- see
 ;; [Panels](./plotje_book.panels.html).
 ;;
-;; On a composite, and on the cells of a facet over columns,
-;; `pj/lay-*` **adds the layer at the root**. The layer is drawn in
-;; every cell that fits it. A cell fits the layer when two things hold:
-;; on each axis the layer names, the cell's panel draws no other column,
-;; and the cell's columns together with the layer's are a number of
-;; columns the layer type reads -- two for a scatter or a trend line,
-;; one for a histogram. Here the trend line names `:sepal-width` on
-;; `:y`, so it is drawn in the two cells that draw `:sepal-width` on
-;; `:y`, and not in the third:
-
-(-> (rdatasets/datasets-iris)
-    (pj/arrange [{:x :sepal-length :y :sepal-width}
-                 {:x :petal-length :y :sepal-width}
-                 {:x :petal-length :y :petal-width}])
-    pj/lay-point
-    (pj/lay-smooth {:y :sepal-width :stat :linear-model}))
-
-(kind/test-last [(fn [v] (= [[:point :line] [:point :line] [:point]]
-                            (mapv #(mapv :mark (-> %
-                                                   :plan
-                                                   :panels
-                                                   first
-                                                   :layers))
-                                  (-> v
-                                      pj/plan
-                                      :sub-plots))))])
-
-;; Where no cell fits the layer, the layer is drawn in every cell,
-;; beside each cell's own layers, as the layers of a single pose share
-;; its panel. A `pj/lay-*` call never adds a cell; `pj/arrange` adds
-;; cells -- see
-;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side) and
-;; Rules LP1 to LP3 in [Pose Rules](./plotje_book.pose_rules.html).
+;; On a composite -- several panels arranged together -- the layer a
+;; `pj/lay-*` call adds is drawn in the cells it fits;
+;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side)
+;; shows this once it has shown arrangements.
 
 ;; ## The Pose
 ;;

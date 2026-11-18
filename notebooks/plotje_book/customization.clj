@@ -171,7 +171,7 @@
                            (and (some #{"Score"} (:texts s))
                                 (pos? (:visible-tiles s)))))])
 
-;; A fill's settings fall back to the colour ones -- a tile with no
+;; A fill's settings fall back to the color ones -- a tile with no
 ;; `:fill-range` is drawn in the `:color-range` gradient -- and the
 ;; title reads the same way, so where no `:fill-label` is given,
 ;; `:color-label` titles the tile's legend:
@@ -182,12 +182,15 @@
 
 (kind/test-last [(fn [v] (some #{"Score"} (:texts (pj/svg-summary v))))])
 
-;; **Coming from ggplot2.** ggplot's `colour=` (stroke) and `fill=`
+;; **Coming from ggplot2.** ggplot's `color=` (stroke) and `fill=`
 ;; (interior) split is partial in Plotje today. On filled marks like
 ;; `lay-bar` and `lay-area` the `:color` aesthetic paints the interior,
 ;; and on `lay-violin` and `lay-boxplot` it paints the interior and the
 ;; outline both; there is no separate stroke aesthetic, and `:fill` is
-;; not accepted. A `lay-bar` styled with `{:color :species}`
+;; not accepted. `pj/lay-density` and `pj/lay-area` take a written
+;; `:stroke` color for an outline along the top of the filled area (see
+;; [Distributions](./plotje_book.distributions.html#density-with-fill-and-outline));
+;; other layer types print a warning for it. A `lay-bar` styled with `{:color :species}`
 ;; produces one filled polygon per category:
 
 (-> (rdatasets/datasets-iris)
@@ -581,17 +584,19 @@
 ;; square.
 ;;
 ;; A box sits at its data point, so it would cover the very point it
-;; labels. `:dx` shifts each label clear of its point, in data
-;; units -- the same idiom a scatter plot needs when labelling its
-;; marks:
+;; labels. `:offset-x` moves each label clear of its point by a distance
+;; on the page, in drawing units, whatever the `:x` axis holds -- see
+;; [Placing Marks](./plotje_book.placing_marks.html#shifting-a-mark-by-a-distance-on-the-page):
 
 (-> {:x [1 1 1] :y [3 2 1]}
     (pj/lay-point :x :y {:size 5 :color "#888888"})
-    (pj/lay-label :x :y {:text :tag :box {:corner-radius 8} :dx 0.05
+    (pj/lay-label :x :y {:text :tag :box {:corner-radius 8}
+                         :align-x :left :offset-x 12
                          :data {:x [1] :y [3] :tag ["corner-radius 8"]}})
-    (pj/lay-label :x :y {:text :tag :dx 0.05
+    (pj/lay-label :x :y {:text :tag :align-x :left :offset-x 12
                          :data {:x [1] :y [2] :tag ["the default, 3"]}})
-    (pj/lay-label :x :y {:text :tag :box {:corner-radius 0} :dx 0.05
+    (pj/lay-label :x :y {:text :tag :box {:corner-radius 0}
+                         :align-x :left :offset-x 12
                          :data {:x [1] :y [1] :tag ["corner-radius 0"]}}))
 
 (kind/test-last
@@ -605,7 +610,10 @@
                    first
                    :layers
                    (filter #(= :text (:mark %)))
-                   (mapv #(-> % :style :box :corner-radius)))))))])
+                   (mapv #(-> %
+                              :style
+                              :box
+                              :corner-radius)))))))])
 
 ;; `{:box false}` on `pj/lay-label` leaves the text bare, the same as
 ;; calling `pj/lay-text`:
@@ -647,7 +655,12 @@
     ;; The two rules are ordinary layers on the panel, so the offset is
     ;; read off the layer beside the point layer that has none.
     (= [nil nil -25]
-       (mapv :offset-y (:layers (first (:panels (pj/plan fr)))))))])
+       (->> fr
+            pj/plan
+            :panels
+            first
+            :layers
+            (mapv :offset-y))))])
 ;;
 ;; Shaded bands draw at a default opacity of 0.15:
 
@@ -738,7 +751,11 @@
 
 (kind/test-last
  [(fn [fr]
-    (let [layers (:layers (first (:panels (pj/plan fr))))]
+    (let [layers (-> fr
+                     pj/plan
+                     :panels
+                     first
+                     :layers)]
       (and (= [:rule-h :point] (mapv :mark layers))
            (= 8 (:stroke-width (:style (first layers))))
            (= 0.3 (:opacity (:style (first layers)))))))])
@@ -867,7 +884,7 @@
 ;; A legend printed small is hard to read on a slide or a poster.
 ;; `:legend-font-size` sets the font size of a legend's entries and
 ;; numbers, and the legend's title is drawn one unit larger. The
-;; option reaches every legend of the plot -- colour, size, alpha and
+;; option reaches every legend of the plot -- color, size, alpha and
 ;; shape -- wherever `:legend-position` places the legend.
 
 (-> (rdatasets/datasets-iris)
