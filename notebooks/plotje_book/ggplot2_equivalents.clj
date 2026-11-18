@@ -115,6 +115,90 @@
 ;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented)
 ;; describes.
 
+;; ## Layer types and positions
+;;
+;; | ggplot2 | Plotje | Taught in |
+;; |:--|:--|:--|
+;; | `aes(colour = species)` in `ggplot()` | `(pj/pose df {:color :species})` | [Core Concepts](./plotje_book.core_concepts.html#scope) |
+;; | `aes(colour = species)` in a geom | `(pj/lay-point {:color :species})` | [Core Concepts](./plotje_book.core_concepts.html#layer-level-mapping) |
+;; | `geom_point(colour = "red")` | `(pj/lay-point {:color "red"})`; where the data has a column named `"red"`, that column is mapped instead | [Core Concepts](./plotje_book.core_concepts.html#color-and-grouping) |
+;; | `geom_line() + geom_point()` | `(-> df (pj/pose :year :sales) pj/lay-line pj/lay-point)` | [Core Concepts](./plotje_book.core_concepts.html#mappings-and-layers) |
+;; | `geom_bar()`, bars of counts | `(pj/lay-bar df :class)` | [Ranking](./plotje_book.ranking.html#count-bars) |
+;; | `geom_col()`, bars of values | `(pj/lay-bar df :product :revenue)`, with one row per bar | [Ranking](./plotje_book.ranking.html#value-bars) |
+;; | `geom_bar(aes(fill = drv))`, stacked | `(pj/lay-bar df :class {:color :drv :position :stack})`; without `:position` the bars are dodged | [Ranking](./plotje_book.ranking.html#stacked) |
+;; | `geom_histogram()` | `pj/lay-histogram` | [Distributions](./plotje_book.distributions.html#histogram) |
+;; | `geom_boxplot()` | `pj/lay-boxplot` | [Distributions](./plotje_book.distributions.html#boxplot) |
+;; | `geom_violin()` | `pj/lay-violin` | [Distributions](./plotje_book.distributions.html#violin-plot) |
+;; | `geom_errorbar(aes(ymin = lo, ymax = hi))` | `(pj/lay-errorbar {:y-min :lo :y-max :hi})` | [Cookbook](./plotje_book.cookbook.html#points-with-error-bars) |
+;; | `stat_summary(fun.data = mean_se)` | `pj/lay-summary` | [Cookbook](./plotje_book.cookbook.html#summary-mean---se-with-raw-data) |
+;; | `geom_hline(yintercept = 3)` | `(pj/lay-rule-h {:y-intercept 3})` | [Cookbook](./plotje_book.cookbook.html#reference-lines-and-bands) |
+;; | `geom_text(aes(label = name))` | `(pj/lay-text {:text :name})` | [Cookbook](./plotje_book.cookbook.html#labeled-scatter) |
+;; | `geom_tile(aes(fill = z))` | `(pj/lay-tile df :a :b {:fill :z})` | [Relationships](./plotje_book.relationships.html#heatmap-pre-computed) |
+;; | `ggridges::geom_density_ridges()` | `(pj/lay-ridgeline df :species :sepal-length)`, the category column first -- the reverse of ggridges' `aes(x = value, y = group)` | [Distributions](./plotje_book.distributions.html#ridgeline-plot) |
+;;
+;; ggplot2's `geom_bar()` stacks the bars of a filled group; Plotje's
+;; `pj/lay-bar` dodges them, side by side, unless `:position :stack` is
+;; given. The same counts of `mpg`'s classes by drive, dodged and then
+;; stacked:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-bar :class {:color :drv}))
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-bar :class {:color :drv :position :stack}))
+
+(kind/test-last
+ [(fn [v]
+    (and (= :stack (-> v
+                       pj/plan
+                       :panels
+                       first
+                       :layers
+                       first
+                       :position))
+         (= :dodge (-> (rdatasets/ggplot2-mpg)
+                       (pj/lay-bar :class {:color :drv})
+                       pj/plan
+                       :panels
+                       first
+                       :layers
+                       first
+                       :position))
+         ;; every other row of the table, spelled as written there
+         (let [mpg (rdatasets/ggplot2-mpg)
+               iris (rdatasets/datasets-iris)
+               summary #(select-keys (pj/svg-summary %) [:points :lines :polygons])]
+           (and (some #{"setosa"} (:texts (pj/svg-summary (-> iris
+                                                              (pj/pose :sepal-length :sepal-width {:color :species})
+                                                              pj/lay-point))))
+                (some #{"setosa"} (:texts (pj/svg-summary (-> iris
+                                                              (pj/pose :sepal-length :sepal-width)
+                                                              (pj/lay-point {:color :species})))))
+                ;; a written colour on data with no "red" column: no legend
+                (not (some #{"setosa"} (:texts (pj/svg-summary (pj/lay-point iris :sepal-length :sepal-width {:color "red"})))))
+                (= {:points 4 :lines 1 :polygons 0}
+                   (summary (-> {:year [2020 2021 2022 2023] :sales [3 5 4 6]}
+                                (pj/pose :year :sales)
+                                pj/lay-line
+                                pj/lay-point)))
+                (= 3 (:polygons (pj/svg-summary (pj/lay-bar {:product ["a" "b" "c"] :revenue [3 5 4]} :product :revenue))))
+                (pos? (:polygons (pj/svg-summary (pj/lay-histogram iris :sepal-length))))
+                (pos? (:polygons (pj/svg-summary (pj/lay-boxplot mpg :drv :hwy))))
+                (pos? (:polygons (pj/svg-summary (pj/lay-violin mpg :drv :hwy))))
+                (= {:points 3 :lines 9 :polygons 0}
+                   (summary (-> {:condition ["A" "B" "C"] :mean [10.0 15.0 12.0] :lo [8.0 12.0 9.5] :hi [12.0 18.0 14.5]}
+                                (pj/lay-point :condition :mean)
+                                (pj/lay-errorbar {:y-min :lo :y-max :hi}))))
+                (= {:points 3 :lines 3 :polygons 0}
+                   (summary (pj/lay-summary iris :species :sepal-length)))
+                (= 1 (:lines (pj/svg-summary (-> iris
+                                                 (pj/lay-point :sepal-length :sepal-width)
+                                                 (pj/lay-rule-h {:y-intercept 3})))))
+                (every? (set (:texts (pj/svg-summary (pj/lay-text {:a [1 2 3] :b [3 1 2] :name ["p" "q" "r"]} :a :b {:text :name}))))
+                        ["p" "q" "r"])
+                (pos? (:tiles (pj/svg-summary (pj/lay-tile {:a ["x" "x" "y" "y"] :b ["u" "v" "u" "v"] :z [1 2 3 4]} :a :b {:fill :z}))))
+                (= 3 (:polygons (pj/svg-summary (pj/lay-ridgeline iris :species :sepal-length))))))))])
+
 ;; ## Scales
 ;;
 ;; | ggplot2 | Plotje | Taught in |
@@ -264,6 +348,8 @@
 ;; | `+ labs(title = ..., x = ..., y = ...)` | `(pj/options {:title ... :x-label ... :y-label ...})` | [Customization](./plotje_book.customization.html#titles-and-labels) |
 ;; | `+ labs(subtitle = ..., caption = ...)` | `(pj/options {:subtitle ... :caption ...})` | [Customization](./plotje_book.customization.html#titles-and-labels) |
 ;; | `+ labs(color = ...)` | `(pj/options {:color-label ...})` | [Customization](./plotje_book.customization.html#titles-and-labels) |
+;; | `+ theme(legend.position = "none")` | `(pj/options {:legend-position :none})` | [Customization](./plotje_book.customization.html#legend-position) |
+;; | `ggsave("plot.png")` | `(pj/save pose "plot.png")` | [Cookbook](./plotje_book.cookbook.html#saving-to-png) |
 ;; | `theme_set(...)` | `pj/set-config!` | [Configuration](./plotje_book.configuration.html#global-overrides-with-set-config) |
 ;;
 ;; [Options and Scopes](./plotje_book.options_and_scopes.html#coming-from-ggplot2)

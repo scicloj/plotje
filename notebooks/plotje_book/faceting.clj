@@ -141,7 +141,7 @@
 ;; The panels still share both axes. Each column of panels is ticked
 ;; once on `:x`, below its lowest panel.
 
-;; ## Panels Down, and a Grid of Categories
+;; ### Panels in one column, with `:row`
 ;;
 ;; `{:row :species}` puts the panels down, in one column:
 
@@ -153,6 +153,8 @@
                            (and (= 3 (:panels s))
                                 (= 150 (:points s)))))])
 
+;; ### A grid of two categories, with `:col` and `:row`
+;;
 ;; `{:col ... :row ...}` splits by two columns -- the column under `:col`
 ;; gives a column of panels for each of its values, the column under
 ;; `:row` a row of panels:

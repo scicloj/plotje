@@ -10,10 +10,14 @@
 
 (def
  v3_l32
- (def five-points {:x [1.0 2.0 3.0 4.0 5.0], :y [2.1 4.3 3.0 5.2 4.8]}))
+ (def
+  small-sample
+  {:hours [1.0 2.0 3.0 4.0 5.0], :score [2.1 4.3 3.0 5.2 4.8]}))
 
 
-(def v4_l36 (def scatter-pose (-> five-points (pj/lay-point :x :y))))
+(def
+ v4_l36
+ (def scatter-pose (-> small-sample (pj/lay-point :hours :score))))
 
 
 (def v5_l40 scatter-pose)
@@ -50,8 +54,8 @@
       (= "#333" (:default-color (pj/config)))
       (= :single (:layout-type plan))
       (= 1 (count (:panels plan)))
-      (= "x" (:x-label plan))
-      (= "y" (:y-label plan))
+      (= "hours" (:x-label plan))
+      (= "score" (:y-label plan))
       (nil? (:legend plan))
       (zero? (get-in plan [:layout :legend-w]))
       (= :linear (get-in p [:x-scale :type]))
@@ -374,20 +378,20 @@
      [[six-hours three-days nine-years]
       (mapv
        (fn*
-        [p1__85729#]
-        (-> p1__85729# :plan :panels first :x-ticks :labels))
+        [p1__11193#]
+        (-> p1__11193# :plan :panels first :x-ticks :labels))
        (:sub-plots (pj/plan v)))]
      (and
       (every?
-       (fn* [p1__85730#] (re-matches #"\d{2}:\d{2}" p1__85730#))
+       (fn* [p1__11194#] (re-matches #"\d{2}:\d{2}" p1__11194#))
        six-hours)
       (every?
        (fn*
-        [p1__85731#]
-        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__85731#))
+        [p1__11195#]
+        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__11195#))
        three-days)
       (every?
-       (fn* [p1__85732#] (re-matches #"\d{4}" p1__85732#))
+       (fn* [p1__11196#] (re-matches #"\d{4}" p1__11196#))
        nine-years)
       (= 9 (count nine-years)))))
    v54_l385)))
@@ -466,7 +470,7 @@
  v65_l503
  (def
   fixed-color-pose
-  (-> five-points (pj/lay-point :x :y {:color "#E74C3C"}))))
+  (-> small-sample (pj/lay-point :hours :score {:color "#E74C3C"}))))
 
 
 (def v66_l507 fixed-color-pose)
@@ -495,7 +499,7 @@
 
 (def
  v69_l537
- (-> five-points (pj/lay-point :x :y {:color "steelblue"})))
+ (-> small-sample (pj/lay-point :hours :score {:color "steelblue"})))
 
 
 (deftest
@@ -507,7 +511,7 @@
  v72_l580
  (def
   red-color-pose
-  (-> five-points (pj/lay-point :x :y {:color "red"}))))
+  (-> small-sample (pj/lay-point :hours :score {:color "red"}))))
 
 
 (def v73_l584 red-color-pose)
@@ -759,7 +763,7 @@
    v107_l814)))
 
 
-(def v110_l865 (-> five-points (pj/pose :x :x)))
+(def v110_l865 (-> small-sample (pj/pose :hours :hours)))
 
 
 (deftest
@@ -784,7 +788,10 @@
      (and
       (= :bar (mark-of v))
       (= :rect (mark-of (pj/pose animals :animal :animal)))
-      (= 5 (:points (pj/svg-summary (pj/lay-point five-points :x :x))))
+      (=
+       5
+       (:points
+        (pj/svg-summary (pj/lay-point small-sample :hours :hours))))
       (= :rect (mark-of (pj/lay-bar animals :animal :animal)))
       (= :boxplot (mark-of (pj/pose dates :t :c)))
       (= :boxplot (mark-of (pj/pose dates :c :t)))
@@ -809,13 +816,13 @@
      [[:bar] [:point] [:point] [:bar]]
      (mapv
       (fn*
-       [p1__85733#]
-       (mapv :mark (-> p1__85733# :plan :panels first :layers)))
+       [p1__11197#]
+       (mapv :mark (-> p1__11197# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
    v113_l901)))
 
 
-(def v116_l916 (def hist-pose (-> five-points (pj/pose :x))))
+(def v116_l916 (def hist-pose (-> small-sample (pj/pose :hours))))
 
 
 (def v117_l920 hist-pose)
@@ -944,7 +951,9 @@
    v135_l1027)))
 
 
-(def v138_l1040 (def num-num-pose (-> five-points (pj/pose :x :y))))
+(def
+ v138_l1040
+ (def num-num-pose (-> small-sample (pj/pose :hours :score))))
 
 
 (def v139_l1043 num-num-pose)
@@ -1182,7 +1191,7 @@
    v175_l1272)))
 
 
-(def v178_l1285 (def x-only-pose (-> five-points (pj/pose :x))))
+(def v178_l1285 (def x-only-pose (-> small-sample (pj/pose :hours))))
 
 
 (def v179_l1288 x-only-pose)
@@ -1195,7 +1204,7 @@
     [_]
     (let
      [plan (pj/plan x-only-pose)]
-     (and (= "x" (:x-label plan)) (= "count" (:y-label plan)))))
+     (and (= "hours" (:x-label plan)) (= "count" (:y-label plan)))))
    v179_l1288)))
 
 
@@ -1204,8 +1213,8 @@
  (def
   explicit-label-pose
   (->
-   five-points
-   (pj/lay-point :x :y)
+   small-sample
+   (pj/lay-point :hours :score)
    (pj/options {:x-label "Length (cm)", :y-label "Width (cm)"}))))
 
 
@@ -1416,7 +1425,7 @@
         (=
          [:single :single]
          (mapv
-          (fn* [p1__85734#] (get-in p1__85734# [:plan :layout-type]))
+          (fn* [p1__11198#] (get-in p1__11198# [:plan :layout-type]))
           (:sub-plots plan))))))))
    v217_l1450)))
 
@@ -1462,7 +1471,7 @@
  v226_l1510
  (def
   flipped-labels-pose
-  (-> five-points (pj/lay-point :x :y) (pj/coord :flip))))
+  (-> small-sample (pj/lay-point :hours :score) (pj/coord :flip))))
 
 
 (def v227_l1515 flipped-labels-pose)
@@ -1475,7 +1484,7 @@
     [_]
     (let
      [plan (pj/plan flipped-labels-pose)]
-     (and (= "y" (:x-label plan)) (= "x" (:y-label plan)))))
+     (and (= "score" (:x-label plan)) (= "hours" (:y-label plan)))))
    v227_l1515)))
 
 
@@ -1484,8 +1493,8 @@
  (def
   multi-pose
   (->
-   five-points
-   (pj/pose :x :y)
+   small-sample
+   (pj/pose :hours :score)
    pj/lay-point
    (pj/lay-smooth {:stat :linear-model}))))
 

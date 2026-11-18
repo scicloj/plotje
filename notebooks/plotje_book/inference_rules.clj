@@ -29,13 +29,13 @@
 ;; like in practice: a five-point scatter where Plotje filled in
 ;; almost everything for us.
 
-(def five-points
-  {:x [1.0 2.0 3.0 4.0 5.0]
-   :y [2.1 4.3 3.0 5.2 4.8]})
+(def small-sample
+  {:hours [1.0 2.0 3.0 4.0 5.0]
+   :score [2.1 4.3 3.0 5.2 4.8]})
 
 (def scatter-pose
-  (-> five-points
-      (pj/lay-point :x :y)))
+  (-> small-sample
+      (pj/lay-point :hours :score)))
 
 scatter-pose
 
@@ -65,8 +65,8 @@ scatter-pose
            (= "#333" (:default-color (pj/config)))
            (= :single (:layout-type plan))
            (= 1 (count (:panels plan)))
-           (= "x" (:x-label plan))
-           (= "y" (:y-label plan))
+           (= "hours" (:x-label plan))
+           (= "score" (:y-label plan))
            (nil? (:legend plan))
            (zero? (get-in plan [:layout :legend-w]))
            (= :linear (get-in p [:x-scale :type]))
@@ -75,8 +75,8 @@ scatter-pose
 
 ;; Plotje inferred:
 ;;
-;; - The x-axis label `"x"` and y-axis label `"y"`, taken from
-;;   the column keywords
+;; - The x-axis label `"hours"` and y-axis label `"score"`, taken
+;;   from the column keywords
 ;; - A linear scale on each axis, since both columns are numeric
 ;; - The data extent `[1.0, 5.0]` widened to `[0.8, 5.2]` -- a 5%
 ;;   padding so the extreme points do not sit on the panel edge
@@ -501,8 +501,8 @@ colored-pose
 ;; ### Fixed color string -- single color, no legend
 
 (def fixed-color-pose
-  (-> five-points
-      (pj/lay-point :x :y {:color "#E74C3C"})))
+  (-> small-sample
+      (pj/lay-point :hours :score {:color "#E74C3C"})))
 
 fixed-color-pose
 
@@ -534,8 +534,8 @@ fixed-color-pose
 ;; CSS color names like `"red"` and `"steelblue"` also work as
 ;; fixed colors:
 
-(-> five-points
-    (pj/lay-point :x :y {:color "steelblue"}))
+(-> small-sample
+    (pj/lay-point :hours :score {:color "steelblue"}))
 
 (kind/test-last [(fn [v] (= 5 (:points (pj/svg-summary v))))])
 
@@ -578,8 +578,8 @@ fixed-color-pose
 ;; `"red"` is a fixed color when the dataset has no `red` column:
 
 (def red-color-pose
-  (-> five-points
-      (pj/lay-point :x :y {:color "red"})))
+  (-> small-sample
+      (pj/lay-point :hours :score {:color "red"})))
 
 red-color-pose
 
@@ -862,8 +862,8 @@ explicit-group-pose
 ;;
 ;; One numerical column named on both axes draws its histogram:
 
-(-> five-points
-    (pj/pose :x :x))
+(-> small-sample
+    (pj/pose :hours :hours))
 
 (kind/test-last
  [(fn [v]
@@ -881,7 +881,7 @@ explicit-group-pose
       (and (= :bar (mark-of v))
            (= :rect (mark-of (pj/pose animals :animal :animal)))
            ;; Explicit layers keep their own stat.
-           (= 5 (:points (pj/svg-summary (pj/lay-point five-points :x :x))))
+           (= 5 (:points (pj/svg-summary (pj/lay-point small-sample :hours :hours))))
            (= :rect (mark-of (pj/lay-bar animals :animal :animal)))
            ;; The fallback table above.
            (= :boxplot (mark-of (pj/pose dates :t :c)))
@@ -914,8 +914,8 @@ explicit-group-pose
 ;; A single numerical column produces a histogram:
 
 (def hist-pose
-  (-> five-points
-      (pj/pose :x)))
+  (-> small-sample
+      (pj/pose :hours)))
 
 hist-pose
 
@@ -1038,7 +1038,7 @@ count-pose-on-y
 ;; `scatter-pose` is such a pose):
 
 (def num-num-pose
-  (-> five-points (pj/pose :x :y)))
+  (-> small-sample (pj/pose :hours :score)))
 
 num-num-pose
 
@@ -1283,21 +1283,21 @@ iris-label-pose
 ;; layer. `{:y-label ""}` in `pj/options` removes it:
 
 (def x-only-pose
-  (-> five-points (pj/pose :x)))
+  (-> small-sample (pj/pose :hours)))
 
 x-only-pose
 
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan x-only-pose)]
-      (and (= "x" (:x-label plan))
+      (and (= "hours" (:x-label plan))
            (= "count" (:y-label plan)))))])
 
 ;; Explicit labels override inference:
 
 (def explicit-label-pose
-  (-> five-points
-      (pj/lay-point :x :y)
+  (-> small-sample
+      (pj/lay-point :hours :score)
       (pj/options {:x-label "Length (cm)" :y-label "Width (cm)"})))
 
 explicit-label-pose
@@ -1508,8 +1508,8 @@ flip-pose
 ;; visual axis, not the data axis:
 
 (def flipped-labels-pose
-  (-> five-points
-      (pj/lay-point :x :y)
+  (-> small-sample
+      (pj/lay-point :hours :score)
       (pj/coord :flip)))
 
 flipped-labels-pose
@@ -1517,11 +1517,11 @@ flipped-labels-pose
 (kind/test-last
  [(fn [_]
     (let [plan (pj/plan flipped-labels-pose)]
-      (and (= "y" (:x-label plan))
-           (= "x" (:y-label plan)))))])
+      (and (= "score" (:x-label plan))
+           (= "hours" (:y-label plan)))))])
 
-;; After flipping, the visual x-axis shows "y" and the visual y-axis
-;; shows "x" -- labels track the visual axes.
+;; After flipping, the visual x-axis shows "score" and the visual
+;; y-axis shows "hours" -- labels track the visual axes.
 ;;
 ;; Polar coordinates (`:coord :polar`) are covered separately --
 ;; see the [Polar Coordinates](./plotje_book.polar.html) chapter
@@ -1532,8 +1532,8 @@ flipped-labels-pose
 ;; When multiple layers share a panel, their domains are merged:
 
 (def multi-pose
-  (-> five-points
-      (pj/pose :x :y)
+  (-> small-sample
+      (pj/pose :hours :score)
       pj/lay-point
       (pj/lay-smooth {:stat :linear-model})))
 
