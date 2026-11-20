@@ -410,8 +410,8 @@ my-pose
 ;;
 ;; An **aesthetic** is a property of a mark that can be mapped to a
 ;; data column or fixed to a written value. Each one has a
-;; [role](#role) -- what a distinction given to it is put to work as
-;; -- and there are four:
+;; [role](#role) -- how the plot uses a distinction given to it --
+;; and there are four:
 ;;
 ;; **Positional aesthetics** -- where the mark sits:
 ;;
@@ -502,9 +502,8 @@ my-pose
 ;;
 ;; A **distinction** is a set of things to tell apart, and it is made
 ;; of columns -- one column's values, or several columns united into
-;; one key. A distinction's **role** is what it is put to work as:
-;; where the separated marks are drawn, and how a reader tells them
-;; apart. Every aesthetic carries one, and `pj/aesthetic-roles` says
+;; one key. A distinction's **role** is how the plot uses it: where
+;; the separated marks are drawn, and how a reader tells them apart. Every aesthetic carries one, and `pj/aesthetic-roles` says
 ;; which:
 
 (kind/table
@@ -1661,7 +1660,7 @@ annotated
 ;; | Position | How overlapping marks are placed: identity, dodge, stack, fill | Key in layer-type map |
 ;; | Inference | Filling in, from the data, what a pose leaves unsaid: columns, column types, layer type, groups, domains, labels | When columns or `pj/lay-*` are omitted |
 ;; | Aesthetic | Visual property of a mark, mapped to a column or a written value, each carrying a role | Key in mapping or layer |
-;; | Role | What a distinction given to an aesthetic is put to work as: positional, appearance, grouping, panel | `pj/aesthetic-roles` |
+;; | Role | How the plot uses a distinction given to an aesthetic: positional, appearance, grouping, panel | `pj/aesthetic-roles` |
 ;; | Group | Subset of data rendered together | From `:color` or `:group` |
 ;; | Plan | Fully resolved plot description | `pj/plan` |
 ;; | Panel | One set of axes in the rendered plot (domain, ticks, layers) | One per leaf, per category of a facet, or per cell |

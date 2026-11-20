@@ -34,8 +34,10 @@
 ;; The simplest composite: two independent poses, placed next to
 ;; each other. `pj/arrange` takes a vector of poses and returns a
 ;; composite. Each sub-pose has its own data, mapping, layers, and
-;; options. Coming from R, this is the same shape as patchwork's
-;; `p1 | p2` operator or cowplot's `plot_grid(p1, p2)`.
+;; options. Coming from R, this is the layout of patchwork's `p1 | p2`
+;; or cowplot's `plot_grid(p1, p2)`. Those draw a legend for each plot,
+;; while Plotje draws one shared legend, as patchwork does with
+;; `plot_layout(guides = "collect")`.
 
 (pj/arrange
  [(-> (rdatasets/datasets-iris) (pj/lay-point :sepal-length :sepal-width {:color :species}))
@@ -43,7 +45,9 @@
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 2 (:panels s))
-                                (= 300 (:points s)))))])
+                                (= 300 (:points s))
+                                ;; one shared legend, unlike patchwork's default
+                                (= 1 (count (filter #{"setosa"} (:texts s)))))))])
 
 ;; Pass `{:cols 1}` for a stacked arrangement (one column means each
 ;; pose goes on its own row):

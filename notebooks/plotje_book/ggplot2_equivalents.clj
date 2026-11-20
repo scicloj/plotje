@@ -301,7 +301,7 @@
 ;; | `+ facet_wrap(~ class, ncol = 4)` | `(pj/facet pose :class {:cols 4})` | [Wrapping the panels into rows](./plotje_book.faceting.html#wrapping-the-panels-into-rows) |
 ;; | `+ facet_grid(cyl ~ drv)` | `(pj/facet pose {:col :drv :row :cyl})`, with `(pj/scale :row {:domain [4 5 6 8]})` for ggplot2's sorted rows | [Faceting](./plotje_book.faceting.html#coming-from-ggplot2) |
 ;; | `pivot_longer()` then `facet_wrap(~ name, ncol = 1, scales = "free_y")` | `(pj/facet pose {:y [:hwy :cty]})`, one panel per column, stacked in the order written | [A Panel per Column](./plotje_book.faceting.html#a-panel-per-column) |
-;; | patchwork's <code>p1 &#124; p2</code> | `(pj/arrange [p1 p2])` | [Composition](./plotje_book.composition.html#side-by-side-via-pjarrange) |
+;; | patchwork's <code>p1 &#124; p2</code> | `(pj/arrange [p1 p2])`, with one shared legend, as with `plot_layout(guides = "collect")` | [Composition](./plotje_book.composition.html#side-by-side-via-pjarrange) |
 ;; | `GGally::ggpairs(df, columns = cols)` | `(pj/matrix df cols)` | [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom) |
 ;;
 ;; Faceting's own table covers the faceting options -- free scales,
