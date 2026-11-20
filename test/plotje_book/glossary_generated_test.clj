@@ -64,7 +64,7 @@
        :panels
        (mapv
         (comp
-         (fn* [p1__11199#] (nth p1__11199# 2))
+         (fn* [p1__77883#] (nth p1__77883# 2))
          :drawing-area
          :frames)))]
      (and (= 2 (:panels (pj/svg-summary v))) (> wide (* 1.5 narrow)))))
@@ -118,8 +118,8 @@
      [[:point :line] [:point :line] [:point]]
      (mapv
       (fn*
-       [p1__11200#]
-       (mapv :mark (-> p1__11200# :plan :panels first :layers)))
+       [p1__77884#]
+       (mapv :mark (-> p1__77884# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
    v19_l199)))
 
@@ -698,7 +698,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__11201#] (-> p1__11201# :plan :panels first))
+       (fn* [p1__77885#] (-> p1__77885# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -788,11 +788,11 @@
       sizes
       (frequencies
        (keep
-        (fn* [p1__11202#] (get-in p1__11202# [1 :font-size]))
+        (fn* [p1__77886#] (get-in p1__77886# [1 :font-size]))
         (filter
          (fn*
-          [p1__11203#]
-          (and (vector? p1__11203#) (= :text (first p1__11203#))))
+          [p1__77887#]
+          (and (vector? p1__77887#) (= :text (first p1__77887#))))
          (tree-seq vector? seq (pj/plot small)))))
       panel
       (first (:panels (pj/plan small)))
@@ -842,14 +842,14 @@
    v109_l1458)))
 
 
-(def v112_l1484 (def my-plot (pj/plan->plot my-plan :svg {})))
+(def v112_l1485 (def my-plot (pj/plan->plot my-plan :svg {})))
 
 
-(def v114_l1491 (kind/hiccup my-plot))
+(def v114_l1492 my-plot)
 
 
 (deftest
- t115_l1493
+ t115_l1494
  (is
   ((fn
     [v]
@@ -857,13 +857,14 @@
      [s (pj/svg-summary v)]
      (and
       (= :svg (first my-plot))
+      (= :kind/hiccup2 (:kindly/kind (meta my-plot)))
       (= 150 (:points s))
       (= 600.0 (double (:width s))))))
-   v114_l1491)))
+   v114_l1492)))
 
 
 (def
- v117_l1510
+ v117_l1512
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -871,18 +872,18 @@
 
 
 (deftest
- t118_l1514
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v117_l1510)))
+ t118_l1516
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v117_l1512)))
 
 
-(def v120_l1520 (count (c2d/find-palette #".*")))
+(def v120_l1522 (count (c2d/find-palette #".*")))
 
 
-(deftest t121_l1522 (is ((fn [n] (<= 5000 n)) v120_l1520)))
+(deftest t121_l1524 (is ((fn [n] (<= 5000 n)) v120_l1522)))
 
 
 (def
- v123_l1535
+ v123_l1537
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})
@@ -890,7 +891,7 @@
 
 
 (deftest
- t124_l1539
+ t124_l1541
  (is
   ((fn
     [v]
@@ -905,55 +906,55 @@
           {:x (range 50), :y (range 50), :c (range 50)}
           (pj/lay-point :x :y {:color :c})
           (pj/scale :color {:range :inferno}))))))))
-   v123_l1535)))
+   v123_l1537)))
 
 
 (def
- v126_l1566
+ v126_l1568
  (select-keys
   (pj/config)
   [:width :height :theme :color-values :color-range]))
 
 
 (deftest
- t127_l1568
+ t127_l1570
  (is
   ((fn
     [m]
     (and (number? (:width m)) (number? (:height m)) (map? (:theme m))))
-   v126_l1566)))
+   v126_l1568)))
 
 
-(def v129_l1585 (sort (keys pj/plot-option-docs)))
+(def v129_l1587 (sort (keys pj/plot-option-docs)))
 
 
 (deftest
- t130_l1587
+ t130_l1589
  (is
   ((fn
     [ks]
     (and
      (= 16 (count ks))
      (some #{:caption :title :y-label :x-label :subtitle} ks)))
-   v129_l1585)))
+   v129_l1587)))
 
 
-(def v132_l1616 (sort (keys pj/layer-mapping-docs)))
+(def v132_l1618 (sort (keys pj/layer-mapping-docs)))
 
 
 (deftest
- t133_l1618
+ t133_l1620
  (is
   ((fn
     [ks]
     (and
      (pos? (count ks))
      (some #{:group :color :size :alpha :position} ks)))
-   v132_l1616)))
+   v132_l1618)))
 
 
 (def
- v135_l1631
+ v135_l1633
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -961,11 +962,11 @@
 
 
 (deftest
- t136_l1635
+ t136_l1637
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #"data-tooltip" s) (re-find #"nsk-brush-sel" s))))
-   v135_l1631)))
+   v135_l1633)))

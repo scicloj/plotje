@@ -1477,23 +1477,25 @@ annotated
 ;;
 ;; A **plot** is the final rendered output -- the result of rendering
 ;; a plan to a specific format. For SVG, the plot is hiccup markup
-;; wrapped in `kind/hiccup`.
+;; carrying the Kindly annotation `kind/hiccup2`, so a notebook
+;; renders it as a picture.
 ;;
 ;; Created by `pj/plot` or by auto-rendering a pose.
 
 (def my-plot (pj/plan->plot my-plan :svg {}))
 
 ;; The plot is hiccup -- a vector starting with `:svg` followed by
-;; an attribute map and the plot's drawable elements. Wrapped in
-;; `kind/hiccup`, it renders as the same picture we saw at the
-;; top of this chapter:
+;; an attribute map and the plot's drawable elements. It carries the
+;; `kind/hiccup2` annotation, so it renders as the same picture we saw
+;; at the top of this chapter:
 
-(kind/hiccup my-plot)
+my-plot
 
 (kind/test-last
  [(fn [v]
     (let [s (pj/svg-summary v)]
       (and (= :svg (first my-plot))
+           (= :kind/hiccup2 (:kindly/kind (meta my-plot)))
            (= 150 (:points s))
            (= 600.0 (double (:width s))))))])
 

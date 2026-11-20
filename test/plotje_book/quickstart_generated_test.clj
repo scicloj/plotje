@@ -289,11 +289,18 @@
 
 (deftest
  t58_l263
- (is ((fn [v] (and (vector? v) (= :svg (first v)))) v57_l259)))
+ (is
+  ((fn
+    [v]
+    (and
+     (vector? v)
+     (= :svg (first v))
+     (= :kind/hiccup2 (:kindly/kind (meta v)))))
+   v57_l259)))
 
 
 (def
- v60_l271
+ v60_l275
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -302,12 +309,12 @@
 
 
 (deftest
- t61_l276
- (is ((fn [v] (and (vector? v) (= :svg (first v)))) v60_l271)))
+ t61_l280
+ (is ((fn [v] (and (vector? v) (= :svg (first v)))) v60_l275)))
 
 
 (def
- v63_l283
+ v63_l287
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -315,5 +322,5 @@
 
 
 (deftest
- t64_l287
- (is ((fn [p] (and (instance? java.io.File p) (.exists p))) v63_l283)))
+ t64_l291
+ (is ((fn [p] (and (instance? java.io.File p) (.exists p))) v63_l287)))

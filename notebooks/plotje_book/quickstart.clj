@@ -260,13 +260,17 @@
     (pj/lay-point :sepal-length :sepal-width)
     pj/plot)
 
-(kind/test-last [(fn [v] (and (vector? v) (= :svg (first v))))])
+(kind/test-last [(fn [v] (and (vector? v)
+                              (= :svg (first v))
+                              (= :kind/hiccup2 (:kindly/kind (meta v)))))])
 
 ;; The result is a [hiccup](https://github.com/weavejester/hiccup)
 ;; vector starting with `:svg` -- a Clojure data representation of
-;; the SVG markup. The notebook auto-rendered it as a plot above
-;; because Clay has built-in hiccup rendering. To see the hiccup value
-;; itself rather than its rendering, wrap with `kind/pprint`:
+;; the SVG markup. `pj/plot` attaches Kindly metadata to the vector
+;; marking it as hiccup (`:kind/hiccup2`), and Clay renders a value as
+;; its metadata says, so the notebook shows a plot above. To see the
+;; hiccup value itself rather than its rendering, wrap with
+;; `kind/pprint`:
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width)
