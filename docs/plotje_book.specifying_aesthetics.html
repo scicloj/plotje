@@ -501,7 +501,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#the-axes-take-one-scale-per-panel" id="toc-the-axes-take-one-scale-per-panel" class="nav-link" data-scroll-target="#the-axes-take-one-scale-per-panel">The axes take one scale per panel</a></li>
   <li><a href="#aesthetics-with-no-scale" id="toc-aesthetics-with-no-scale" class="nav-link" data-scroll-target="#aesthetics-with-no-scale">Aesthetics with no scale</a></li>
   </ul></li>
-  <li><a href="#what-a-distinction-is-put-to-work-as" id="toc-what-a-distinction-is-put-to-work-as" class="nav-link" data-scroll-target="#what-a-distinction-is-put-to-work-as">What a distinction is put to work as</a></li>
+  <li><a href="#the-role-of-each-aesthetic" id="toc-the-role-of-each-aesthetic" class="nav-link" data-scroll-target="#the-role-of-each-aesthetic">The role of each aesthetic</a></li>
+  <li><a href="#whats-next" id="toc-whats-next" class="nav-link" data-scroll-target="#whats-next">What’s Next</a></li>
   <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
   <li><a href="#appendix-source-and-scale-in-ggplot2" id="toc-appendix-source-and-scale-in-ggplot2" class="nav-link" data-scroll-target="#appendix-source-and-scale-in-ggplot2">Appendix: source and <code>:scale</code> in ggplot2</a></li>
   </ul>
@@ -545,6 +546,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>A mapping can always be written out in full. The full form answers two questions: where the values come from, and whether they are read through a scale. Answering both is never wrong, and it is never ambiguous.</p>
 <p>Most of the time you do not write the full form. Plotje has conventions that supply the two answers from a shorter notation, and the shorter notation is what the rest of the book uses. Each convention is a shorthand for something you could have written out, not a rule of its own.</p>
 <p>So this chapter goes in that order. First the full form, and the combinations of the two answers it can express. Then the conventions, and which combination each one produces. Then the cases where the conventions cannot decide, and you write the full form instead.</p>
+<p>On a first read through the book, the sections up to and including <a href="#the-short-form">The short form</a> are enough. The sections from <a href="#the-positional-aesthetics-x-y-and-scale-false">The positional aesthetics and <code>:scale false</code></a> on are reference to return to when a mapping does not draw what you expected.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> plotje-book.specifying-aesthetics</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="at">:require</span></span>
@@ -556,7 +558,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="the-words-used-here" class="level2">
 <h2 class="anchored" data-anchor-id="the-words-used-here">The words used here</h2>
 <p>The terms below are used throughout this chapter. Each has a fuller entry in the <a href="./plotje_book.glossary.html">Glossary</a>.</p>
-<p>An <strong>aesthetic</strong> is a visual property of a mark: where it sits (<code>:x</code>, <code>:y</code>), what color it is (<code>:color</code>), how large (<code>:size</code>), how opaque (<code>:alpha</code>), which symbol (<code>:shape</code>), what it says (<code>:text</code>). See <a href="./plotje_book.glossary.html#aesthetic">Aesthetic</a>.</p>
+<p>An <strong>aesthetic</strong> is a property of a mark that can be mapped to a data column or fixed to a written value. Most aesthetics are visual: where the mark sits (<code>:x</code>, <code>:y</code>), what color it is (<code>:color</code>), how large (<code>:size</code>), how opaque (<code>:alpha</code>), which symbol (<code>:shape</code>), what it says (<code>:text</code>). Others decide which rows are drawn together (<code>:group</code>) or which panel a row is drawn in (<code>:col</code>, <code>:row</code>) – the <a href="./plotje_book.glossary.html#aesthetic">Glossary</a> lists them all.</p>
 <p>A <strong>mapping</strong> says where one aesthetic gets its values. <code>{:color :species}</code> is a mapping. What it supplies may differ from row to row, or be a single value for the whole layer. A mapping is written either on a <a href="./plotje_book.glossary.html#pose">pose</a>, where it reaches every layer of that pose, or in the mapping of a single <a href="./plotje_book.glossary.html#layer">layer</a>, where it reaches only that layer. See <a href="./plotje_book.glossary.html#mapping">Mapping</a>.</p>
 <p>A <strong>scale</strong> turns data into something visible. The color scale turns categories into colors; the size scale turns numbers into radii; the x scale turns data values into places across the panel. A scale is built from the data it is given, so it depends on the whole column and not on any one row. See <a href="./plotje_book.glossary.html#scale">Scale</a>.</p>
 <p>A <strong>legend</strong> is the key drawn beside the plot that explains a scale – which color stands for which category, which radius for which number. A legend appears when there is a scale to explain. See <a href="./plotje_book.glossary.html#legend">Legend</a>.</p>
@@ -1012,8 +1014,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>Both still take the full form’s source key, which is what settles a column name that could be read as a value.</p>
 </section>
 </section>
-<section id="what-a-distinction-is-put-to-work-as" class="level2">
-<h2 class="anchored" data-anchor-id="what-a-distinction-is-put-to-work-as">What a distinction is put to work as</h2>
+<section id="the-role-of-each-aesthetic" class="level2">
+<h2 class="anchored" data-anchor-id="the-role-of-each-aesthetic">The role of each aesthetic</h2>
 <p>A distinction is a set of things to tell apart, and it is made of columns. Every aesthetic answers two questions about the distinction it is given: where the marks go, and how a reader tells them apart. The answer is the aesthetic’s <a href="./plotje_book.glossary.html#role"><strong>role</strong></a>, and an aesthetic has one of four. A role is not a category – a category is a value a categorical column holds, which is what a role is given.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
@@ -1109,6 +1111,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p><code>:color</code> puts a distinction in one place and tells the marks apart by color, under a legend. <code>:group</code> puts it in one place and tells them apart not at all. The panel aesthetics <code>:col</code> and <code>:row</code> give each value a panel of its own, told apart by a strip label – see <a href="./plotje_book.faceting.html">Faceting</a>.</p>
+</section>
+<section id="whats-next" class="level2">
+<h2 class="anchored" data-anchor-id="whats-next">What’s Next</h2>
+<p>This chapter ends the first-read path through Foundations. To start making plots, continue with the chart-type chapters:</p>
+<ul>
+<li><a href="./plotje_book.distributions.html"><strong>Distributions</strong></a>, <a href="./plotje_book.ranking.html"><strong>Ranking</strong></a>, <a href="./plotje_book.change_over_time.html"><strong>Change Over Time</strong></a>, and <a href="./plotje_book.relationships.html"><strong>Relationships</strong></a> – recipes for common plotting goals</li>
+</ul>
+<p>Come back to <a href="./plotje_book.composition.html">Composition</a> and the other Foundations chapters when a question needs them.</p>
 </section>
 <section id="see-also" class="level2">
 <h2 class="anchored" data-anchor-id="see-also">See Also</h2>

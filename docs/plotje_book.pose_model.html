@@ -577,11 +577,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>|       <span class="dv">150</span> |           <span class="fl">5.9</span> |          <span class="fl">3.0</span> |           <span class="fl">5.1</span> |          <span class="fl">1.8</span> | virginica |</span>
 <span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A pose is a plain Clojure map. The dataset lives under <code>:data</code>, the column mapping under <code>:mapping</code>, chart-type layers under <code>:layers</code> (empty here, since none was attached), and plot-level options under <code>:opts</code>.</p>
+<p>A pose is a plain Clojure map. The dataset lives under <code>:data</code>, the column mapping under <code>:mapping</code>, chart-type layers under <code>:layers</code> (empty here, since none was attached). Plot-level options go under <code>:opts</code> once <code>pj/options</code> or <code>pj/coord</code> adds one, so this pose has no <code>:opts</code> key.</p>
 </section>
 <section id="poses-carry-mappings" class="level2">
 <h2 class="anchored" data-anchor-id="poses-carry-mappings">Poses carry mappings</h2>
-<p>An <strong>aesthetic</strong> is a visual property of a mark: <code>:x</code> and <code>:y</code> (where the mark sits), <code>:color</code>, <code>:size</code>, <code>:alpha</code> and <code>:shape</code>. A <strong>mapping</strong> says which column, or which written value, an aesthetic takes. We mapped columns to <code>:x</code> and <code>:y</code> above; the pose also accepts mappings for <code>:color</code>, <code>:size</code>, <code>:alpha</code> and <code>:shape</code>:</p>
+<p>An <strong>aesthetic</strong> is a property of a mark that can be mapped to a data column or fixed to a written value. Most aesthetics are visual: <code>:x</code> and <code>:y</code> (where the mark sits), <code>:color</code>, <code>:size</code>, <code>:alpha</code> and <code>:shape</code>. Others decide which rows are drawn together (<code>:group</code>) or which panel a row is drawn in (<code>:col</code>, <code>:row</code>) – the <a href="./plotje_book.glossary.html#aesthetic">Glossary</a> lists them all. A <strong>mapping</strong> says which column, or which written value, an aesthetic takes. We mapped columns to <code>:x</code> and <code>:y</code> above; the pose also accepts mappings for <code>:color</code>, <code>:size</code>, <code>:alpha</code> and <code>:shape</code>:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    (pj/pose <span class="at">:sepal-length</span> <span class="at">:sepal-width</span> {<span class="at">:color</span> <span class="at">:species</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -731,7 +731,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="layer-order-is-paint-order" class="level2">
 <h2 class="anchored" data-anchor-id="layer-order-is-paint-order">Layer order is paint order</h2>
-<p>On a leaf pose, layers paint in the order they are added: the first <code>lay-*</code> call renders first, and each later one on top of it. When layers overlap, the order of the layers decides which marks stay visible – so add the layer you want on top last. (On an arrangement, a layer added to the arrangement as a whole is drawn under each cell’s own layers – see <a href="./plotje_book.panels.html#arranging-poses-side-by-side">Panels</a>.)</p>
+<p>On a leaf pose, layers paint in the order they are added: the first <code>lay-*</code> call renders first, and each later one on top of it. When layers overlap, the order of the layers decides which marks stay visible – so add the layer you want on top last.</p>
 <p>Two points at one spot. The large one is added first and the small one second, so the small dot reads on top of the large one:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> {<span class="at">:height</span> [<span class="dv">1</span>] <span class="at">:weight</span> [<span class="dv">1</span>]}</span>
@@ -958,9 +958,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="whats-next">What’s Next</h2>
 <ul>
 <li><a href="./plotje_book.core_concepts.html"><strong>Core Concepts</strong></a> – data formats, marks, stats, color, grouping, coordinates</li>
-<li><a href="./plotje_book.composition.html"><strong>Composition</strong></a> – composite poses and multi-panel patterns in depth</li>
-<li><a href="./plotje_book.inference_rules.html"><strong>Inference Rules</strong></a> – how Plotje chooses defaults</li>
-<li><a href="./plotje_book.relationships.html"><strong>Relationships</strong></a> – scatter, regression, density, and SPLOM examples to explore</li>
+<li><a href="./plotje_book.panels.html"><strong>Panels</strong></a> – where panels come from, and which forms draw two things inside one panel or across panels</li>
+<li><a href="./plotje_book.specifying_aesthetics.html"><strong>Specifying Aesthetics</strong></a> – how to write what a mapping means, in full or in shorthand</li>
 </ul>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/scicloj/plotje/blob/main/notebooks/plotje_book/pose_model.clj">notebooks/plotje_book/pose_model.clj</a></small></small></pre></div>

@@ -519,7 +519,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
-<p>For <a href="https://en.wikipedia.org/wiki/Polar_coordinate_system">polar coordinates</a>, <code>(pj/coord :polar)</code> maps x to angle and y to radius. Bars become arc-interpolated wedges (rose charts), and scatter points wrap onto a polar plane. The angular spread is set by the x-column’s domain, so a narrow domain produces a wedge cluster rather than a full circle. Supported marks today are <code>:point</code>, <code>:bar</code>, <code>:rect</code>, <code>:text</code>, and <code>:rug</code>; other marks report an error. The <code>:x</code> title below the panel names the column drawn as the angle, and its tick labels stand around the circle, one at each spoke of the grid. The <code>:y</code> title beside the panel names the column drawn as the radius, and its tick labels stand at the left edge, each level with the top of its circle of the grid. Legends render as they would on Cartesian coordinates – a <code>:color</code> mapping produces a normal legend that can be repositioned via <code>:legend-position</code> (see <a href="./plotje_book.customization.html#legend-position">Customization</a>).</p>
+<p>For <a href="https://en.wikipedia.org/wiki/Polar_coordinate_system">polar coordinates</a>, <code>(pj/coord :polar)</code> maps x to angle and y to radius. Bars become arc-interpolated wedges (rose charts), and scatter points wrap onto a polar plane. The x domain is wrapped once round the circle, clockwise from 12 o’clock, so the two ends of the domain meet at the top. Supported marks today are <code>:point</code>, <code>:bar</code>, <code>:rect</code>, <code>:text</code>, and <code>:rug</code>; other marks report an error. The <code>:x</code> title below the panel names the column drawn as the angle, and its tick labels stand around the circle, one at each spoke of the grid. The <code>:y</code> title beside the panel names the column drawn as the radius, and its tick labels stand at the left edge, each level with the top of its circle of the grid. Legends render as they would on Cartesian coordinates – a <code>:color</code> mapping produces a normal legend that can be repositioned via <code>:legend-position</code> (see <a href="./plotje_book.customization.html#legend-position">Customization</a>).</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> plotje-book.polar</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="at">:require</span></span>
@@ -536,7 +536,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <section id="polar-scatter" class="level2">
 <h2 class="anchored" data-anchor-id="polar-scatter">Polar Scatter</h2>
-<p>The same scatter plot, wrapped onto a polar plane. x maps to angle (clockwise from 12 o’clock), y maps to radius (center = minimum, edge = maximum). Iris’s <code>:sepal-length</code> spans roughly 4.3 to 7.9 – a narrow interval of values – so the points cluster in an arc rather than spreading across the full circle.</p>
+<p>The same scatter plot, wrapped onto a polar plane. x maps to angle (clockwise from 12 o’clock), y maps to radius (center = minimum, edge = maximum). Iris’s <code>:sepal-length</code>, 4.3 to 7.9, is wrapped round the whole circle, so the three species, which differ in sepal length, sit in different directions from the center.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-point <span class="at">:sepal-length</span> <span class="at">:sepal-width</span> {<span class="at">:color</span> <span class="at">:species</span>})</span>
@@ -546,7 +546,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="rose-chart-coxcomb-diagram" class="level2">
 <h2 class="anchored" data-anchor-id="rose-chart-coxcomb-diagram">Rose Chart (Coxcomb Diagram)</h2>
-<p>A bar chart in polar coordinates produces a <a href="https://en.wikipedia.org/wiki/Coxcomb_diagram">rose chart</a> – wedge area encodes count. Bars are arc-interpolated for smooth curved edges.</p>
+<p>A bar chart in polar coordinates produces a <a href="https://en.wikipedia.org/wiki/Coxcomb_diagram">rose chart</a>. The radius axis starts at zero, so a wedge’s length from the center is in proportion to its count, and its area grows with the square of the count. Bars are arc-interpolated for smooth curved edges.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-bar <span class="at">:species</span>)</span>
@@ -556,7 +556,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="wind-rose" class="level2">
 <h2 class="anchored" data-anchor-id="wind-rose">Wind Rose</h2>
-<p>A bar chart with a y column (value bars) in polar makes a wind rose – each direction gets a wedge proportional to wind speed.</p>
+<p>A bar chart with a y column (value bars) in polar makes a wind rose – each direction gets a wedge whose length is in proportion to the wind speed.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> wind</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-bar <span class="at">:direction</span> <span class="at">:speed</span>)</span>
@@ -566,7 +566,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="polar-stacked-bar" class="level2">
 <h2 class="anchored" data-anchor-id="polar-stacked-bar">Polar Stacked Bar</h2>
-<p>Stacked bars in polar show composition within each wedge. The islands are named around the circle, and the legend names the species each colour stands for.</p>
+<p>Stacked bars in polar show composition within each wedge. The islands are named around the circle, and the legend names the species each color stands for.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/palmerpenguins-penguins)</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-bar <span class="at">:island</span> {<span class="at">:position</span> <span class="at">:stack</span> <span class="at">:color</span> <span class="at">:species</span>})</span>
