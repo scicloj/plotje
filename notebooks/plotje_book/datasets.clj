@@ -13,17 +13,17 @@
 ;;   equivalent Clojure core code. This is a matter of taste, but the
 ;;   convention is widespread in the Clojure data science ecosystem.
 ;;
+;; - **Understanding Plotje internals**: Plotje coerces your
+;;   data to a dataset internally. Knowing what a dataset is helps you
+;;   understand column names, types, and the inference rules.
+;;
 ;; - **Column types matter for plotting**: dataset columns carry type
 ;;   information (numeric, categorical, temporal) that Plotje uses
 ;;   to choose scales, axis formatting, and statistical transforms. A column
 ;;   of doubles gets a continuous axis; a column of strings gets a
 ;;   categorical axis. When you pass plain Clojure data, types are
-;;   inferred on coercion -- sometimes not the way you expect. Working
-;;   with datasets gives you explicit control.
-;;
-;; - **Understanding Plotje internals**: Plotje coerces your
-;;   data to a dataset internally. Knowing what a dataset is helps you
-;;   understand column names, types, and the inference rules.
+;;   inferred on coercion. Working with datasets gives you explicit
+;;   control.
 ;;
 ;; This chapter gives a brief introduction. For full documentation, see
 ;; the [Tablecloth](https://scicloj.github.io/tablecloth/) and
