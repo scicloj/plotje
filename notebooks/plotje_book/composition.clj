@@ -1,12 +1,12 @@
-;; # Composition
+;; # Arranging Poses
 ;;
 ;; Plotje's poses let you combine whole plots into a
 ;; single rendered image. A **composite pose** holds other poses
 ;; and a layout; each sub-pose renders independently and the
 ;; composite tiles them together.
 ;;
-;; This chapter walks through composition patterns from simple
-;; side-by-side arrangements to shared-scale marginal plots, using
+;; This chapter goes from simple side-by-side arrangements to
+;; shared-scale marginal plots, using
 ;; `pj/arrange`, `pj/marginal` and explicit composite-pose maps --
 ;; compactly for simple cases, with a bit of literal map construction
 ;; for nested layouts.
@@ -1103,7 +1103,7 @@ dashboard
 
 ;; ## Notes on the Current Implementation
 ;;
-;; A few details about how composition renders today:
+;; A few details about how composite poses render today:
 ;;
 ;; - **Cells with data of their own draw their own axes, titles and
 ;;   ticks**, unless `:share-scales` names an axis for them to share. In
@@ -1252,5 +1252,5 @@ dashboard
 ;;   (next chapter in Foundations)
 ;; - [**Faceting**](./plotje_book.faceting.html) -- panels per
 ;;   category or per column of one pose (covered in How-to)
-;; - [**Gallery**](./plotje_book.gallery.html) -- more composition
-;;   examples alongside single-plot chart types
+;; - [**Gallery**](./plotje_book.gallery.html) -- more
+;;   arrangements alongside single-plot chart types

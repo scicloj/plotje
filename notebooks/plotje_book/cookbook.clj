@@ -1162,7 +1162,7 @@ quarterly-revenue
 ;; ## See Also
 ;;
 ;; - [**Core Concepts**](./plotje_book.core_concepts.html) -- the mapping, scope, and placement rules behind these recipes
-;; - [**Composition**](./plotje_book.composition.html) -- composite poses for multi-panel layouts
+;; - [**Arranging Poses**](./plotje_book.composition.html) -- composite poses for multi-panel layouts
 
 ;; ## What's Next
 ;;

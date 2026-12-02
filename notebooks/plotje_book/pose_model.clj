@@ -29,11 +29,11 @@
 
 ;; ## A pose describes a plot
 ;;
-;; The composition functions --
-;; `pj/pose`, `pj/lay-*`, `pj/options`, `pj/scale`, `pj/coord`,
-;; `pj/facet`, `pj/arrange` -- all take a pose and return a pose,
-;; so plots build up through ordinary `->` threading. When the pose
-;; is ready, `pj/plot` renders it. (`pj/plot` is one of a few output
+;; You build a pose by threading data through functions such as
+;; `pj/pose`, `pj/lay-point`, `pj/options`, `pj/scale`, `pj/coord` and
+;; `pj/facet`. Each of these functions returns a pose, which the next
+;; function takes. `pj/arrange` combines several poses into one. When
+;; the pose is ready, `pj/plot` renders it. (`pj/plot` is one of a few output
 ;; functions that turn a finished pose into a rendered result; the
 ;; [Architecture](./plotje_book.architecture.html#pipeline-overview) chapter walks the
 ;; full pipeline behind it.)
@@ -265,9 +265,9 @@ multi-layer
 ;; panel). A **composite** pose is a plain map
 ;; that holds sub-poses under `:poses` and an optional `:layout`
 ;; describing how to tile them. Each sub-pose is a **cell** of the
-;; composite. Composition functions take any
-;; pose and return a pose. Here is a two-panel composite written
-;; as an explicit map:
+;; composite. The functions that take a leaf pose, such as
+;; `pj/lay-point` and `pj/options`, take a composite pose too. Here is
+;; a two-panel composite written as an explicit map:
 
 (def two-panel
   (pj/pose
@@ -331,7 +331,7 @@ two-panel
 
 ;; Composites nest the same
 ;; shape inside `:poses`. The
-;; [Composition](./plotje_book.composition.html) chapter covers
+;; [Arranging Poses](./plotje_book.composition.html) chapter covers
 ;; the multi-pose patterns in depth.
 
 ;; ## What's Next

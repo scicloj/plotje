@@ -101,9 +101,9 @@
 
 ;; ## Polar Stacked Bar
 ;;
-;; Stacked bars in polar show composition within each wedge. The
-;; islands are named around the circle, and the legend names the
-;; species each color stands for.
+;; Stacked bars in polar show how the count in each wedge divides among
+;; the species. The islands are named around the circle, and the legend
+;; names the species each color stands for.
 
 (-> (rdatasets/palmerpenguins-penguins)
     (pj/lay-bar :island {:position :stack :color :species})

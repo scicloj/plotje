@@ -717,7 +717,7 @@ measures
 ;;
 ;; `pj/arrange` takes the same option for its cells, where it can also
 ;; say which columns share an axis; see
-;; [Composition](./plotje_book.composition.html#shared-scales) and, for
+;; [Arranging Poses](./plotje_book.composition.html#shared-scales) and, for
 ;; what a shared axis covers,
 ;; [What a Shared Axis Covers](./plotje_book.composition.html#what-a-shared-axis-covers).
 
@@ -905,8 +905,8 @@ measures
            (= 3 (count (distinct y-domains))))))])
 
 ;; `{:share-scales #{:y}}` in the arrangement's options gives the three
-;; cells one `:y` axis, as the Shared Scales section of the Composition
-;; chapter shows.
+;; cells one `:y` axis, as the Shared Scales section of the Arranging
+;; Poses chapter shows.
 
 (kind/test-last
  [(fn [_]
@@ -1220,7 +1220,7 @@ measures
 ;;
 ;; - [**Specifying Aesthetics**](./plotje_book.specifying_aesthetics.html#the-role-of-each-aesthetic) -- the role of every aesthetic, `:col` and `:row` among them
 ;; - [**Options and Scopes**](./plotje_book.options_and_scopes.html) -- the scope rules a panel aesthetic obeys
-;; - [**Composition**](./plotje_book.composition.html) -- composite poses, shared scales, and arbitrary layouts
+;; - [**Arranging Poses**](./plotje_book.composition.html) -- composite poses, shared scales, and arbitrary layouts
 ;; - [**Core Concepts**](./plotje_book.core_concepts.html) -- mapping scope as it flows through faceted panels
 
 ;; ## What's Next

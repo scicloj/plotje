@@ -142,7 +142,7 @@
 ;;
 ;; - [Datasets](./plotje_book.datasets.html) -- preparing the data
 ;;   before it reaches a pose
-;; - [Composition](./plotje_book.composition.html#panels-clip-their-own-content) --
+;; - [Arranging Poses](./plotje_book.composition.html#panels-clip-their-own-content) --
 ;;   what clipping does across several panels
 ;; - [Troubleshooting](./plotje_book.troubleshooting.html) -- symptoms
 ;;   first, when a plot is not what you expected

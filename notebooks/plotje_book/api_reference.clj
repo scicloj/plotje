@@ -740,7 +740,7 @@
                                              {:col {:x [:sepal-length :sepal-width :petal-length]}
                                               :row {:y [:sepal-length :sepal-width :petal-length]}}))))])
 
-;; ## Composition
+;; ## Arranging Poses
 
 (kind/doc #'pj/arrange)
 

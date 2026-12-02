@@ -1440,8 +1440,8 @@ annotated
 ;; it without special handling.
 ;;
 ;; Plotje produces a membrane via `pj/plan->membrane` (single-step
-;; transition from a plan) or `pj/membrane` (composition shortcut
-;; from a pose). The record carries `:width` and `:height` as
+;; transition from a plan) or `pj/membrane` (shortcut from
+;; a pose). The record carries `:width` and `:height` as
 ;; fields (read via `(membrane.ui/width m)`/`(membrane.ui/height m)`),
 ;; and the title as `:plotje/title`. A format registered on
 ;; `plan->plot` alone skips the membrane, and is called with

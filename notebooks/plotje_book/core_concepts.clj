@@ -430,7 +430,7 @@ two-panel
 ;;
 ;; A composite pose adds `:poses` (sub-poses) and optionally
 ;; `:layout` and `:share-scales`; see the
-;; [Composition](./plotje_book.composition.html#explicit-composite-poses) chapter for that
+;; [Arranging Poses](./plotje_book.composition.html#explicit-composite-poses) chapter for that
 ;; shape.
 
 ;; ## Mark, Stat, and Position
@@ -917,6 +917,6 @@ scatter-with-regression
 ;;
 ;; To go deeper into the model:
 ;;
-;; - [**Composition**](./plotje_book.composition.html) -- composite poses, shared scales, and multi-panel patterns
+;; - [**Arranging Poses**](./plotje_book.composition.html) -- composite poses, shared scales, and multi-panel patterns
 ;; - [**Options and Scopes**](./plotje_book.options_and_scopes.html) -- where options live and how scope determines what they reach
 ;; - [**Pose Rules**](./plotje_book.pose_rules.html) -- the formal rules, each with tested assertions; reference to return to, not required reading

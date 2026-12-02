@@ -3,10 +3,10 @@
 ;; Plotje has a five-stage pipeline: a **pose** becomes a **draft**,
 ;; then a **plan**, a **membrane**, and finally a **plot**. Each stage is produced from the
 ;; previous one by a single step. The user-facing functions
-;; `pj/draft`, `pj/plan`, and `pj/plot` are literal compositions of
-;; those steps, with `pj/options` folded in to inject
-;; pose-level options. Because the API is built as a composition, you
-;; can inspect each intermediate value and test each transition on
+;; `pj/draft`, `pj/plan`, and `pj/plot` call those steps in order,
+;; with `pj/options` folded in to inject pose-level options. Because
+;; each step is a public function, you can inspect each intermediate
+;; value and test each transition on
 ;; its own.
 ;;
 ;; This chapter introduces the single-step transitions, walks a small example
@@ -99,7 +99,7 @@ graph LR
 ;;   Produced by `pj/membrane->plot`, dispatching on a `:format`
 ;;   keyword.
 ;;
-;; The composition shortcuts `pj/draft`, `pj/plan`, `pj/membrane`,
+;; The shortcuts `pj/draft`, `pj/plan`, `pj/membrane`,
 ;; and `pj/plot` run the chain from a pose up through the named
 ;; stage. They are introduced one section down.
 
@@ -849,7 +849,7 @@ faceted-clinics
 ;; A count of a column and the values of that column are never in one
 ;; group. Which axes are shared by default, and the other values
 ;; `:share-scales` takes, are in
-;; [Composition](./plotje_book.composition.html#shared-scales).
+;; [Arranging Poses](./plotje_book.composition.html#shared-scales).
 
 ;; ### The plan stage decides what the axis covers
 ;;

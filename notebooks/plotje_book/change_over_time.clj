@@ -327,7 +327,7 @@ temp-pose
 ;; shared axis comes out spanning different widths. `:align-panels`,
 ;; which `pj/arrange` takes among its options, reserves the same room
 ;; on every cell; the
-;; [Composition](./plotje_book.composition.html#shared-scales) chapter
+;; [Arranging Poses](./plotje_book.composition.html#shared-scales) chapter
 ;; covers that and `:share-scales` on any column.
 
 ;; ## A Distribution of the Dates

@@ -46,7 +46,7 @@ iris-pose
 
 ;; ## Producing a membrane
 ;;
-;; The composition shortcut `pj/membrane` runs the full pipeline up
+;; The shortcut `pj/membrane` runs the full pipeline up
 ;; through the membrane stage in one call:
 
 (def iris-membrane (pj/membrane iris-pose))
@@ -233,7 +233,7 @@ two-up-png
 
 ;; ## Rendering through Plotje's backends
 ;;
-;; The composition shortcut `pj/plot` is the convenience case; the
+;; The shortcut `pj/plot` is the convenience case; the
 ;; explicit step `pj/membrane->plot` dispatches on a format keyword.
 ;; `:svg` is always available -- the path that auto-rendered
 ;; `iris-pose` at the top of the chapter:
@@ -244,7 +244,7 @@ two-up-png
 
 ;; `:bufimg` is registered when `scicloj.plotje.render.bufimg` is
 ;; loaded; it produces a Java `BufferedImage`, the raster form used
-;; in the previous section's composition:
+;; in the previous section:
 
 (pj/membrane->plot iris-membrane :bufimg {})
 

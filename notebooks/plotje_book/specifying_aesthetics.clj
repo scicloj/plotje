@@ -893,7 +893,7 @@ integer-named
 ;;
 ;; - [**Distributions**](./plotje_book.distributions.html), [**Ranking**](./plotje_book.ranking.html), [**Change Over Time**](./plotje_book.change_over_time.html), and [**Relationships**](./plotje_book.relationships.html) -- recipes for common plotting goals
 ;;
-;; Come back to [Composition](./plotje_book.composition.html) and the
+;; Come back to [Arranging Poses](./plotje_book.composition.html) and the
 ;; other Foundations chapters when a question needs them.
 
 ;; ## See Also

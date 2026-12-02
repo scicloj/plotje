@@ -697,7 +697,7 @@
                                    (disj (:colors s) "none")))))])
 
 ;; Separately built plots go side by side with `pj/arrange`. The
-;; [Composition](./plotje_book.composition.html) chapter shows a facet
+;; [Arranging Poses](./plotje_book.composition.html) chapter shows a facet
 ;; over columns and an arrangement of separate poses.
 
 ;; On an arrangement, a `pj/lay-*` call adds no cell. The layer is drawn

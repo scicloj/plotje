@@ -556,7 +556,7 @@
 
 ;; ## See Also
 ;;
-;; - [**Composition**](./plotje_book.composition.html#marginal-plots) -- composite poses, the marginal among them, and shared scales
+;; - [**Arranging Poses**](./plotje_book.composition.html#marginal-plots) -- composite poses, the marginal among them, and shared scales
 ;; - [**Distributions**](./plotje_book.distributions.html) -- one-variable shape and spread
 
 ;; ## What's Next

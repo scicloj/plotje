@@ -1375,7 +1375,7 @@ sales-by-region
 ;;
 ;; - [Faceting](./plotje_book.faceting.html) -- panels from a column's
 ;;   values
-;; - [Composition](./plotje_book.composition.html) -- arranging poses
-;;   into grids
+;; - [Arranging Poses](./plotje_book.composition.html) -- `pj/arrange`
+;;   and grids of poses
 ;; - [Placing Marks](./plotje_book.placing_marks.html) -- every
 ;;   position adjustment in full

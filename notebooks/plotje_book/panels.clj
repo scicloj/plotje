@@ -23,7 +23,7 @@
 ;; the `:color` aesthetic. This chapter shows the forms in the
 ;; across-panels column of the table, and how they combine.
 ;; [Faceting](./plotje_book.faceting.html) and
-;; [Composition](./plotje_book.composition.html) teach each in depth.
+;; [Arranging Poses](./plotje_book.composition.html) teach each in depth.
 ;;
 ;; Read [Poses](./plotje_book.pose_model.html) first for what a leaf is.
 
@@ -300,7 +300,7 @@
                            (and (= 2 (:panels s))
                                 (= 1 (count (filter #{"weight"} (:texts s)))))))])
 
-;; [Composition](./plotje_book.composition.html#shared-scales) gives the
+;; [Arranging Poses](./plotje_book.composition.html#shared-scales) gives the
 ;; rule for which cells share an axis, and how `:share-scales` changes it.
 
 ;; A `pj/lay-*` call on an arrangement **adds its layer at the root** of
@@ -414,7 +414,7 @@
                                       :sub-plots))))])
 
 ;; A composite pose can also be written directly, which
-;; [Composition](./plotje_book.composition.html#explicit-composite-poses)
+;; [Arranging Poses](./plotje_book.composition.html#explicit-composite-poses)
 ;; covers. It is the same structure `pj/arrange` builds.
 
 ;; ## Cells that filter the data
@@ -512,7 +512,7 @@
 ;; ## See Also
 ;;
 ;; - [Poses](./plotje_book.pose_model.html) -- leaf and composite poses
-;; - [Composition](./plotje_book.composition.html) -- arranging poses,
+;; - [Arranging Poses](./plotje_book.composition.html) -- `pj/arrange`,
 ;;   shared scales, and the patterns built from them
 ;; - [Faceting](./plotje_book.faceting.html) -- faceting in practice,
 ;;   including grids of two columns
