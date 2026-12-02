@@ -64,7 +64,7 @@
        :panels
        (mapv
         (comp
-         (fn* [p1__77883#] (nth p1__77883# 2))
+         (fn* [p1__106673#] (nth p1__106673# 2))
          :drawing-area
          :frames)))]
      (and (= 2 (:panels (pj/svg-summary v))) (> wide (* 1.5 narrow)))))
@@ -118,8 +118,8 @@
      [[:point :line] [:point :line] [:point]]
      (mapv
       (fn*
-       [p1__77884#]
-       (mapv :mark (-> p1__77884# :plan :panels first :layers)))
+       [p1__106674#]
+       (mapv :mark (-> p1__106674# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
    v19_l199)))
 
@@ -698,7 +698,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__77885#] (-> p1__77885# :plan :panels first))
+       (fn* [p1__106675#] (-> p1__106675# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -788,11 +788,11 @@
       sizes
       (frequencies
        (keep
-        (fn* [p1__77886#] (get-in p1__77886# [1 :font-size]))
+        (fn* [p1__106676#] (get-in p1__106676# [1 :font-size]))
         (filter
          (fn*
-          [p1__77887#]
-          (and (vector? p1__77887#) (= :text (first p1__77887#))))
+          [p1__106677#]
+          (and (vector? p1__106677#) (= :text (first p1__106677#))))
          (tree-seq vector? seq (pj/plot small)))))
       panel
       (first (:panels (pj/plan small)))

@@ -211,7 +211,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./plotje_book.composition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -537,7 +537,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.10.1/dist/mermaid.min.js" type="text/javascript"></script>
-<p>Plotje has a five-stage pipeline: a <strong>pose</strong> becomes a <strong>draft</strong>, then a <strong>plan</strong>, a <strong>membrane</strong>, and finally a <strong>plot</strong>. Each stage is produced from the previous one by a single step. The user-facing functions <code>pj/draft</code>, <code>pj/plan</code>, and <code>pj/plot</code> are literal compositions of those steps, with <code>pj/options</code> folded in to inject pose-level options. Because the API is built as a composition, you can inspect each intermediate value and test each transition on its own.</p>
+<p>Plotje has a five-stage pipeline: a <strong>pose</strong> becomes a <strong>draft</strong>, then a <strong>plan</strong>, a <strong>membrane</strong>, and finally a <strong>plot</strong>. Each stage is produced from the previous one by a single step. The user-facing functions <code>pj/draft</code>, <code>pj/plan</code>, and <code>pj/plot</code> call those steps in order, with <code>pj/options</code> folded in to inject pose-level options. Because each step is a public function, you can inspect each intermediate value and test each transition on its own.</p>
 <p>This chapter introduces the single-step transitions, walks a small example through every stage, shows the user-facing functions as compositions, and explains how composite poses traverse the same pipeline through internal shape dispatch.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> plotje-book.architecture</span>
@@ -580,7 +580,7 @@ graph LR
 <li><p><strong>Membrane</strong> – a <code>PlotjeMembrane</code> record carrying positioned drawing primitives (Translate, WithColor, Path, Label, …) in drawing space, sized to the output canvas. The record itself implements the <a href="https://github.com/phronmophobic/membrane">Membrane</a> library’s UI protocols, so it composes with other Membrane elements. Produced by <code>pj/plan-&gt;membrane</code>. The <a href="./plotje_book.membranes.html">Membranes</a> chapter walks this stage in depth.</p></li>
 <li><p><strong>Plot</strong> – rendered output (SVG hiccup or BufferedImage). Produced by <code>pj/membrane-&gt;plot</code>, dispatching on a <code>:format</code> keyword.</p></li>
 </ul>
-<p>The composition shortcuts <code>pj/draft</code>, <code>pj/plan</code>, <code>pj/membrane</code>, and <code>pj/plot</code> run the chain from a pose up through the named stage. They are introduced one section down.</p>
+<p>The shortcuts <code>pj/draft</code>, <code>pj/plan</code>, <code>pj/membrane</code>, and <code>pj/plot</code> run the chain from a pose up through the named stage. They are introduced one section down.</p>
 <p>Most users only interact with the pose stage and never need to think about the others. The stages below matter when you are debugging unexpected output, building a custom renderer, or extending the library.</p>
 </section>
 <section id="why-these-stages" class="level2">
@@ -1762,7 +1762,7 @@ graph LR
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>[{<span class="at">:y</span> {<span class="at">:group</span> <span class="dv">0</span>}} {<span class="at">:y</span> {<span class="at">:group</span> <span class="dv">0</span>}}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Two cells are placed in one group where they draw the same thing along an axis: the values of one column, or what a stat computes from one column – a count, a density – which the stat declares (see <a href="./plotje_book.extensibility.html#what-a-stat-computes">What a stat computes</a>). A count of a column and the values of that column are never in one group. Which axes are shared by default, and the other values <code>:share-scales</code> takes, are in <a href="./plotje_book.composition.html#shared-scales">Composition</a>.</p>
+<p>Two cells are placed in one group where they draw the same thing along an axis: the values of one column, or what a stat computes from one column – a count, a density – which the stat declares (see <a href="./plotje_book.extensibility.html#what-a-stat-computes">What a stat computes</a>). A count of a column and the values of that column are never in one group. Which axes are shared by default, and the other values <code>:share-scales</code> takes, are in <a href="./plotje_book.composition.html#shared-scales">Arranging Poses</a>.</p>
 </section>
 <section id="the-plan-stage-decides-what-the-axis-covers" class="level3">
 <h3 class="anchored" data-anchor-id="the-plan-stage-decides-what-the-axis-covers">The plan stage decides what the axis covers</h3>

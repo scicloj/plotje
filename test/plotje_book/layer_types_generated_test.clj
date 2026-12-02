@@ -99,9 +99,9 @@
  v15_l163
  (mapv
   (fn*
-   [p1__79170#]
+   [p1__106470#]
    (select-keys
-    (layer-type/lookup p1__79170#)
+    (layer-type/lookup p1__106470#)
     [:mark :stat :defaults]))
   [:text :label]))
 

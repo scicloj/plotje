@@ -164,16 +164,16 @@
   (tc/map-columns
    :function
    :var
-   (fn* [p1__82066#] (-> p1__82066# meta :name)))
-  (tc/map-columns :dataset :var (fn* [p1__82067#] (p1__82067#)))
+   (fn* [p1__103342#] (-> p1__103342# meta :name)))
+  (tc/map-columns :dataset :var (fn* [p1__103343#] (p1__103343#)))
   (tc/map-columns :rows :dataset tc/row-count)
   (tc/map-columns
    :description
    :var
    (fn*
-    [p1__82068#]
+    [p1__103344#]
     (->
-     p1__82068#
+     p1__103344#
      meta
      :doc-link
      slurp
@@ -195,7 +195,7 @@
  (->
   (rdatasets/datasets-iris)
   (tc/select-rows
-   (fn* [p1__82069#] (= "setosa" (:species p1__82069#))))))
+   (fn* [p1__103345#] (= "setosa" (:species p1__103345#))))))
 
 
 (deftest t45_l250 (is ((fn [ds] (= 50 (tc/row-count ds))) v44_l247)))

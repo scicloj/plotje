@@ -378,20 +378,20 @@
      [[six-hours three-days nine-years]
       (mapv
        (fn*
-        [p1__11193#]
-        (-> p1__11193# :plan :panels first :x-ticks :labels))
+        [p1__106012#]
+        (-> p1__106012# :plan :panels first :x-ticks :labels))
        (:sub-plots (pj/plan v)))]
      (and
       (every?
-       (fn* [p1__11194#] (re-matches #"\d{2}:\d{2}" p1__11194#))
+       (fn* [p1__106013#] (re-matches #"\d{2}:\d{2}" p1__106013#))
        six-hours)
       (every?
        (fn*
-        [p1__11195#]
-        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__11195#))
+        [p1__106014#]
+        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__106014#))
        three-days)
       (every?
-       (fn* [p1__11196#] (re-matches #"\d{4}" p1__11196#))
+       (fn* [p1__106015#] (re-matches #"\d{4}" p1__106015#))
        nine-years)
       (= 9 (count nine-years)))))
    v54_l385)))
@@ -816,8 +816,8 @@
      [[:bar] [:point] [:point] [:bar]]
      (mapv
       (fn*
-       [p1__11197#]
-       (mapv :mark (-> p1__11197# :plan :panels first :layers)))
+       [p1__106016#]
+       (mapv :mark (-> p1__106016# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
    v113_l901)))
 
@@ -1425,7 +1425,7 @@
         (=
          [:single :single]
          (mapv
-          (fn* [p1__11198#] (get-in p1__11198# [:plan :layout-type]))
+          (fn* [p1__106017#] (get-in p1__106017# [:plan :layout-type]))
           (:sub-plots plan))))))))
    v217_l1450)))
 

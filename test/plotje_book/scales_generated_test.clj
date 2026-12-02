@@ -17,7 +17,7 @@
   gapminder-2007
   (->
    (rdatasets/gapminder-gapminder)
-   (tc/select-rows (fn* [p1__88466#] (= 2007 (:year p1__88466#)))))))
+   (tc/select-rows (fn* [p1__108976#] (= 2007 (:year p1__108976#)))))))
 
 
 (def v4_l41 gapminder-2007)
@@ -101,8 +101,8 @@
       :sub-plots
       (mapv
        (fn*
-        [p1__88467#]
-        (-> p1__88467# :plan :panels first :x-scale :type))))))
+        [p1__108977#]
+        (-> p1__108977# :plan :panels first :x-scale :type))))))
    v16_l146)))
 
 
@@ -774,7 +774,7 @@
 (def
  v121_l874
  (->
-  {:bin (map (fn* [p1__88468#] (str "bin-" p1__88468#)) (range 40)),
+  {:bin (map (fn* [p1__108978#] (str "bin-" p1__108978#)) (range 40)),
    :count (range 40)}
   (pj/lay-bar :bin :count)
   (pj/scale :x {:n-ticks 8})))
@@ -788,7 +788,7 @@
     (let
      [labels
       (filter
-       (fn* [p1__88469#] (.startsWith p1__88469# "bin-"))
+       (fn* [p1__108979#] (.startsWith p1__108979# "bin-"))
        (:texts (pj/svg-summary v)))]
      (= 8 (count labels))))
    v121_l874)))
@@ -1215,7 +1215,7 @@
         (update
          squares
          :n
-         (fn [ns] (mapv (fn* [p1__88470#] (* 100 p1__88470#)) ns)))
+         (fn [ns] (mapv (fn* [p1__108980#] (* 100 p1__108980#)) ns)))
         (pj/lay-point :step :row {:size :n})
         pj/plan
         :size-legend
@@ -1464,7 +1464,7 @@
    :row (range 40),
    :n
    (map
-    (fn* [p1__88471#] (Math/pow 10 (/ p1__88471# 10.0)))
+    (fn* [p1__108981#] (Math/pow 10 (/ p1__108981# 10.0)))
     (range 40))}
   (pj/lay-point :step :row {:color :n})
   (pj/scale :color {:type :log, :range :viridis})))

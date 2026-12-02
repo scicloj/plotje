@@ -47,8 +47,8 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__86516#] (= :text (:mark p1__86516#))))
-      (mapv (fn* [p1__86517#] (-> p1__86517# :style :align-x))))))
+      (filter (fn* [p1__110067#] (= :text (:mark p1__110067#))))
+      (mapv (fn* [p1__110068#] (-> p1__110068# :style :align-x))))))
    v3_l79)))
 
 
@@ -76,7 +76,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__86518#] (= :text (:mark p1__86518#))))
+       (filter (fn* [p1__110069#] (= :text (:mark p1__110069#))))
        first
        :style)
       text-style
@@ -90,12 +90,12 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__86519#] (= :text (:mark p1__86519#))))
+        (filter (fn* [p1__110070#] (= :text (:mark p1__110070#))))
         first
         :style
         ((fn*
-          [p1__86520#]
-          (select-keys p1__86520# [:align-x :align-y])))))]
+          [p1__110071#]
+          (select-keys p1__110071# [:align-x :align-y])))))]
      (and
       (= :center (:align-x style-of))
       (= :bottom (:align-y style-of))
@@ -166,7 +166,9 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__86521#] (first (pj/to-drawing panel p1__86521# 20.0)))]
+      (fn*
+       [p1__110072#]
+       (first (pj/to-drawing panel p1__110072# 20.0)))]
      (< 8.0 (- (at 2.08) (at 2.0)) 11.0)))
    v14_l200)))
 
@@ -188,7 +190,9 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__86522#] (first (pj/to-drawing panel p1__86522# 20.0)))]
+      (fn*
+       [p1__110073#]
+       (first (pj/to-drawing panel p1__110073# 20.0)))]
      (and
       (=
        [79.0 460.0]
@@ -494,7 +498,9 @@
    in-drawing
    (pj/lay-text base {:in :drawing-area, :x 12, :y 12, :text "x"})
    x-domain
-   (fn* [p1__86523#] (-> p1__86523# pj/plan :panels first :x-domain))]
+   (fn*
+    [p1__110074#]
+    (-> p1__110074# pj/plan :panels first :x-domain))]
   {:no-note (x-domain base),
    :note-in-data (x-domain in-data),
    :note-in-drawing (x-domain in-drawing)}))
@@ -546,8 +552,8 @@
      true?
      (map
       (fn*
-       [p1__86524# p2__86525#]
-       (< (abs (- p1__86524# p2__86525#)) 1.0E-9))
+       [p1__110075# p2__110076#]
+       (< (abs (- p1__110075# p2__110076#)) 1.0E-9))
       (:round-trip m)
       [2.62 21.0])))
    v57_l571)))
@@ -577,7 +583,9 @@
       lo
       (apply min (cars column))
       at
-      (fn* [p1__86526#] (first (pj/to-drawing panel p1__86526# 20.0)))]
+      (fn*
+       [p1__110077#]
+       (first (pj/to-drawing panel p1__110077# 20.0)))]
      (- (at (+ lo 0.08)) (at lo))))]
   {:on-weight (shift :wt), :on-displacement (shift :disp)}))
 
@@ -726,8 +734,8 @@
  (let
   [drawing-area
    (fn*
-    [p1__86527#]
-    (-> p1__86527# pj/frames :panels first :frames :drawing-area))]
+    [p1__110078#]
+    (-> p1__110078# pj/frames :panels first :frames :drawing-area))]
   {:untitled (drawing-area scatter),
    :titled
    (drawing-area (pj/options scatter {:title "Motor Trend Cars"}))}))
@@ -761,8 +769,8 @@
     (let
      [drawing-area
       (fn*
-       [p1__86528#]
-       (-> p1__86528# pj/frames :panels first :frames :drawing-area))]
+       [p1__110079#]
+       (-> p1__110079# pj/frames :panels first :frames :drawing-area))]
      (and
       (= 6 (tc/row-count cars))
       (some #{"n = 6"} (:texts (pj/svg-summary (pj/plot fr))))

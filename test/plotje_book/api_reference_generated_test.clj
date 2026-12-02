@@ -166,7 +166,9 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__80973#] (Math/sin (* p1__80973# 0.3))) (range 30))}))
+   (map
+    (fn* [p1__112390#] (Math/sin (* p1__112390# 0.3)))
+    (range 30))}))
 
 
 (def v36_l147 (-> wave (pj/lay-line :x :y)))
@@ -374,9 +376,9 @@
     :y
     (mapv
      (fn*
-      [p1__80974#]
+      [p1__112391#]
       (+
-       (Math/sin (* p1__80974# 0.2))
+       (Math/sin (* p1__112391# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -1221,7 +1223,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__80975#] (-> p1__80975# :plan :panels first))
+       (fn* [p1__112392#] (-> p1__112392# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
@@ -1481,7 +1483,7 @@
    (:canvas f)
    boxes
    (mapv
-    (fn* [p1__80976#] (-> p1__80976# :frames :panel-box))
+    (fn* [p1__112393#] (-> p1__112393# :frames :panel-box))
     (:panels f))
    inside?
    (fn
@@ -1492,7 +1494,7 @@
    :every-box-inside-the-canvas (every? inside? boxes),
    :panel-rectangle-keys
    (mapv
-    (fn* [p1__80977#] (vec (keys (:frames p1__80977#))))
+    (fn* [p1__112394#] (vec (keys (:frames p1__112394#))))
     (:panels f))}))
 
 
@@ -1507,7 +1509,7 @@
      (apply not= (map first (:panel-boxes m)))
      (true? (:every-box-inside-the-canvas m))
      (every?
-      (fn* [p1__80978#] (= [:panel-box :drawing-area] p1__80978#))
+      (fn* [p1__112395#] (= [:panel-box :drawing-area] p1__112395#))
       (:panel-rectangle-keys m))))
    v294_l1032)))
 
@@ -1549,7 +1551,7 @@
   (->>
    (pj/to-drawing panel 2 5)
    (apply pj/to-data panel)
-   (mapv (fn* [p1__80979#] (Math/round (double p1__80979#)))))))
+   (mapv (fn* [p1__112396#] (Math/round (double p1__112396#)))))))
 
 
 (deftest t306_l1094 (is ((fn [v] (= [2 5] v)) v305_l1086)))
@@ -2046,7 +2048,7 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__80980#] (bit-and p1__80980# 255)) (vec bs))))))
+    (mapv (fn* [p1__112397#] (bit-and p1__112397# 255)) (vec bs))))))
 
 
 (deftest
@@ -2067,7 +2069,7 @@
    (let
     [bs (byte-array 4)]
     (.read in bs)
-    (mapv (fn* [p1__80981#] (bit-and p1__80981# 255)) (vec bs))))))
+    (mapv (fn* [p1__112398#] (bit-and p1__112398# 255)) (vec bs))))))
 
 
 (deftest t454_l1502 (is ((fn [bs] (= [137 80 78 71] bs)) v453_l1493)))

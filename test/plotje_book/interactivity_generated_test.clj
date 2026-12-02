@@ -51,7 +51,7 @@
    sales
    :hover
    (fn*
-    [p1__87110#]
+    [p1__111768#]
     (map
      (fn
       [month revenue margin]
@@ -61,9 +61,9 @@
        (format "%.1fM" (/ (double revenue) 1000000.0))
        " at "
        (format "%.1f%%" (* 100.0 margin))))
-     (:month p1__87110#)
-     (:revenue p1__87110#)
-     (:margin p1__87110#))))))
+     (:month p1__111768#)
+     (:revenue p1__111768#)
+     (:margin p1__111768#))))))
 
 
 (def v10_l86 sales-labelled)
@@ -100,7 +100,7 @@
    sales
    :hover
    (fn*
-    [p1__87111#]
+    [p1__111769#]
     (map
      (fn
       [month revenue margin]
@@ -112,9 +112,9 @@
        [:br]
        "margin "
        [:code (format "%.1f%%" (* 100.0 margin))]])
-     (:month p1__87111#)
-     (:revenue p1__87111#)
-     (:margin p1__87111#))))))
+     (:month p1__111769#)
+     (:revenue p1__111769#)
+     (:margin p1__111769#))))))
 
 
 (def v16_l137 sales-rich)
@@ -161,8 +161,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__87112#]
-         (and (vector? p1__87112#) (map? (second p1__87112#)))))
+         [p1__111770#]
+         (and (vector? p1__111770#) (map? (second p1__111770#)))))
        (map second))]
      (=
       ["<b>one reading per point</b>"]
@@ -189,8 +189,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__87113#]
-         (and (vector? p1__87113#) (map? (second p1__87113#)))))
+         [p1__111771#]
+         (and (vector? p1__111771#) (map? (second p1__111771#)))))
        (map second))]
      (and
       (some :data-tooltip attrs)

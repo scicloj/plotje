@@ -211,7 +211,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./plotje_book.composition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -1817,7 +1817,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="membrane" class="level2">
 <h2 class="anchored" data-anchor-id="membrane">Membrane</h2>
 <p>A <strong>membrane</strong> is a <code>PlotjeMembrane</code> – a record carrying a tree of layout and drawing primitives (<code>Translate</code>, <code>WithColor</code>, <code>RoundedRectangle</code>, <code>Label</code> and others) sized to a complete plot canvas. The record itself implements the <a href="https://github.com/phronmophobic/membrane">Membrane</a> library’s UI protocols (<code>IOrigin</code>, <code>IBounds</code>, <code>IChildren</code>), so it composes with other Membrane elements and any Membrane consumer can use it without special handling.</p>
-<p>Plotje produces a membrane via <code>pj/plan-&gt;membrane</code> (single-step transition from a plan) or <code>pj/membrane</code> (composition shortcut from a pose). The record carries <code>:width</code> and <code>:height</code> as fields (read via <code>(membrane.ui/width m)</code>/<code>(membrane.ui/height m)</code>), and the title as <code>:plotje/title</code>. A format registered on <code>plan-&gt;plot</code> alone skips the membrane, and is called with <code>pj/plan-&gt;plot</code> rather than <code>pj/plot</code>. The <a href="./plotje_book.membranes.html">Membranes</a> chapter walks the stage in depth.</p>
+<p>Plotje produces a membrane via <code>pj/plan-&gt;membrane</code> (single-step transition from a plan) or <code>pj/membrane</code> (shortcut from a pose). The record carries <code>:width</code> and <code>:height</code> as fields (read via <code>(membrane.ui/width m)</code>/<code>(membrane.ui/height m)</code>), and the title as <code>:plotje/title</code>. A format registered on <code>plan-&gt;plot</code> alone skips the membrane, and is called with <code>pj/plan-&gt;plot</code> rather than <code>pj/plot</code>. The <a href="./plotje_book.membranes.html">Membranes</a> chapter walks the stage in depth.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> my-membrane </span>(pj/plan-&gt;membrane my-plan))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>

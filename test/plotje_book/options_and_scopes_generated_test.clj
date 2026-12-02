@@ -17,7 +17,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__82064#] (dissoc p1__82064# :data))))
+    (partial mapv (fn* [p1__104928#] (dissoc p1__104928# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 

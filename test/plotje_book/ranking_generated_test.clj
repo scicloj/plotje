@@ -372,8 +372,8 @@
    :residual
    (map
     (fn*
-     [p1__87970#]
-     (* (Math/sin p1__87970#) (Math/exp (- (/ p1__87970# 30.0)))))
+     [p1__107314#]
+     (* (Math/sin p1__107314#) (Math/exp (- (/ p1__107314# 30.0)))))
     (range 1 41))}
   (pj/lay-segment :index :residual {:y-end 0})
   (pj/lay-rule-h {:y-intercept 0})))

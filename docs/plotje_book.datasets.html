@@ -211,7 +211,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./plotje_book.composition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -529,8 +529,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><p><strong>Performance</strong>: datasets are columnar and backed by typed arrays. For large data (thousands of rows and above), they are significantly faster than plain Clojure maps and vectors.</p></li>
 <li><p><strong>Ergonomics</strong>: many people find that dataset operations – filtering, grouping, aggregation – read more naturally as a pipeline than the equivalent Clojure core code. This is a matter of taste, but the convention is widespread in the Clojure data science ecosystem.</p></li>
-<li><p><strong>Column types matter for plotting</strong>: dataset columns carry type information (numeric, categorical, temporal) that Plotje uses to choose scales, axis formatting, and statistical transforms. A column of doubles gets a continuous axis; a column of strings gets a categorical axis. When you pass plain Clojure data, types are inferred on coercion – sometimes not the way you expect. Working with datasets gives you explicit control.</p></li>
 <li><p><strong>Understanding Plotje internals</strong>: Plotje coerces your data to a dataset internally. Knowing what a dataset is helps you understand column names, types, and the inference rules.</p></li>
+<li><p><strong>Column types matter for plotting</strong>: dataset columns carry type information (numeric, categorical, temporal) that Plotje uses to choose scales, axis formatting, and statistical transforms. A column of doubles gets a continuous axis; a column of strings gets a categorical axis. When you pass plain Clojure data, types are inferred on coercion. Working with datasets gives you explicit control.</p></li>
 </ul>
 <p>This chapter gives a brief introduction. For full documentation, see the <a href="https://scicloj.github.io/tablecloth/">Tablecloth</a> and <a href="https://techascent.github.io/tech.ml.dataset/">tech.ml.dataset</a> docs.</p>
 <div class="sourceClojure">
@@ -658,7 +658,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>[nREPL-session-c9b9fae5-165f-478a-a03b-662df66eca10] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
+<pre><code>[nREPL-session-623a2d09-48c1-4f8a-9d96-6d57596d4970] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
 </code></pre>
 </div>
 </div>
@@ -929,7 +929,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>[nREPL-session-c9b9fae5-165f-478a-a03b-662df66eca10] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
+<pre><code>[nREPL-session-623a2d09-48c1-4f8a-9d96-6d57596d4970] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
 </code></pre>
 </div>
 </div>
@@ -973,7 +973,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>[nREPL-session-c9b9fae5-165f-478a-a03b-662df66eca10] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
+<pre><code>[nREPL-session-623a2d09-48c1-4f8a-9d96-6d57596d4970] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
 </code></pre>
 </div>
 </div>
@@ -993,7 +993,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>[nREPL-session-c9b9fae5-165f-478a-a03b-662df66eca10] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
+<pre><code>[nREPL-session-623a2d09-48c1-4f8a-9d96-6d57596d4970] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
 </code></pre>
 </div>
 </div>
@@ -1014,7 +1014,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<pre><code>[nREPL-session-c9b9fae5-165f-478a-a03b-662df66eca10] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
+<pre><code>[nREPL-session-623a2d09-48c1-4f8a-9d96-6d57596d4970] WARN tablecloth.api.dataset - Dataset creation behaviour changed for 2d 2-element arrays in v7.029. See https://github.com/scicloj/tablecloth/issues/142 for details.
 </code></pre>
 </div>
 </div>

@@ -371,9 +371,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__84324#]
+    [p1__113614#]
     (#{"Australia" "Brazil" "Japan" "Nigeria" "Germany"}
-     (:country p1__84324#))))
+     (:country p1__113614#))))
   (pj/pose :year :life-exp {:color :country})
   pj/lay-line
   pj/lay-point
@@ -768,7 +768,7 @@
  v115_l603
  (->
   (rdatasets/gapminder-gapminder)
-  (tc/select-rows (fn* [p1__84325#] (= 2007 (:year p1__84325#))))
+  (tc/select-rows (fn* [p1__113615#] (= 2007 (:year p1__113615#))))
   (pj/lay-point :gdp-percap :life-exp {:color :continent, :size :pop})
   (pj/scale :x :log)
   (pj/options
@@ -788,9 +788,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__84326#]
+    [p1__113616#]
     (#{"Brazil" "United States" "Japan" "China" "India"}
-     (:country p1__84326#))))
+     (:country p1__113616#))))
   (pj/lay-line :year :life-exp {:color :country})
   (pj/options
    {:title "Life Expectancy Over Time",
@@ -1114,8 +1114,9 @@
   (rdatasets/ggplot2-txhousing)
   (tc/select-rows
    (fn*
-    [p1__84327#]
-    (#{"Houston" "Dallas" "San Antonio" "Austin"} (:city p1__84327#))))
+    [p1__113617#]
+    (#{"Houston" "Dallas" "San Antonio" "Austin"}
+     (:city p1__113617#))))
   (pj/pose :date :median {:color :city})
   pj/lay-line
   (pj/options
@@ -1158,7 +1159,7 @@
  (->
   (rdatasets/lme4-sleepstudy)
   (tc/select-rows
-   (fn* [p1__84328#] (= "308" (str (:subject p1__84328#)))))
+   (fn* [p1__113618#] (= "308" (str (:subject p1__113618#)))))
   (pj/pose :days :reaction)
   pj/lay-step
   pj/lay-point
@@ -1276,7 +1277,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__84329#] (= 2007 (:year p1__84329#))))
+   (fn* [p1__113619#] (= 2007 (:year p1__113619#))))
   (pj/lay-point
    :gdp-percap
    :life-exp
@@ -1811,8 +1812,8 @@
      [ds]
      (map
       (fn*
-       [p1__84330#]
-       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__84330#))
+       [p1__113620#]
+       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__113620#))
       (ds :month)))))))
 
 
@@ -2109,10 +2110,10 @@
 (def
  v318_l1540
  (->
-  {:row (mapcat (fn* [p1__84331#] (repeat 6 p1__84331#)) (range 6)),
+  {:row (mapcat (fn* [p1__113621#] (repeat 6 p1__113621#)) (range 6)),
    :col (flatten (repeat 6 (range 6))),
    :value
-   (map (fn* [p1__84332#] (Math/sin (* p1__84332# 0.5))) (range 36))}
+   (map (fn* [p1__113622#] (Math/sin (* p1__113622# 0.5))) (range 36))}
   (pj/pose :col :row {:fill :value})
   pj/lay-tile
   (pj/options
@@ -2596,7 +2597,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__84333#] (= 2007 (:year p1__84333#))))
+   (fn* [p1__113623#] (= 2007 (:year p1__113623#))))
   (pj/pose :gdp-percap :life-exp)
   pj/lay-point
   (pj/scale :x :log)
@@ -2758,10 +2759,10 @@
      (tc/aggregate
       {:total-bill
        (fn*
-        [p1__84334#]
+        [p1__113624#]
         (/
-         (reduce + (:total-bill p1__84334#))
-         (tc/row-count p1__84334#)))})),
+         (reduce + (:total-bill p1__113624#))
+         (tc/row-count p1__113624#)))})),
     :alpha 0.4})
   (pj/lay-point {:jitter true})
   (pj/options

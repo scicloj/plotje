@@ -268,7 +268,7 @@
  v39_l215
  (->
   {:product
-   (map (fn* [p1__81579#] (str "Product " p1__81579#)) (range 12)),
+   (map (fn* [p1__109580#] (str "Product " p1__109580#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45})))
@@ -289,7 +289,7 @@
  v42_l229
  (->
   {:product
-   (map (fn* [p1__81580#] (str "Product " p1__81580#)) (range 12)),
+   (map (fn* [p1__109581#] (str "Product " p1__109581#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45, :x-tick-label-pad 90})))
@@ -447,7 +447,7 @@
    (pj/options {:thousands-separator ","})
    pj/svg-summary
    :texts)
-  (filter (fn* [p1__81581#] (re-find #"," p1__81581#)))
+  (filter (fn* [p1__109582#] (re-find #"," p1__109582#)))
   distinct
   sort))
 
@@ -799,11 +799,11 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__81582#] (= :text (:mark p1__81582#))))
+        (filter (fn* [p1__109583#] (= :text (:mark p1__109583#))))
         (mapv
          (fn*
-          [p1__81583#]
-          (-> p1__81583# :style :box :corner-radius))))))))
+          [p1__109584#]
+          (-> p1__109584# :style :box :corner-radius))))))))
    v107_l591)))
 
 
@@ -909,7 +909,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__81584#] (= :band-v (:mark p1__81584#))))
+       (filter (fn* [p1__109585#] (= :band-v (:mark p1__109585#))))
        first)]
      (= [(/ 42 255.0) (/ 157 255.0) (/ 143 255.0) 1.0] (:color band))))
    v125_l691)))

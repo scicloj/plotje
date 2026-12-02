@@ -239,9 +239,9 @@
     :y
     (mapv
      (fn*
-      [p1__79373#]
+      [p1__107839#]
       (+
-       (Math/sin (* p1__79373# 0.2))
+       (Math/sin (* p1__107839# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -418,7 +418,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__79374#] (-> p1__79374# :plan :panels first))
+       (fn* [p1__107840#] (-> p1__107840# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -453,8 +453,8 @@
         (juxt
          :path
          (fn*
-          [p1__79375#]
-          (mapv :mark (-> p1__79375# :plan :panels first :layers)))))
+          [p1__107841#]
+          (mapv :mark (-> p1__107841# :plan :panels first :layers)))))
        subs)
       w
       (into
@@ -462,7 +462,9 @@
        (map
         (juxt
          :path
-         (fn* [p1__79376#] (get-in p1__79376# [:plan :panel-width]))))
+         (fn*
+          [p1__107842#]
+          (get-in p1__107842# [:plan :panel-width]))))
        subs)
       h
       (into
@@ -470,7 +472,9 @@
        (map
         (juxt
          :path
-         (fn* [p1__79377#] (get-in p1__79377# [:plan :panel-height]))))
+         (fn*
+          [p1__107843#]
+          (get-in p1__107843# [:plan :panel-height]))))
        subs)]
      (and
       (= 3 (:panels s))

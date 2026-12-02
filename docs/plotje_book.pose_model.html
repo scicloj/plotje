@@ -211,7 +211,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./plotje_book.composition.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -532,7 +532,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <section id="a-pose-describes-a-plot" class="level2">
 <h2 class="anchored" data-anchor-id="a-pose-describes-a-plot">A pose describes a plot</h2>
-<p>The composition functions – <code>pj/pose</code>, <code>pj/lay-*</code>, <code>pj/options</code>, <code>pj/scale</code>, <code>pj/coord</code>, <code>pj/facet</code>, <code>pj/arrange</code> – all take a pose and return a pose, so plots build up through ordinary <code>-&gt;</code> threading. When the pose is ready, <code>pj/plot</code> renders it. (<code>pj/plot</code> is one of a few output functions that turn a finished pose into a rendered result; the <a href="./plotje_book.architecture.html#pipeline-overview">Architecture</a> chapter walks the full pipeline behind it.)</p>
+<p>You build a pose by threading data through functions such as <code>pj/pose</code>, <code>pj/lay-point</code>, <code>pj/options</code>, <code>pj/scale</code>, <code>pj/coord</code> and <code>pj/facet</code>. Each of these functions returns a pose, which the next function takes. <code>pj/arrange</code> combines several poses into one. When the pose is ready, <code>pj/plot</code> renders it. (<code>pj/plot</code> is one of a few output functions that turn a finished pose into a rendered result; the <a href="./plotje_book.architecture.html#pipeline-overview">Architecture</a> chapter walks the full pipeline behind it.)</p>
 <p>The simplest pose carries some data and picks columns. With no explicit chart type, the library infers one from the column types:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
@@ -809,7 +809,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="poses-compose" class="level2">
 <h2 class="anchored" data-anchor-id="poses-compose">Poses compose</h2>
-<p>The poses we have built so far are <strong>leaf</strong> poses – each has its own data, mapping, and layers, and draws one panel, which all of its layers share whatever columns they name (a facet multiplies the panel). A <strong>composite</strong> pose is a plain map that holds sub-poses under <code>:poses</code> and an optional <code>:layout</code> describing how to tile them. Each sub-pose is a <strong>cell</strong> of the composite. Composition functions take any pose and return a pose. Here is a two-panel composite written as an explicit map:</p>
+<p>The poses we have built so far are <strong>leaf</strong> poses – each has its own data, mapping, and layers, and draws one panel, which all of its layers share whatever columns they name (a facet multiplies the panel). A <strong>composite</strong> pose is a plain map that holds sub-poses under <code>:poses</code> and an optional <code>:layout</code> describing how to tile them. Each sub-pose is a <strong>cell</strong> of the composite. The functions that take a leaf pose, such as <code>pj/lay-point</code> and <code>pj/options</code>, take a composite pose too. Here is a two-panel composite written as an explicit map:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> two-panel</span></span>
 <span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  (pj/pose</span>
@@ -952,7 +952,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb27-63"><a href="#cb27-63" aria-hidden="true" tabindex="-1"></a>|       <span class="dv">150</span> |           <span class="fl">5.9</span> |          <span class="fl">3.0</span> |           <span class="fl">5.1</span> |          <span class="fl">1.8</span> | virginica |</span>
 <span id="cb27-64"><a href="#cb27-64" aria-hidden="true" tabindex="-1"></a>}]}]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Composites nest the same shape inside <code>:poses</code>. The <a href="./plotje_book.composition.html">Composition</a> chapter covers the multi-pose patterns in depth.</p>
+<p>Composites nest the same shape inside <code>:poses</code>. The <a href="./plotje_book.composition.html">Arranging Poses</a> chapter covers the multi-pose patterns in depth.</p>
 </section>
 <section id="whats-next" class="level2">
 <h2 class="anchored" data-anchor-id="whats-next">What’s Next</h2>

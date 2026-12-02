@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>8&nbsp; Composition – Plotje</title>
+<title>8&nbsp; Arranging Poses – Plotje</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -121,7 +121,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./plotje_book.datasets.html">🧱 Foundations</a></li><li class="breadcrumb-item"><a href="./plotje_book.composition.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></a></li></ol></nav>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./plotje_book.datasets.html">🧱 Foundations</a></li><li class="breadcrumb-item"><a href="./plotje_book.composition.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></a></li></ol></nav>
         <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
@@ -211,7 +211,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./plotje_book.composition.html" class="sidebar-item-text sidebar-link active">
- <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></span></a>
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -507,9 +507,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- main -->
 <main class="content" id="quarto-document-content">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./plotje_book.datasets.html">🧱 Foundations</a></li><li class="breadcrumb-item"><a href="./plotje_book.composition.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./plotje_book.datasets.html">🧱 Foundations</a></li><li class="breadcrumb-item"><a href="./plotje_book.composition.html"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></a></li></ol></nav>
 <div class="quarto-title">
-<h1 class="title"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Composition</span></h1>
+<h1 class="title"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Arranging Poses</span></h1>
 </div>
 
 
@@ -539,7 +539,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" type="text/javascript"></script>
 <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.min.js" type="text/javascript"></script>
 <p>Plotje’s poses let you combine whole plots into a single rendered image. A <strong>composite pose</strong> holds other poses and a layout; each sub-pose renders independently and the composite tiles them together.</p>
-<p>This chapter walks through composition patterns from simple side-by-side arrangements to shared-scale marginal plots, using <code>pj/arrange</code>, <code>pj/marginal</code> and explicit composite-pose maps – compactly for simple cases, with a bit of literal map construction for nested layouts.</p>
+<p>This chapter goes from simple side-by-side arrangements to shared-scale marginal plots, using <code>pj/arrange</code>, <code>pj/marginal</code> and explicit composite-pose maps – compactly for simple cases, with a bit of literal map construction for nested layouts.</p>
 <p>On a first read through the book you can skim or skip the later, deeper sections – <a href="#count-and-density-axes">Count and Density Axes</a>, <a href="#cells-drawn-flipped">Cells Drawn Flipped</a>, <a href="#cells-that-line-up">Cells That Line Up</a> and <a href="#notes-on-the-current-implementation">Notes on the Current Implementation</a> – and return when you build a composite that needs them.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> plotje-book.composition</span>
@@ -1085,7 +1085,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="notes-on-the-current-implementation" class="level2">
 <h2 class="anchored" data-anchor-id="notes-on-the-current-implementation">Notes on the Current Implementation</h2>
-<p>A few details about how composition renders today:</p>
+<p>A few details about how composite poses render today:</p>
 <ul>
 <li><p><strong>Cells with data of their own draw their own axes, titles and ticks</strong>, unless <code>:share-scales</code> names an axis for them to share. In <code>(pj/arrange [pose-a pose-b] {:share-scales #{:x}})</code>, and in cells that read the data of the pose holding them, as in <code>(pj/arrange data [...])</code>, a shared axis is titled once and its ticks are labelled on the outer cells only, as the panels of a facet do. Cells drawing different columns on one shared scale – under <code>:all</code>, or a group such as <code>{:y [[:hwy :cty]]}</code> – each keep their title and its tick labels. A cell drops its own with <code>:suppress-x-ticks</code> and <code>:suppress-x-label</code> in that cell’s <code>:opts</code>, which is what <code>pj/marginal</code> writes on the strip it builds. (A scatter plot matrix names its columns with strips in place of each panel’s axis titles, and labels its <code>:x</code> ticks along the bottom row only. A grid of cells written by hand gets these strips where it crosses a list of <code>:x</code> columns with a list of <code>:y</code> columns, as a matrix does: each grid column draws one <code>:x</code> column and each row one <code>:y</code> column. A grid whose grid columns each draw one <code>:x</code> column, while its rows do not each draw one <code>:y</code> column, titles that <code>:x</code> column once below each grid column, as a shared axis is titled.)</p></li>
 <li><p><strong>Plot-area edges may not line up</strong> across composite siblings, since each leaf reserves its own padding for axes and labels – two sub-poses with different label lengths, or one drawing a legend that its neighbour does not, produce visibly different panel widths. <code>:align-panels</code> on <code>pj/arrange</code> plans the cells against a common floor for both the y-label pad and the legend column, and <code>pj/marginal</code> turns it on (see Cells That Line Up).</p></li>
@@ -1123,7 +1123,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <ul>
 <li><p><a href="./plotje_book.options_and_scopes.html"><strong>Options and Scopes</strong></a> – the taxonomy of mappings, plot options, and configuration (next chapter in Foundations)</p></li>
 <li><p><a href="./plotje_book.faceting.html"><strong>Faceting</strong></a> – panels per category or per column of one pose (covered in How-to)</p></li>
-<li><p><a href="./plotje_book.gallery.html"><strong>Gallery</strong></a> – more composition examples alongside single-plot chart types</p></li>
+<li><p><a href="./plotje_book.gallery.html"><strong>Gallery</strong></a> – more arrangements alongside single-plot chart types</p></li>
 </ul>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/scicloj/plotje/blob/main/notebooks/plotje_book/composition.clj">notebooks/plotje_book/composition.clj</a></small></small></pre></div>

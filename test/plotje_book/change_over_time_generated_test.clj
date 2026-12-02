@@ -13,7 +13,9 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__82068#] (Math/sin (* p1__82068# 0.3))) (range 30))}))
+   (map
+    (fn* [p1__107489#] (Math/sin (* p1__107489# 0.3)))
+    (range 30))}))
 
 
 (def v4_l21 (-> wave (pj/lay-line :x :y)))
@@ -37,10 +39,12 @@
   (tc/dataset
    {:x (range 30),
     :sin
-    (map (fn* [p1__82069#] (Math/sin (* p1__82069# 0.3))) (range 30)),
+    (map
+     (fn* [p1__107490#] (Math/sin (* p1__107490# 0.3)))
+     (range 30)),
     :cos
     (map
-     (fn* [p1__82070#] (Math/cos (* p1__82070# 0.3)))
+     (fn* [p1__107491#] (Math/cos (* p1__107491# 0.3)))
      (range 30))})))
 
 
@@ -197,7 +201,7 @@
  (->
   {:x (range 30),
    :y
-   (map (fn* [p1__82071#] (Math/sin (* p1__82071# 0.3))) (range 30))}
+   (map (fn* [p1__107492#] (Math/sin (* p1__107492# 0.3))) (range 30))}
   (pj/lay-area :x :y)))
 
 
@@ -272,7 +276,7 @@
       (= 6 (:points s))
       (= 1 (:lines s))
       (some
-       (fn* [p1__82072#] (re-find #"[A-Z][a-z]{2}" p1__82072#))
+       (fn* [p1__107493#] (re-find #"[A-Z][a-z]{2}" p1__107493#))
        tick-labels))))
    v38_l197)))
 
@@ -319,8 +323,8 @@
           (filter map?)
           (keep
            (fn*
-            [p1__82073#]
-            (or (:points p1__82073#) (:d p1__82073#))))
+            [p1__107494#]
+            (or (:points p1__107494#) (:d p1__107494#))))
           set))]
        (=
         (paths v)
@@ -403,7 +407,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__82074#] (-> p1__82074# :plan :panels first))
+       (fn* [p1__107495#] (-> p1__107495# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -412,7 +416,7 @@
       (apply
        not=
        (mapv
-        (fn* [p1__82075#] (:labels (:x-ticks p1__82075#)))
+        (fn* [p1__107496#] (:labels (:x-ticks p1__107496#)))
         panels)))))
    v51_l285)))
 
@@ -428,20 +432,20 @@
     (let
      [panels
       (mapv
-       (fn* [p1__82076#] (-> p1__82076# :plan :panels first))
+       (fn* [p1__107497#] (-> p1__107497# :plan :panels first))
        (:sub-plots (pj/plan v)))
       widths
       (->>
        (tree-seq vector? seq (pj/plot v))
        (filter
         (fn*
-         [p1__82077#]
+         [p1__107498#]
          (and
-          (vector? p1__82077#)
-          (= :rect (first p1__82077#))
-          (= "rgb(232,232,232)" (:fill (second p1__82077#))))))
+          (vector? p1__107498#)
+          (= :rect (first p1__107498#))
+          (= "rgb(232,232,232)" (:fill (second p1__107498#))))))
        (mapv
-        (fn* [p1__82078#] (double (:width (second p1__82078#))))))]
+        (fn* [p1__107499#] (double (:width (second p1__107499#))))))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
       (= 12 (:points (pj/svg-summary v)))
@@ -490,7 +494,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__82079#] (-> p1__82079# :plan :panels first))
+       (fn* [p1__107500#] (-> p1__107500# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
