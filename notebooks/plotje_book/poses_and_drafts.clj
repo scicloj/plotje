@@ -1,6 +1,6 @@
 ;; # Poses and Drafts
 ;;
-;; A pose and a draft are both plain Clojure data, and both can be read
+;; A pose and a draft are both just data, and both can be read
 ;; at the REPL. What makes them useful for debugging a plot, or for
 ;; writing a backend that consumes one, is knowing two things the value
 ;; in front of you does not say on its own: which keys may appear, and

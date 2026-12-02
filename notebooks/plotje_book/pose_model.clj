@@ -8,8 +8,8 @@
 ;;
 ;; Plotje calls the value at the heart of each plot a **pose**.
 ;; The word is photographic: a pose is the arrangement you settle
-;; into before the picture is taken. In Plotje, the same shape is a
-;; plain Clojure value -- which columns become axes, which become
+;; into before the picture is taken. In Plotje, the same shape is
+;; a Clojure value -- which columns become axes, which become
 ;; color, which chart-type layers sit on top -- that you build,
 ;; inspect, and recombine until you call `pj/plot` and capture it.
 ;;
@@ -48,7 +48,7 @@
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
 
 ;; Two numerical columns produced a scatter. And because a pose is
-;; plain data, you can inspect it with `kind/pprint`:
+;; just data, you can inspect it with `kind/pprint`:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -257,7 +257,7 @@ multi-layer
 ;; [Inference Rules](./plotje_book.inference_rules.html) for the
 ;; full set.
 
-;; ## Poses compose
+;; ## Composite poses
 ;;
 ;; The poses we have built so far are **leaf** poses -- each has its
 ;; own data, mapping, and layers, and draws one panel, which all of its

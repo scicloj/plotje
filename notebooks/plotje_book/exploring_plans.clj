@@ -703,7 +703,7 @@ final-plan
 
 ;; ## Data Types
 ;;
-;; Plans are plain inspectable data -- maps, numbers, strings,
+;; Plans are just data -- records, maps, numbers, strings,
 ;; keywords, and dtype-next buffers for numeric arrays such as `:xs`
 ;; and `:ys`. The buffers support `nth`, `count`, `seq`, and
 ;; standard sequence operations.

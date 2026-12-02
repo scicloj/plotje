@@ -533,7 +533,7 @@ two-panel
 
 ;; ## Incremental Building
 ;;
-;; Because poses are plain data, you can save a partial plot and
+;; Because poses are just data, you can save a partial plot and
 ;; extend it later. Each call returns a new pose without changing
 ;; the original.
 

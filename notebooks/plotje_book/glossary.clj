@@ -41,7 +41,7 @@ my-pose
 
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
 
-;; A pose is a plain Clojure value -- printed, the same value reveals
+;; A pose is just data -- printed, the same value reveals
 ;; its underlying map shape with `:data`, `:layers`, and `:opts`. The
 ;; columns are on the layer, because the `pj/lay-point` call named them;
 ;; a mapping written with `pj/pose` sits on the pose's own `:mapping`:
@@ -838,8 +838,8 @@ my-pose
 ;; ## Plan
 ;;
 ;; A **plan** is the fully resolved description of the plot --
-;; a plain Clojure map containing everything needed to render a
-;; plot: data-space geometry, domains, ticks, legend, layout
+;; a record (`Plan`, or `CompositePlan` for a composite pose) containing
+;; everything needed to render a plot: data-space geometry, domains, ticks, legend, layout
 ;; dimensions. No membrane types, no datasets, no scale objects.
 ;;
 ;; Created with `pj/plan`. Numeric arrays (`:xs`, `:ys` and the others) are
