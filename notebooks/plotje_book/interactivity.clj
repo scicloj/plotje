@@ -4,8 +4,8 @@
 ;;
 ;; - **Built-in**: pass `:tooltip true` or `:brush true` in the plot
 ;;   options. Plotje injects `data-tooltip` / `data-row-idx`
-;;   attributes on the points and interval bars it draws, and includes
-;;   the matching browser-side script automatically.
+;;   attributes on the points, interval bars and segments it draws, and
+;;   includes the matching browser-side script automatically.
 ;; - **Custom wrappers**: wrap the SVG output with `kind/hiccup`
 ;;   plus a small `[:script ...]` form for behaviours not built in
 ;;   (for example, a save-as-PNG button).
@@ -35,10 +35,10 @@
 ;; Pass `:tooltip true` to `pj/options` and every point gets
 ;; a `data-tooltip` attribute holding its column values. A small
 ;; embedded script renders the tooltip on hover -- no extra setup.
-;; `pj/lay-point` and `pj/lay-interval-h` are the two marks that carry
-;; a tooltip, whether the text is the built-in one or a mapped column;
-;; a tooltip written on any other layer type is accepted and draws
-;; none, which
+;; The layers of `pj/lay-point`, `pj/lay-interval-h` and
+;; `pj/lay-segment` carry a tooltip, whether the text is the built-in one
+;; or a mapped column. A tooltip written on any other layer type is
+;; accepted and draws none, which
 ;; [Known Limitations](./plotje_book.known_limitations.html#marks)
 ;; records.
 
@@ -51,7 +51,19 @@
 (kind/test-last [(fn [pose]
                    (let [s (str (pj/plot pose))]
                      (and (re-find #":data-tooltip" s)
-                          (re-find #"nsk-tooltip" s))))])
+                          (re-find #"nsk-tooltip" s)
+                          ;; a segment carries the built-in text and a
+                          ;; mapped column, and a line carries neither
+                          (let [trips {:start [1 2] :end [3 4] :km [5 6] :name ["p" "q"]}
+                                tips (fn [p] (count (re-seq #":data-tooltip" (str (pj/plot p)))))]
+                            (= [2 2 0]
+                               [(tips (-> trips
+                                          (pj/lay-segment :start :km {:x-end :end})
+                                          (pj/options {:tooltip true})))
+                                (tips (pj/lay-segment trips :start :km
+                                                      {:x-end :end :tooltip :name}))
+                                (tips (pj/lay-line trips :start :km
+                                                   {:tooltip :name}))])))))])
 
 ;; ### Writing the tooltip yourself
 ;;

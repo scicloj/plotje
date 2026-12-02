@@ -125,7 +125,8 @@
 ;;
 ;; An aesthetic can also be written at a wider **scope** when it
 ;; should apply to more than one layer: `pj/pose` takes a mapping
-;; too, and a pose's mapping takes aesthetics and `:data`. The
+;; too, and the [Glossary](./plotje_book.glossary.html#mapping) lists
+;; what a pose's mapping takes. The
 ;; parameters of a layer type and `:mark`, `:stat` and `:position` are
 ;; written on the layer itself. For a single-panel plot the scope
 ;; hierarchy has two levels, from narrow to broad:

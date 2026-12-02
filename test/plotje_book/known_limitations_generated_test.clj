@@ -12,5 +12,54 @@
 (deftest
  t4_l128
  (is
-  ((fn [m] (= {:width 600, :height 400, :domain-padding 0.05} m))
+  ((fn
+    [m]
+    (and
+     (= {:width 600, :height 400, :domain-padding 0.05} m)
+     (let
+      [visits
+       {:day ["mon" "tue" "mon" "tue"],
+        :count [2 3 1 4],
+        :lo [1 2 0 3],
+        :hi [3 4 2 5],
+        :site ["p" "p" "q" "q"]}
+       dodges?
+       (fn
+        [lay-fn extra]
+        (let
+         [draw
+          (fn
+           [position]
+           (str
+            (pj/plot
+             (lay-fn
+              visits
+              :day
+              :count
+              (merge {:color :site, :position position} extra)))))]
+         (not= (draw :identity) (draw :dodge))))]
+      (and
+       (not-any?
+        (fn* [p1__11193#] (dodges? p1__11193# {}))
+        [pj/lay-line
+         pj/lay-step
+         pj/lay-area
+         pj/lay-tile
+         pj/lay-summary])
+       (not (dodges? pj/lay-text {:text :site}))
+       (not (dodges? pj/lay-label {:text :site}))
+       (dodges? pj/lay-point {})
+       (dodges? pj/lay-errorbar {:y-min :lo, :y-max :hi})))
+     (=
+      3
+      (:lines
+       (pj/svg-summary
+        (pj/lay-segment
+         {:price [1.0 1.6 1.2],
+          :sales [10 14 12],
+          :next-price [1.6 1.2 0.9],
+          :next-sales [14 12 8]}
+         :price
+         :sales
+         {:x-end :next-price, :y-end :next-sales}))))))
    v3_l126)))

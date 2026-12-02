@@ -737,8 +737,8 @@ composite-pose
 (kind/test-last [true?])
 
 ;; `pj/membrane` returns a `PlotjeMembrane` whose `:drawables` carry
-;; one `Translate` per leaf plus composite framing (column strip
-;; labels, shared legend, title if any). Plan-derived width and height
+;; one `Translate` per leaf plus composite framing, such as a title,
+;; strip labels or a shared legend, where the composite has them. Plan-derived width and height
 ;; are record fields, and the title is `:plotje/title`.
 
 (-> composite-pose

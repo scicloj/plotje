@@ -301,7 +301,7 @@
 ;; | `+ facet_wrap(~ class, ncol = 4)` | `(pj/facet pose :class {:cols 4})` | [Wrapping the panels into rows](./plotje_book.faceting.html#wrapping-the-panels-into-rows) |
 ;; | `+ facet_grid(cyl ~ drv)` | `(pj/facet pose {:col :drv :row :cyl})`, with `(pj/scale :row {:domain [4 5 6 8]})` for ggplot2's sorted rows | [Faceting](./plotje_book.faceting.html#coming-from-ggplot2) |
 ;; | `pivot_longer()` then `facet_wrap(~ name, ncol = 1, scales = "free_y")` | `(pj/facet pose {:y [:hwy :cty]})`, one panel per column, stacked in the order written | [A Panel per Column](./plotje_book.faceting.html#a-panel-per-column) |
-;; | patchwork's <code>p1 &#124; p2</code> | `(pj/arrange [p1 p2])`, with one shared legend, as with `plot_layout(guides = "collect")` | [Arranging Poses](./plotje_book.composition.html#side-by-side-via-pjarrange) |
+;; | patchwork's <code>p1 &#124; p2</code> | `(pj/arrange [p1 p2])`; where both map the same column they share one legend, as with `plot_layout(guides = "collect")` | [Arranging Poses](./plotje_book.composition.html#side-by-side-via-pjarrange) |
 ;; | `GGally::ggpairs(df, columns = cols)` | `(pj/matrix df cols)` | [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom) |
 ;;
 ;; Faceting's own table covers the faceting options -- free scales,
@@ -374,7 +374,7 @@
 ;;
 ;; | ggplot2 | Plotje | Taught in |
 ;; |:--|:--|:--|
-;; | `after_stat(count)` inside `aes()` | not available; aggregate the data first and map the computed column | [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented) |
+;; | `after_stat()` inside `aes()` | not available in general; two common uses have a spelling of their own: `{:stat :count}` on a label layer labels bars with their counts, and `{:normalize :density}` draws a histogram's density | [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented) |
 ;; | `aes(linetype = ...)` | not available; `{:stroke-dash [5 5]}` on a line layer dashes the whole layer, and no column varies the dashes | [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented) |
 ;; | `scale_x_sqrt()` | not available; the axis types are `:linear`, `:log` and `:categorical` | [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented) |
 ;; | `position_jitterdodge()` | not available; `{:jitter true :position :dodge}` dodges the groups, but each point is jittered across more than its group's share of the band, so neighbouring groups overlap and points of an outer group can fall outside the panel | |

@@ -35,9 +35,9 @@
 ;; each other. `pj/arrange` takes a vector of poses and returns a
 ;; composite. Each sub-pose has its own data, mapping, layers, and
 ;; options. Coming from R, this is the layout of patchwork's `p1 | p2`
-;; or cowplot's `plot_grid(p1, p2)`. Those draw a legend for each plot,
-;; while Plotje draws one shared legend, as patchwork does with
-;; `plot_layout(guides = "collect")`.
+;; or cowplot's `plot_grid(p1, p2)`. Those draw a legend for each plot.
+;; Plotje draws one shared legend where every cell maps the same column,
+;; as here, and patchwork does so with `plot_layout(guides = "collect")`.
 
 (pj/arrange
  [(-> (rdatasets/datasets-iris) (pj/lay-point :sepal-length :sepal-width {:color :species}))

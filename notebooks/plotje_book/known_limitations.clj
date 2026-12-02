@@ -127,7 +127,28 @@
 
 (kind/test-last
  [(fn [m]
-    (= {:width 600 :height 400 :domain-padding 0.05} m))])
+    (and (= {:width 600 :height 400 :domain-padding 0.05} m)
+         ;; "Marks": which layer types draw a dodge of their own
+         (let [visits {:day ["mon" "tue" "mon" "tue"] :count [2 3 1 4]
+                       :lo [1 2 0 3] :hi [3 4 2 5] :site ["p" "p" "q" "q"]}
+               dodges? (fn [lay-fn extra]
+                         (let [draw (fn [position]
+                                      (str (pj/plot (lay-fn visits :day :count
+                                                            (merge {:color :site :position position}
+                                                                   extra)))))]
+                           (not= (draw :identity) (draw :dodge))))]
+           (and (not-any? #(dodges? % {})
+                          [pj/lay-line pj/lay-step pj/lay-area pj/lay-tile pj/lay-summary])
+                (not (dodges? pj/lay-text {:text :site}))
+                (not (dodges? pj/lay-label {:text :site}))
+                (dodges? pj/lay-point {})
+                (dodges? pj/lay-errorbar {:y-min :lo :y-max :hi})))
+         ;; "Marks": a path in row order, drawn as segments
+         (= 3 (:lines (pj/svg-summary
+                       (pj/lay-segment {:price [1.0 1.6 1.2] :sales [10 14 12]
+                                        :next-price [1.6 1.2 0.9] :next-sales [14 12 8]}
+                                       :price :sales
+                                       {:x-end :next-price :y-end :next-sales}))))))])
 
 ;; ## Marks
 ;;
@@ -141,7 +162,7 @@
 ;;   | `:size` (a column) | `lay-point` | warned, and no legend is drawn for it |
 ;;   | `:alpha` (a column) | `lay-point` | warned, and no legend is drawn for it (a written `:alpha N` works on most via `:fixed-alpha`) |
 ;;   | numeric (continuous) `:color` | every mark drawn once per row | a mark drawn once for many rows -- a line, an area, a histogram bin, a box -- draws one color and prints a warning that the column is not painted on it |
-;;   | `:tooltip`, and the row index written beside it | `lay-point`, `lay-interval-h` | warned, and no tooltip is drawn |
+;;   | `:tooltip`, and the row index written beside it | `lay-point`, `lay-interval-h`, `lay-segment` | warned, and no tooltip is drawn |
 ;;
 ;;   Only `lay-point` varies a radius or an opacity from row to row, so
 ;;   `{:size {:column :r :scale false}}` -- the column's own values as
@@ -187,19 +208,24 @@
 ;;   state is non-obvious.
 ;;
 ;; - `pj/lay-line` joins each group's points in order of their `:x`,
-;;   and no built-in layer type joins them in the order of the rows. A
-;;   connected scatter plot -- two measures drawn against each other and
-;;   joined in time order -- or any path that turns back on itself cannot
-;;   be drawn.
+;;   and no built-in layer type joins them in the order of the rows, as a
+;;   connected scatter plot does -- two measures drawn against each other
+;;   and joined in time order. Workaround: add columns holding the next
+;;   row's `:x` and `:y`, and draw a segment from each row to the next
+;;   with `pj/lay-segment` and its `:x-end` and `:y-end`.
 ;;
-;; - `:position :dodge` draws no offset on `lay-line`, and is dropped
-;;   between the pose and the plan on `lay-summary`. `lay-point`
+;; - `:position :dodge` is accepted and draws no offset on `lay-line`,
+;;   `lay-step`, `lay-area`, `lay-tile`, `lay-rug` and `lay-summary`.
+;;   `lay-text` and `lay-label` are dodged along with a dodged layer of
+;;   the same panel, such as bars, and not on their own. `lay-point`
 ;;   honours it on a categorical x, and ignores it on a numeric x,
 ;;   which has no bands to divide. `lay-bar` dodges by default, so
-;;   asking for it there changes nothing rather than failing. Workaround
-;;   for `lay-line` and `lay-summary`: pre-compute the offsets with
-;;   `tc/group-by`, or use `:dx` to shift a layer by a fraction of
-;;   its band.
+;;   asking for it there changes nothing rather than failing.
+;;   Workarounds: in place of `lay-summary`, compute the means and their
+;;   bounds with `tc/group-by` and `tc/aggregate`, and draw them with
+;;   `lay-point` and `lay-errorbar`, which both dodge. For `lay-line`,
+;;   `lay-text` and `lay-label`, draw each group as a layer of its own,
+;;   and use `:dx` to shift the layer by a fraction of its band.
 ;;
 ;; - Stacked bars don't split positive and negative values;
 ;;   all-positive data works, but mixed-sign data stacks
@@ -328,13 +354,15 @@
 ;;   Workaround: build the panels with `pj/arrange` rather than
 ;;   `pj/facet`, so each cell is its own pose with its own layer data.
 ;;
-;; - No `after_stat()` analog. ggplot2 idioms like
-;;   `geom_bar(aes(label=after_stat(count)))` and
-;;   `geom_histogram(aes(y=after_stat(density)))` reference computed
-;;   stat values inside aesthetic mappings; Plotje requires a
-;;   pre-computed column. Workaround: aggregate the data first via
-;;   `tc/group-by` + `tc/aggregate`, then map the count or density
-;;   column directly.
+;; - No general `after_stat()` analog: a mapping cannot name a value that
+;;   a layer's stat computes. Two common uses have a spelling of their
+;;   own. `{:stat :count}` on a label layer labels bars with their counts
+;;   (see the
+;;   [Cookbook](./plotje_book.cookbook.html#labelling-counted-bars-with-their-counts)),
+;;   and `{:normalize :density}` draws a histogram's density (see
+;;   [Distributions](./plotje_book.distributions.html#density-normalized-histogram)).
+;;   Workaround for other computed values: aggregate the data first via
+;;   `tc/group-by` + `tc/aggregate`, then map the computed column.
 ;;
 ;; - Theme support is shallow versus ggplot2: the theme map
 ;;   carries `:bg`, `:grid` and `:font-size`. Named theme presets

@@ -588,7 +588,7 @@
 
 
 (def
- v128_l630
+ v128_l631
  (pj/with-config
   {:strict false}
   (->
@@ -599,12 +599,12 @@
 
 
 (deftest
- t129_l636
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l630)))
+ t129_l637
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l631)))
 
 
 (def
- v131_l640
+ v131_l641
  (pj/with-config
   {:strict true}
   (try
@@ -617,7 +617,7 @@
 
 
 (deftest
- t132_l648
+ t132_l649
  (is
   ((fn [msg] (and (string? msg) (re-find #"does not recognize" msg)))
-   v131_l640)))
+   v131_l641)))

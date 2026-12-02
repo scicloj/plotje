@@ -1600,7 +1600,7 @@ my-plot
 ;; `:stat`, `:position`), the layer's own `:data`, the space its `:x`
 ;; and `:y` are in (`:in`), the type a column is read as (`:x-type`,
 ;; `:y-type`, `:color-type`), offsets (`:offset-x`, `:offset-y`),
-;; `:tooltip`, and the parameters of one layer type
+;; and the parameters of one layer type
 ;; (`:bins`, `:bandwidth`, `:confidence-band`, `:normalize`, and
 ;; others).
 ;;

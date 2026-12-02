@@ -618,8 +618,9 @@ precedence-point-radius
 
 ;; ## Strict Option Checking
 ;;
-;; When you pass an unknown key to `pj/options`, `pj/lay-*`, or
-;; `pj/plot`, Plotje by default warns and strips it. The `:strict`
+;; When you pass an unknown key to `pj/options`, `pj/pose`, a
+;; `pj/lay-*` call, or another function that takes a map of options or a
+;; mapping, Plotje by default warns and strips it. The `:strict`
 ;; configuration flag turns the warning into a thrown exception -- useful
 ;; in tests or pipelines where a typo should fail loudly rather
 ;; than silently render a default plot.
