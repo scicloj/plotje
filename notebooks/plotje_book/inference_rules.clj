@@ -463,9 +463,9 @@ hour-bar-pose
 ;; ## Aesthetic Resolution
 ;;
 ;; The `:color` parameter does different things depending on
-;; what you pass. Each aesthetic (`:color`, `:size`,
-;; `:alpha`, `:shape`, `:text`) is classified as either a column
-;; reference or a written value.
+;; what you pass: a column reference or a written value. Other
+;; aesthetics, such as `:size` and `:shape`, are read in the same two
+;; ways.
 
 ;; ### Column reference -- colored by palette
 

@@ -74,8 +74,9 @@
 ;; which panel a row is drawn in (`:col`, `:row`) -- the
 ;; [Glossary](./plotje_book.glossary.html#aesthetic) lists them all.
 ;; A **mapping** says which column, or which written value, an
-;; aesthetic takes. We mapped columns to `:x` and `:y` above; the pose
-;; also accepts mappings for `:color`, `:size`, `:alpha` and `:shape`:
+;; aesthetic takes. We mapped columns to `:x` and `:y` above. A pose
+;; accepts mappings for other aesthetics too. Here `:species` is mapped
+;; to `:color`:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width {:color :species}))

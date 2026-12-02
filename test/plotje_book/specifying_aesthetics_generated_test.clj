@@ -584,11 +584,11 @@
         pj/plan
         :size-legend
         :entries
-        (mapv (fn* [p1__104216#] (* 2 (:magnitude p1__104216#))))))
+        (mapv (fn* [p1__81669#] (* 2 (:magnitude p1__81669#))))))
       (every?
        (fn*
-        [p1__104217#]
-        (re-find #":values does not recognize" (refusal p1__104217#)))
+        [p1__81670#]
+        (re-find #":values does not recognize" (refusal p1__81670#)))
        [(fn*
          []
          (->

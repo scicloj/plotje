@@ -312,8 +312,9 @@
 
 ;; `pj/scale` takes the pose, an aesthetic -- an axis (`:x`, `:y`) or a
 ;; visual one (`:size`, `:alpha`, `:color`, `:fill`, `:shape`) -- and
-;; either a type keyword (`:linear`, `:log`) or a scale specification
-;; map with `:type` and an optional `:domain` override.
+;; either a type keyword such as `:log`, or a scale spec: a map of
+;; settings such as `{:type :log :domain [1 1000]}`. The
+;; [Scales](./plotje_book.scales.html) chapter lists the settings.
 ;; See the [Inference Rules](./plotje_book.inference_rules.html#domains)
 ;; chapter for how scale types and domains interact with column
 ;; inference.

@@ -408,4 +408,4 @@
 ;; - [Specifying Aesthetics](./plotje_book.specifying_aesthetics.html#appendix-source-and-scale-in-ggplot2) --
 ;;   `aes()` inside and outside, and the identity scales.
 ;; - [Known Limitations](./plotje_book.known_limitations.html) --
-;;   every gap in the current release.
+;;   the known gaps, with workarounds.

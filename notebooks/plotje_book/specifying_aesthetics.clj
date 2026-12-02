@@ -396,9 +396,9 @@ plants
 ;; aesthetics fall into two groups here, and the two groups answer
 ;; differently.
 ;;
-;; On the appearance aesthetics -- `:color`, `:size`, `:alpha`,
-;; `:shape` -- a written value is drawn as it stands. `{:color "steelblue"}`
-;; is that color and `{:size 9}` is that radius.
+;; On `:color`, `:size`, `:alpha`, `:shape` and `:text`, which are
+;; appearance aesthetics, a written value is drawn as it stands.
+;; `{:color "steelblue"}` is that color and `{:size 9}` is that radius.
 
 (-> plants
     (pj/lay-point :height :weight {:color "steelblue" :size 9}))

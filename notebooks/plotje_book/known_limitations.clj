@@ -78,7 +78,7 @@
 ;;
 ;; - A long label at the right edge of a panel costs axis range.
 ;;   `:fit-text-domain` makes room for the label by widening the
-;;   domain, and nothing else can -- there is no way to reserve
+;;   domain. There is no way to reserve
 ;;   drawing-space room for labels outside the drawing area. Several
 ;;   sentence-length labels at the line ends can push the axis well
 ;;   past the data. Workarounds: shorten the end labels and put the
@@ -336,11 +336,12 @@
 ;;   `tc/group-by` + `tc/aggregate`, then map the count or density
 ;;   column directly.
 ;;
-;; - Theme support is shallow versus ggplot2: today the theme map
-;;   carries `:bg`, `:grid`, `:font-size`, and a small handful of
-;;   other keys. Named theme presets (`theme_minimal`, `theme_bw`,
-;;   `theme_classic`), panel borders, strip text styling, and
-;;   `legend.position` by coordinate are not yet exposed. Rotating
+;; - Theme support is shallow versus ggplot2: the theme map
+;;   carries `:bg`, `:grid` and `:font-size`. Named theme presets
+;;   (`theme_minimal`, `theme_bw`, `theme_classic`), panel borders, and
+;;   `legend.position` by coordinate are not available. The size of strip
+;;   text is the `:strip-font-size` option; its color and weight cannot
+;;   be set. Rotating
 ;;   tick labels is available, but as the `:x-tick-angle` and
 ;;   `:y-tick-angle` plot options rather than through the theme -- see
 ;;   [Customization](./plotje_book.customization.html#rotating-tick-labels).

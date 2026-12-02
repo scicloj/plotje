@@ -17,7 +17,7 @@
   gapminder-2007
   (->
    (rdatasets/gapminder-gapminder)
-   (tc/select-rows (fn* [p1__108976#] (= 2007 (:year p1__108976#)))))))
+   (tc/select-rows (fn* [p1__81062#] (= 2007 (:year p1__81062#)))))))
 
 
 (def v4_l41 gapminder-2007)
@@ -101,8 +101,8 @@
       :sub-plots
       (mapv
        (fn*
-        [p1__108977#]
-        (-> p1__108977# :plan :panels first :x-scale :type))))))
+        [p1__81063#]
+        (-> p1__81063# :plan :panels first :x-scale :type))))))
    v16_l146)))
 
 
@@ -431,11 +431,30 @@
 
 (deftest
  t67_l477
- (is ((fn [m] (re-find #":x reads no :range" m)) v66_l470)))
+ (is
+  ((fn
+    [m]
+    (and
+     (re-find #":x reads no :range" m)
+     (=
+      #{:group
+        :x-max
+        :x-end
+        :y-min
+        :tooltip
+        :y-end
+        :y-max
+        :x-min
+        :text}
+      (set
+       (remove
+        (set (map :aesthetic pj/aesthetic-scales))
+        (keys (pj/aesthetic-roles)))))))
+   v66_l470)))
 
 
 (def
- v69_l508
+ v69_l513
  (try
   (->
    gapminder-2007
@@ -446,37 +465,37 @@
 
 
 (deftest
- t70_l516
+ t70_l521
  (is
   ((fn
     [m]
     (re-find
      #"has no :categorical type; its types are \[:linear :log\]"
      m))
-   v69_l508)))
+   v69_l513)))
 
 
-(def v72_l531 (def by-tens {:user [:a :b :c], :n [10 100 1000]}))
+(def v72_l536 (def by-tens {:user [:a :b :c], :n [10 100 1000]}))
 
 
 (def
- v73_l534
+ v73_l539
  (-> by-tens (pj/lay-point :user :n {:size :n, :x-type :categorical})))
 
 
 (deftest
- t74_l537
+ t74_l542
  (is
   ((fn
     [v]
     (let
      [[small mid large] (sort (:sizes (pj/svg-summary v)))]
      (< (- mid small) (- large mid))))
-   v73_l534)))
+   v73_l539)))
 
 
 (def
- v76_l547
+ v76_l552
  (->
   by-tens
   (pj/lay-point :user :n {:size :n, :x-type :categorical})
@@ -484,7 +503,7 @@
 
 
 (deftest
- t77_l551
+ t77_l556
  (is
   ((fn
     [v]
@@ -493,11 +512,11 @@
      (and
       (= 3 (:points (pj/svg-summary v)))
       (> (- mid small) (- large mid)))))
-   v76_l547)))
+   v76_l552)))
 
 
 (def
- v79_l561
+ v79_l566
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :pop})
@@ -506,71 +525,71 @@
 
 
 (deftest
- t80_l566
- (is ((fn [fr] (= :log (-> fr pj/plan :legend :scale-type))) v79_l561)))
+ t80_l571
+ (is ((fn [fr] (= :log (-> fr pj/plan :legend :scale-type))) v79_l566)))
 
 
-(def v82_l588 (-> gapminder-2007 (pj/lay-bar :continent)))
+(def v82_l593 (-> gapminder-2007 (pj/lay-bar :continent)))
 
 
 (deftest
- t83_l591
+ t83_l596
  (is
   ((fn
     [fr]
     (=
      ["Asia" "Europe" "Africa" "Americas" "Oceania"]
      (->> fr pj/plan :panels first :x-domain vec)))
-   v82_l588)))
+   v82_l593)))
 
 
 (def
- v85_l606
+ v85_l611
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :cyl :hwy {:x-type :categorical})))
 
 
 (deftest
- t86_l609
+ t86_l614
  (is
   ((fn
     [fr]
     (= ["4" "6" "8" "5"] (->> fr pj/plan :panels first :x-domain vec)))
-   v85_l606)))
+   v85_l611)))
 
 
 (def
- v88_l620
+ v88_l625
  (-> (rdatasets/ggplot2-mpg) (pj/lay-point :displ :hwy {:color :cyl})))
 
 
 (deftest
- t89_l623
+ t89_l628
  (is
-  ((fn [fr] (= :continuous (-> fr pj/plan :legend :type))) v88_l620)))
+  ((fn [fr] (= :continuous (-> fr pj/plan :legend :type))) v88_l625)))
 
 
 (def
- v91_l632
+ v91_l637
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy {:color :cyl, :color-type :categorical})))
 
 
 (deftest
- t92_l635
+ t92_l640
  (is
   ((fn
     [fr]
     (=
      ["4" "6" "8" "5"]
      (->> fr pj/plan :legend :entries (mapv :label))))
-   v91_l632)))
+   v91_l637)))
 
 
 (def
- v94_l675
+ v94_l680
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -578,18 +597,18 @@
 
 
 (deftest
- t95_l679
+ t95_l684
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:clips s)))))
-   v94_l675)))
+   v94_l680)))
 
 
 (def
- v97_l692
+ v97_l697
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp)
@@ -597,16 +616,16 @@
 
 
 (deftest
- t98_l696
+ t98_l701
  (is
   ((fn
     [fr]
     (= [0.0 86.73315] (-> fr pj/plan :panels first :y-domain vec)))
-   v97_l692)))
+   v97_l697)))
 
 
 (def
- v100_l717
+ v100_l722
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp)
@@ -614,16 +633,16 @@
 
 
 (deftest
- t101_l721
+ t101_l726
  (is
   ((fn
     [fr]
     (= [0.0 100.0] (-> fr pj/plan :panels first :y-domain vec)))
-   v100_l717)))
+   v100_l722)))
 
 
 (def
- v103_l734
+ v103_l739
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp)
@@ -631,18 +650,18 @@
 
 
 (deftest
- t104_l738
+ t104_l743
  (is
   ((fn
     [fr]
     (=
      [100.0 90.0 80.0 70.0 60.0 50.0 40.0 30.0 20.0 10.0 0.0]
      (-> fr pj/plan :panels first :y-ticks :values vec)))
-   v103_l734)))
+   v103_l739)))
 
 
 (def
- v106_l760
+ v106_l765
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp)
@@ -650,18 +669,18 @@
 
 
 (deftest
- t107_l764
+ t107_l769
  (is
   ((fn
     [fr]
     (=
      [40.0 50.0 60.0 70.0 80.0]
      (->> fr pj/plan :panels first :y-ticks :values (mapv double))))
-   v106_l760)))
+   v106_l765)))
 
 
 (def
- v109_l779
+ v109_l784
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp)
@@ -669,7 +688,7 @@
 
 
 (deftest
- t110_l783
+ t110_l788
  (is
   ((fn
     [fr]
@@ -687,11 +706,11 @@
         first
         :y-ticks
         :values)))))
-   v109_l779)))
+   v109_l784)))
 
 
 (def
- v112_l811
+ v112_l816
  (->
   {:quarter ["Q1" "Q2" "Q3" "Q4"], :revenue [120 150 90 200]}
   (pj/lay-bar :quarter :revenue)
@@ -699,7 +718,7 @@
 
 
 (deftest
- t113_l816
+ t113_l821
  (is
   ((fn
     [v]
@@ -709,11 +728,11 @@
       (contains? texts "First")
       (contains? texts "Fourth")
       (not (contains? texts "Q2")))))
-   v112_l811)))
+   v112_l816)))
 
 
 (def
- v115_l826
+ v115_l831
  (->
   {:when
    (mapv (fn [year] (jt/local-date year 6 15)) (range 2015 2025)),
@@ -728,18 +747,18 @@
 
 
 (deftest
- t116_l833
+ t116_l838
  (is
   ((fn
     [fr]
     (=
      ["2016" "2020" "2024"]
      (->> fr pj/plan :panels first :x-ticks :labels)))
-   v115_l826)))
+   v115_l831)))
 
 
 (def
- v118_l850
+ v118_l855
  (->
   {:when
    (mapv (fn [year] (jt/local-date year 6 15)) (range 2015 2025)),
@@ -751,7 +770,7 @@
 
 
 (deftest
- t119_l856
+ t119_l861
  (is
   ((fn
     [fr]
@@ -768,34 +787,34 @@
       "2028"
       "2030"]
      (->> fr pj/plan :panels first :x-ticks :labels vec)))
-   v118_l850)))
+   v118_l855)))
 
 
 (def
- v121_l874
+ v121_l879
  (->
-  {:bin (map (fn* [p1__108978#] (str "bin-" p1__108978#)) (range 40)),
+  {:bin (map (fn* [p1__81064#] (str "bin-" p1__81064#)) (range 40)),
    :count (range 40)}
   (pj/lay-bar :bin :count)
   (pj/scale :x {:n-ticks 8})))
 
 
 (deftest
- t122_l879
+ t122_l884
  (is
   ((fn
     [v]
     (let
      [labels
       (filter
-       (fn* [p1__108979#] (.startsWith p1__108979# "bin-"))
+       (fn* [p1__81065#] (.startsWith p1__81065# "bin-"))
        (:texts (pj/svg-summary v)))]
      (= 8 (count labels))))
-   v121_l874)))
+   v121_l879)))
 
 
 (def
- v124_l889
+ v124_l894
  (->
   {:hour (range 20), :load (range 20)}
   (pj/lay-point :hour :load)
@@ -803,18 +822,18 @@
 
 
 (deftest
- t125_l893
+ t125_l898
  (is
   ((fn
     [v]
     (=
      [0.0 5.0 10.0 15.0]
      (->> v pj/plan :panels first :x-ticks :values (mapv double))))
-   v124_l889)))
+   v124_l894)))
 
 
 (def
- v127_l910
+ v127_l915
  (->
   {:hour (range 20), :load (range 20)}
   (pj/lay-point :hour :load)
@@ -822,14 +841,14 @@
 
 
 (deftest
- t128_l914
+ t128_l919
  (is
   ((fn [v] (= 2 (->> v pj/plan :panels first :x-ticks :values count)))
-   v127_l910)))
+   v127_l915)))
 
 
 (def
- v130_l939
+ v130_l944
  (->
   gapminder-2007
   (pj/lay-bar :continent)
@@ -839,18 +858,18 @@
 
 
 (deftest
- t131_l943
+ t131_l948
  (is
   ((fn
     [fr]
     (=
      ["Oceania" "Africa" "Asia" "Americas" "Europe"]
      (->> fr pj/plan :panels first :x-domain vec)))
-   v130_l939)))
+   v130_l944)))
 
 
 (def
- v133_l956
+ v133_l961
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :cyl :hwy {:x-type :categorical})
@@ -858,16 +877,16 @@
 
 
 (deftest
- t134_l960
+ t134_l965
  (is
   ((fn
     [fr]
     (= ["4" "5" "6" "8"] (->> fr pj/plan :panels first :x-domain vec)))
-   v133_l956)))
+   v133_l961)))
 
 
 (def
- v136_l979
+ v136_l984
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :continent})
@@ -878,18 +897,18 @@
 
 
 (deftest
- t137_l984
+ t137_l989
  (is
   ((fn
     [fr]
     (=
      ["Oceania" "Europe" "Asia" "Americas" "Africa"]
      (mapv :label (:entries (:legend (pj/plan fr))))))
-   v136_l979)))
+   v136_l984)))
 
 
 (def
- v139_l992
+ v139_l997
  (->
   {:day ["Mon" "Mon" "Mon" "Tue" "Tue" "Tue"],
    :meal ["breakfast" "lunch" "dinner" "breakfast" "lunch" "dinner"],
@@ -899,7 +918,7 @@
 
 
 (deftest
- t140_l998
+ t140_l1003
  (is
   ((fn
     [fr]
@@ -914,18 +933,18 @@
        (mapv :label (:entries (:legend plan))))
       (= ["dinner" "lunch" "breakfast"] (mapv :label groups))
       (every? zero? (:y0s (last groups))))))
-   v139_l992)))
+   v139_l997)))
 
 
 (def
- v142_l1020
+ v142_l1025
  (def
   two-grades
   {:grade [1 2 1 2], :hours [3 9 2 11], :score [72 88 64 91]}))
 
 
 (def
- v143_l1025
+ v143_l1030
  (->
   two-grades
   (pj/lay-point
@@ -936,7 +955,7 @@
 
 
 (deftest
- t144_l1029
+ t144_l1034
  (is
   ((fn
     [fr]
@@ -963,11 +982,11 @@
       on-color
       (-> fr pj/plan :legend :entries (->> (mapv :label)))]
      (= ["2" "1"] on-axis on-color on-shape)))
-   v143_l1025)))
+   v143_l1030)))
 
 
 (def
- v146_l1069
+ v146_l1074
  (with-out-str
   (->
    {:team ["red" "green"], :score [3 5]}
@@ -977,18 +996,18 @@
 
 
 (deftest
- t147_l1075
+ t147_l1080
  (is
   ((fn
     [out]
     (and
      (re-find #":domain names \[\"blue\"\]" out)
      (re-find #"adds none to them" out)))
-   v146_l1069)))
+   v146_l1074)))
 
 
 (def
- v149_l1081
+ v149_l1086
  (->
   {:team ["red" "green"], :score [3 5]}
   (pj/lay-bar :team :score)
@@ -1001,7 +1020,7 @@
 
 
 (deftest
- t150_l1090
+ t150_l1095
  (is
   ((fn
     [d]
@@ -1020,11 +1039,11 @@
        e
        (boolean
         (re-find #"past the ends of this axis" (ex-message e)))))))
-   v149_l1081)))
+   v149_l1086)))
 
 
 (def
- v152_l1124
+ v152_l1129
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :pop})
@@ -1033,18 +1052,18 @@
 
 
 (deftest
- t153_l1129
+ t153_l1134
  (is
   ((fn
     [fr]
     (and
      (= [0.0 5.0E7] ((juxt :min :max) (:legend (pj/plan fr))))
      (= (tc/row-count gapminder-2007) (:points (pj/svg-summary fr)))))
-   v152_l1124)))
+   v152_l1129)))
 
 
 (def
- v155_l1145
+ v155_l1150
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-tile :displ :hwy)
@@ -1052,7 +1071,7 @@
 
 
 (deftest
- t156_l1149
+ t156_l1154
  (is
   ((fn
     [fr]
@@ -1064,18 +1083,18 @@
        (:legend
         (pj/plan
          (-> (rdatasets/ggplot2-mpg) (pj/lay-tile :displ :hwy))))))))
-   v155_l1145)))
+   v155_l1150)))
 
 
 (def
- v158_l1185
+ v158_l1190
  (def
   squares
   {:step [1 2 3 4 5 6], :row [1 1 1 1 1 1], :n [1 4 9 16 25 36]}))
 
 
 (def
- v159_l1188
+ v159_l1193
  (->
   squares
   (pj/lay-point :step :row {:size :n})
@@ -1084,13 +1103,13 @@
 
 
 (deftest
- t160_l1193
+ t160_l1198
  (is
-  ((fn [radii] (= [2.0 8.0] [(first radii) (last radii)])) v159_l1188)))
+  ((fn [radii] (= [2.0 8.0] [(first radii) (last radii)])) v159_l1193)))
 
 
 (def
- v162_l1198
+ v162_l1203
  (->
   squares
   (pj/lay-point :step :row {:size :n})
@@ -1098,7 +1117,7 @@
 
 
 (deftest
- t163_l1202
+ t163_l1207
  (is
   ((fn
     [fr]
@@ -1114,11 +1133,11 @@
       (= [3.0 20.0] [(first radii) (last radii)])
       (= (count default) (count radii))
       (every? true? (map < default radii)))))
-   v162_l1198)))
+   v162_l1203)))
 
 
 (def
- v165_l1219
+ v165_l1224
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:alpha :pop})
@@ -1127,7 +1146,7 @@
 
 
 (deftest
- t166_l1224
+ t166_l1229
  (is
   ((fn
     [fr]
@@ -1142,11 +1161,11 @@
       :alpha-legend
       :entries
       (mapv :alpha))))
-   v165_l1219)))
+   v165_l1224)))
 
 
 (def
- v168_l1267
+ v168_l1272
  (->
   (pj/arrange
    [(->
@@ -1167,7 +1186,7 @@
 
 
 (def
- v170_l1286
+ v170_l1291
  (defn
   legend-magnitudes
   [spec]
@@ -1183,7 +1202,7 @@
 
 
 (def
- v171_l1296
+ v171_l1301
  (->
   (for
    [by [:linear :area :sqrt] :let [ms (legend-magnitudes {:by by})]]
@@ -1195,7 +1214,7 @@
 
 
 (deftest
- t172_l1304
+ t172_l1309
  (is
   ((fn
     [_]
@@ -1215,16 +1234,16 @@
         (update
          squares
          :n
-         (fn [ns] (mapv (fn* [p1__108980#] (* 100 p1__108980#)) ns)))
+         (fn [ns] (mapv (fn* [p1__81066#] (* 100 p1__81066#)) ns)))
         (pj/lay-point :step :row {:size :n})
         pj/plan
         :size-legend
         :entries)))))
-   v171_l1296)))
+   v171_l1301)))
 
 
 (def
- v174_l1342
+ v174_l1347
  (->
   squares
   (pj/lay-point :step :row {:size :n})
@@ -1232,7 +1251,7 @@
 
 
 (deftest
- t175_l1346
+ t175_l1351
  (is
   ((fn
     [fr]
@@ -1251,11 +1270,11 @@
         (< (Math/abs (- (/ a half) 2.0)) 1.0E-6)
         true))
       by-value)))
-   v174_l1342)))
+   v174_l1347)))
 
 
 (def
- v177_l1366
+ v177_l1371
  (->
   squares
   (pj/lay-point :step :row {:alpha :n})
@@ -1263,7 +1282,7 @@
 
 
 (deftest
- t178_l1370
+ t178_l1375
  (is
   ((fn
     [fr]
@@ -1280,19 +1299,19 @@
         (< (Math/abs (- (/ a half) 2.0)) 1.0E-6)
         true))
       by-value)))
-   v177_l1366)))
+   v177_l1371)))
 
 
-(def v180_l1403 (:varies (layer-type/lookup :point)))
+(def v180_l1408 (:varies (layer-type/lookup :point)))
 
 
 (deftest
- t181_l1405
- (is ((fn [m] (= {:size :radius, :alpha :opacity} m)) v180_l1403)))
+ t181_l1410
+ (is ((fn [m] (= {:size :radius, :alpha :opacity} m)) v180_l1408)))
 
 
 (def
- v183_l1437
+ v183_l1442
  (try
   (->
    {:hour [1 2 3], :day [1 2 3], :shift ["early" "late" "early"]}
@@ -1302,30 +1321,30 @@
 
 
 (deftest
- t184_l1444
- (is ((fn [m] (re-find #":fill needs a numeric column" m)) v183_l1437)))
+ t184_l1449
+ (is ((fn [m] (re-find #":fill needs a numeric column" m)) v183_l1442)))
 
 
 (def
- v186_l1450
+ v186_l1455
  (->
   {:hour [1 2 3 1 2 3], :day [1 1 1 2 2 2], :load [10 20 30 40 50 60]}
   (pj/lay-tile :hour :day {:color :load})))
 
 
 (deftest
- t187_l1455
+ t187_l1460
  (is
   ((fn
     [v]
     (let
      [legend (:legend (pj/plan v))]
      (and (= :continuous (:type legend)) (= :load (:title legend)))))
-   v186_l1450)))
+   v186_l1455)))
 
 
 (def
- v189_l1466
+ v189_l1471
  (->
   {:hour [1 2 3 1 2 3],
    :day [1 1 1 2 2 2],
@@ -1334,7 +1353,7 @@
 
 
 (deftest
- t190_l1471
+ t190_l1476
  (is
   ((fn
     [v]
@@ -1346,11 +1365,11 @@
       (=
        ["early" "late"]
        (mapv :label (:entries (:legend (pj/plan v))))))))
-   v189_l1466)))
+   v189_l1471)))
 
 
 (def
- v192_l1482
+ v192_l1487
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1358,18 +1377,18 @@
 
 
 (deftest
- t193_l1486
+ t193_l1491
  (is
   ((fn
     [v]
     (=
      #{"rgb(231,76,60)" "rgb(52,152,219)" "rgb(46,204,113)"}
      (disj (:colors (pj/svg-summary v)) "none")))
-   v192_l1482)))
+   v192_l1487)))
 
 
 (def
- v195_l1495
+ v195_l1500
  (->
   {:district ["a" "b" "c" "d" "e" "f"],
    :share [10 20 30 40 50 60],
@@ -1381,7 +1400,7 @@
 
 
 (deftest
- t196_l1501
+ t196_l1506
  (is
   ((fn
     [v]
@@ -1390,11 +1409,11 @@
       ["dem" [0.0 0.0 1.0 1.0]]
       ["ind" [0.0 (/ 128.0 255) 0.0 1.0]]]
      (mapv (juxt :label :color) (:entries (:legend (pj/plan v))))))
-   v195_l1495)))
+   v195_l1500)))
 
 
 (def
- v198_l1516
+ v198_l1521
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :petal-length})
@@ -1404,18 +1423,18 @@
 
 
 (deftest
- t199_l1520
+ t199_l1525
  (is
   ((fn
     [v]
     (=
      {:low "#2166AC", :mid "#F7F7F7", :high "#B2182B"}
      (-> v pj/plan :legend :color-range)))
-   v198_l1516)))
+   v198_l1521)))
 
 
 (def
- v201_l1531
+ v201_l1536
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :petal-length})
@@ -1423,7 +1442,7 @@
 
 
 (deftest
- t202_l1535
+ t202_l1540
  (is
   ((fn
     [v]
@@ -1433,11 +1452,11 @@
       [r g b]
       (:color (nth stops (quot (count stops) 2)))]
      (and (< g 0.2) (> r 0.2) (> b 0.2))))
-   v201_l1531)))
+   v201_l1536)))
 
 
 (def
- v204_l1549
+ v204_l1554
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :petal-length})
@@ -1445,7 +1464,7 @@
 
 
 (deftest
- t205_l1553
+ t205_l1558
  (is
   ((fn
     [v]
@@ -1454,24 +1473,24 @@
      (and
       (= [0.0 0.0 1.0 1.0] (:color (first stops)))
       (= 0.0 (second (:color (last stops)))))))
-   v204_l1549)))
+   v204_l1554)))
 
 
 (def
- v207_l1569
+ v207_l1574
  (->
   {:step (range 40),
    :row (range 40),
    :n
    (map
-    (fn* [p1__108981#] (Math/pow 10 (/ p1__108981# 10.0)))
+    (fn* [p1__81067#] (Math/pow 10 (/ p1__81067# 10.0)))
     (range 40))}
   (pj/lay-point :step :row {:color :n})
   (pj/scale :color {:type :log, :range :viridis})))
 
 
 (deftest
- t208_l1575
+ t208_l1580
  (is
   ((fn
     [v]
@@ -1480,11 +1499,11 @@
      (and
       (= :log (:scale-type legend))
       (= :viridis (:color-range legend)))))
-   v207_l1569)))
+   v207_l1574)))
 
 
 (def
- v210_l1588
+ v210_l1593
  (->
   {:year [1 2 3 4 5], :change [-40 -10 5 30 60]}
   (pj/lay-point :year :change {:color :change, :size 6, :alpha 1})
@@ -1493,7 +1512,7 @@
 
 
 (deftest
- t211_l1594
+ t211_l1599
  (is
   ((fn
     [v]
@@ -1531,11 +1550,11 @@
       (=
        ["-40" "-20" "0" "20" "40" "60"]
        (mapv :label (-> v pj/plan :legend :ticks))))))
-   v210_l1588)))
+   v210_l1593)))
 
 
 (def
- v213_l1651
+ v213_l1656
  (->
   {:district ["a" "b" "c" "d" "e" "f"],
    :share [10 20 30 40 50 60],
@@ -1549,7 +1568,7 @@
 
 
 (deftest
- t214_l1658
+ t214_l1663
  (is
   ((fn
     [v]
@@ -1558,22 +1577,22 @@
       ["dem" [0.0 0.0 1.0 1.0]]
       ["ind" [0.0 (/ 128.0 255) 0.0 1.0]]]
      (mapv (juxt :label :color) (:entries (:legend (pj/plan v))))))
-   v213_l1651)))
+   v213_l1656)))
 
 
-(def v216_l1681 (pj/shape-palette))
-
-
-(deftest
- t217_l1683
- (is ((fn [syms] (= syms (distinct syms))) v216_l1681)))
-
-
-(def v219_l1692 (pj/shape-symbols))
+(def v216_l1686 (pj/shape-palette))
 
 
 (deftest
- t220_l1694
+ t217_l1688
+ (is ((fn [syms] (= syms (distinct syms))) v216_l1686)))
+
+
+(def v219_l1697 (pj/shape-symbols))
+
+
+(deftest
+ t220_l1699
  (is
   ((fn
     [syms]
@@ -1582,11 +1601,11 @@
       (pj/shape-palette)
       (vec (take (count (pj/shape-palette)) syms)))
      (some #{:circle-open} syms)))
-   v219_l1692)))
+   v219_l1697)))
 
 
 (def
- v222_l1703
+ v222_l1708
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:shape :circle-open})
@@ -1594,7 +1613,7 @@
 
 
 (deftest
- t223_l1707
+ t223_l1712
  (is
   ((fn
     [fr]
@@ -1603,11 +1622,11 @@
      (and
       (nil? (:shape-legend plan))
       (= :circle-open (:shape (:style layer))))))
-   v222_l1703)))
+   v222_l1708)))
 
 
 (def
- v225_l1723
+ v225_l1728
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:shape :continent})
@@ -1619,7 +1638,7 @@
 
 
 (deftest
- t226_l1729
+ t226_l1734
  (is
   ((fn
     [fr]
@@ -1632,11 +1651,11 @@
      (mapv
       (juxt :label :shape)
       (:entries (:shape-legend (pj/plan fr))))))
-   v225_l1723)))
+   v225_l1728)))
 
 
 (def
- v228_l1740
+ v228_l1745
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:shape :species})
@@ -1647,7 +1666,7 @@
 
 
 (deftest
- t229_l1746
+ t229_l1751
  (is
   ((fn
     [fr]
@@ -1658,29 +1677,29 @@
      (mapv
       (juxt :label :shape)
       (:entries (:shape-legend (pj/plan fr))))))
-   v228_l1740)))
+   v228_l1745)))
 
 
 (def
- v231_l1761
+ v231_l1766
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :continent})))
 
 
 (deftest
- t232_l1764
+ t232_l1769
  (is
   ((fn
     [fr]
     (let
      [texts (set (:texts (pj/svg-summary fr)))]
      (every? texts ["gdp percap" "life exp" "continent"])))
-   v231_l1761)))
+   v231_l1766)))
 
 
 (def
- v234_l1771
+ v234_l1776
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :continent})
@@ -1689,18 +1708,18 @@
 
 
 (deftest
- t235_l1776
+ t235_l1781
  (is
   ((fn
     [fr]
     (=
      ["GDP per capita, log scale" "Continent"]
      (-> fr pj/plan ((juxt :x-label (comp :title :legend))))))
-   v234_l1771)))
+   v234_l1776)))
 
 
 (def
- v237_l1789
+ v237_l1794
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :continent})
@@ -1708,7 +1727,7 @@
 
 
 (deftest
- t238_l1793
+ t238_l1798
  (is
   ((fn
     [fr]
@@ -1717,11 +1736,11 @@
      (and
       (= "GDP per capita" (:x-label p))
       (= "Continent" (:title (:legend p))))))
-   v237_l1789)))
+   v237_l1794)))
 
 
 (def
- v240_l1801
+ v240_l1806
  (->
   gapminder-2007
   (pj/lay-point :gdp-percap :life-exp {:color :continent})
@@ -1730,7 +1749,7 @@
 
 
 (deftest
- t241_l1806
+ t241_l1811
  (is
   ((fn
     [fr]
@@ -1739,11 +1758,11 @@
      (and
       (= "From the spec" (-> fr pj/plan :legend :title))
       (not (texts "From the options")))))
-   v240_l1801)))
+   v240_l1806)))
 
 
 (def
- v243_l1828
+ v243_l1833
  (->
   squares
   (pj/lay-point :step :row {:size :n, :alpha :n})
@@ -1751,7 +1770,7 @@
 
 
 (deftest
- t244_l1832
+ t244_l1837
  (is
   ((fn
     [fr]
@@ -1761,11 +1780,11 @@
       (= :radius (:quantity (:size-legend p)))
       (= :circle (:swatch (:size-legend p)))
       (= :square (:swatch (layer-type/quantities :opacity))))))
-   v243_l1828)))
+   v243_l1833)))
 
 
 (def
- v246_l1857
+ v246_l1862
  (try
   (->
    gapminder-2007
@@ -1777,14 +1796,14 @@
 
 
 (deftest
- t247_l1866
+ t247_l1871
  (is
   ((fn [m] (re-find #"read :size through different scales" m))
-   v246_l1857)))
+   v246_l1862)))
 
 
 (def
- v249_l1872
+ v249_l1877
  (->
   gapminder-2007
   (pj/pose :gdp-percap :life-exp {:size :pop})
@@ -1794,7 +1813,7 @@
 
 
 (deftest
- t250_l1878
+ t250_l1883
  (is
   ((fn
     [fr]
@@ -1815,4 +1834,4 @@
         :panels
         first
         :x-scale)))))
-   v249_l1872)))
+   v249_l1877)))

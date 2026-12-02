@@ -371,8 +371,8 @@ my-pose
 ;; **The mapping** of a pose or of a layer is also the name of the map
 ;; these are written in: the final argument of `pj/pose` and of every
 ;; `pj/lay-*` function, stored under `:mapping`. A pose's mapping takes
-;; aesthetics, `:data`, and the type a column is read as (`:x-type`,
-;; `:y-type`, `:color-type`). A layer's mapping takes aesthetics and that layer's
+;; aesthetics, `:data`, a row filter (`:where`), and the type a column is
+;; read as (`:x-type`, `:y-type`, `:color-type`). A layer's mapping takes aesthetics and that layer's
 ;; [layer settings](#layer-settings).
 
 ;; ## Scope

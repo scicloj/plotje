@@ -475,13 +475,18 @@ gapminder-2007
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #":x reads no :range" m))])
+ [(fn [m] (and (re-find #":x reads no :range" m)
+               ;; the prose below lists every aesthetic with no scale
+               (= #{:text :tooltip :group
+                    :x-end :x-min :x-max :y-end :y-min :y-max}
+                  (set (remove (set (map :aesthetic pj/aesthetic-scales))
+                               (keys (pj/aesthetic-roles)))))))])
 
-;; The aesthetics absent from the table have no scale to set. `:text`
-;; and `:group` have none at all: a label is drawn as written, and
-;; grouping only splits the data into drawn groups, so a `:scale` on
-;; either reports an error. The aesthetics drawn *through* the axes --
-;; `:x-end`, `:x-min`, `:x-max`, `:y-min`, `:y-max` -- take no
+;; The aesthetics absent from the table have no scale to set. `:text`,
+;; `:tooltip` and `:group` have none at all: a label is drawn as written,
+;; and grouping only splits the data into drawn groups, so a `:scale` on
+;; any of them reports an error. The aesthetics drawn *through* the axes --
+;; `:x-end`, `:x-min`, `:x-max`, `:y-end`, `:y-min`, `:y-max` -- take no
 ;; `:scale` either. Their values are read on the panel's axis, which is
 ;; where that scale is set.
 

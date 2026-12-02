@@ -229,9 +229,32 @@
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (= 4 (:polygons s))))])
 
-;; Grouped horizontal bars dodge as well. Stacked or filled horizontal bars
-;; are not supported directly yet -- put the category on x and add
-;; `(pj/coord :flip)` for those.
+;; Grouped horizontal bars dodge as well. Horizontal bars of counts can
+;; also be stacked or filled:
+
+(-> (rdatasets/reshape2-tips)
+    (pj/lay-bar {:y :day :color :smoker :position :stack}))
+
+(kind/test-last
+ [(fn [v]
+    (and (= 8 (:polygons (pj/svg-summary v)))
+         ;; the longest bar is Saturday's 87 rows, not its larger group's 45
+         (< 87 (-> v
+                   pj/plan
+                   :panels
+                   first
+                   :x-domain
+                   second))
+         (re-find #"horizontal value bars are not supported"
+                  (try
+                    (pj/plan (pj/lay-bar {:n [1 2] :day ["a" "a"] :g ["p" "q"]}
+                                         :n :day {:color :g :position :stack}))
+                    ""
+                    (catch clojure.lang.ExceptionInfo e
+                      (ex-message e))))))])
+
+;; Horizontal bars of values cannot be stacked or filled. For those, put
+;; the category on x and add `(pj/coord :flip)`.
 
 ;; `{:bar-width n}` sets how wide a bar is drawn, in the unit its axis
 ;; offers. On a categorical axis that is the fraction of the category band
