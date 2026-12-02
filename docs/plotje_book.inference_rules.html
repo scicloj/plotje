@@ -704,7 +704,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">Coordinate system</td>
 <td style="text-align: left;"><code>:cartesian</code></td>
-<td style="text-align: left;"><code>(pj/coord :flip)</code>, <code>(pj/coord :polar)</code></td>
+<td style="text-align: left;"><code>(pj/coord :flip)</code>, <code>(pj/coord :polar)</code>, <code>(pj/coord :fixed)</code></td>
 </tr>
 </tbody>
 </table>
@@ -935,7 +935,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="aesthetic-resolution" class="level2">
 <h2 class="anchored" data-anchor-id="aesthetic-resolution">Aesthetic Resolution</h2>
-<p>The <code>:color</code> parameter does different things depending on what you pass. Each aesthetic (<code>:color</code>, <code>:size</code>, <code>:alpha</code>, <code>:shape</code>, <code>:text</code>) is classified as either a column reference or a written value.</p>
+<p>The <code>:color</code> parameter does different things depending on what you pass: a column reference or a written value. Other aesthetics, such as <code>:size</code> and <code>:shape</code>, are read in the same two ways.</p>
 <section id="column-reference-colored-by-palette" class="level3">
 <h3 class="anchored" data-anchor-id="column-reference-colored-by-palette">Column reference – colored by palette</h3>
 <div class="sourceClojure">

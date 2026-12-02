@@ -1673,7 +1673,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="strict-option-checking" class="level2">
 <h2 class="anchored" data-anchor-id="strict-option-checking">Strict Option Checking</h2>
-<p>When you pass an unknown key to <code>pj/options</code>, <code>pj/lay-*</code>, or <code>pj/plot</code>, Plotje by default warns and strips it. The <code>:strict</code> configuration flag turns the warning into a thrown exception – useful in tests or pipelines where a typo should fail loudly rather than silently render a default plot.</p>
+<p>When you pass an unknown key to <code>pj/options</code>, <code>pj/pose</code>, a <code>pj/lay-*</code> call, or another function that takes a map of options or a mapping, Plotje by default warns and strips it. The <code>:strict</code> configuration flag turns the warning into a thrown exception – useful in tests or pipelines where a typo should fail loudly rather than silently render a default plot.</p>
 <p>Default behavior: warn and continue. The plot renders normally, and the unknown key is dropped with a warning:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb182"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a>(pj/with-config {<span class="at">:strict</span> <span class="va">false</span>}</span>

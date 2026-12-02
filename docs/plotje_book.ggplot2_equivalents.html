@@ -826,7 +826,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">patchwork’s <code>p1 | p2</code></td>
-<td style="text-align: left;"><code>(pj/arrange [p1 p2])</code>, with one shared legend, as with <code>plot_layout(guides = "collect")</code></td>
+<td style="text-align: left;"><code>(pj/arrange [p1 p2])</code>; where both map the same column they share one legend, as with <code>plot_layout(guides = "collect")</code></td>
 <td style="text-align: left;"><a href="./plotje_book.composition.html#side-by-side-via-pjarrange">Arranging Poses</a></td>
 </tr>
 <tr class="even">
@@ -913,8 +913,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: left;"><code>after_stat(count)</code> inside <code>aes()</code></td>
-<td style="text-align: left;">not available; aggregate the data first and map the computed column</td>
+<td style="text-align: left;"><code>after_stat()</code> inside <code>aes()</code></td>
+<td style="text-align: left;">not available in general; two common uses have a spelling of their own: <code>{:stat :count}</code> on a label layer labels bars with their counts, and <code>{:normalize :density}</code> draws a histogram’s density</td>
 <td style="text-align: left;"><a href="./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented">Known Limitations</a></td>
 </tr>
 <tr class="even">
@@ -959,7 +959,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><p><a href="./plotje_book.options_and_scopes.html#coming-from-ggplot2">Options and Scopes</a> – which category each ggplot2 construct falls in.</p></li>
 <li><p><a href="./plotje_book.faceting.html#coming-from-ggplot2">Faceting</a> – the faceting functions and options, one row each.</p></li>
 <li><p><a href="./plotje_book.specifying_aesthetics.html#appendix-source-and-scale-in-ggplot2">Specifying Aesthetics</a> – <code>aes()</code> inside and outside, and the identity scales.</p></li>
-<li><p><a href="./plotje_book.known_limitations.html">Known Limitations</a> – every gap in the current release.</p></li>
+<li><p><a href="./plotje_book.known_limitations.html">Known Limitations</a> – the known gaps, with workarounds.</p></li>
 </ul>
 <div style="background-color:grey;height:2px;width:100%;"></div>
 <div><pre><small><small>source: <a href="https://github.com/scicloj/plotje/blob/main/notebooks/plotje_book/ggplot2_equivalents.clj">notebooks/plotje_book/ggplot2_equivalents.clj</a></small></small></pre></div>

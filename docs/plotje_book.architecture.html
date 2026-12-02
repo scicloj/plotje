@@ -1628,7 +1628,7 @@ graph LR
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="va">true</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>pj/membrane</code> returns a <code>PlotjeMembrane</code> whose <code>:drawables</code> carry one <code>Translate</code> per leaf plus composite framing (column strip labels, shared legend, title if any). Plan-derived width and height are record fields, and the title is <code>:plotje/title</code>.</p>
+<p><code>pj/membrane</code> returns a <code>PlotjeMembrane</code> whose <code>:drawables</code> carry one <code>Translate</code> per leaf plus composite framing, such as a title, strip labels or a shared legend, where the composite has them. Plan-derived width and height are record fields, and the title is <code>:plotje/title</code>.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> composite-pose</span>
 <span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>    pj/membrane</span>
