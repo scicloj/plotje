@@ -87,12 +87,16 @@
        (pj/plan (pj/options (base-plot) {:panel-size 200})))]
      (and
       (clojure.string/includes? printed ":panel-size")
-      (clojure.string/includes? printed ":panel-width"))))
+      (clojure.string/includes? printed ":panel-width")
+      (clojure.string/includes?
+       (with-out-str
+        (pj/with-config {:margin-multi 20} (pj/plan (base-plot))))
+       ":margin-multi is retired"))))
    v9_l59)))
 
 
 (def
- v14_l95
+ v14_l100
  (kind/table
   {:column-names ["Key" "Category" "Description"],
    :row-maps
@@ -107,69 +111,69 @@
        "Description" desc})))}))
 
 
-(deftest t15_l105 (is ((fn [t] (= 16 (count (:row-maps t)))) v14_l95)))
+(deftest t15_l110 (is ((fn [t] (= 16 (count (:row-maps t)))) v14_l100)))
 
 
-(def v17_l115 (select-keys (pj/config) [:width :height]))
-
-
-(deftest
- t18_l117
- (is ((fn [m] (= {:width 600, :height 400} m)) v17_l115)))
-
-
-(def v19_l119 (-> (base-plot) (pj/options {:width 900, :height 250})))
+(def v17_l120 (select-keys (pj/config) [:width :height]))
 
 
 (deftest
- t20_l122
+ t18_l122
+ (is ((fn [m] (= {:width 600, :height 400} m)) v17_l120)))
+
+
+(def v19_l124 (-> (base-plot) (pj/options {:width 900, :height 250})))
+
+
+(deftest
+ t20_l127
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (> (:width s) 800))))
-   v19_l119)))
+   v19_l124)))
 
 
-(def v22_l132 (-> (base-plot) (pj/options {:theme {:bg "#FFFFFF"}})))
-
-
-(deftest
- t23_l135
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v22_l132)))
-
-
-(def v25_l141 (-> (base-plot) (pj/options {:color-values :dark2})))
+(def v22_l137 (-> (base-plot) (pj/options {:theme {:bg "#FFFFFF"}})))
 
 
 (deftest
- t26_l144
+ t23_l140
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v22_l137)))
+
+
+(def v25_l146 (-> (base-plot) (pj/options {:color-values :dark2})))
+
+
+(deftest
+ t26_l149
  (is
-  ((fn [v] (let [s (pj/svg-summary v)] (= 150 (:points s)))) v25_l141)))
+  ((fn [v] (let [s (pj/svg-summary v)] (= 150 (:points s)))) v25_l146)))
 
 
-(def v28_l161 (pj/set-config! {:width 800}))
+(def v28_l166 (pj/set-config! {:width 800}))
 
 
-(def v29_l163 (select-keys (pj/config) [:width :height]))
-
-
-(deftest
- t30_l165
- (is ((fn [m] (= {:width 800, :height 400} m)) v29_l163)))
-
-
-(def v31_l167 (-> (base-plot) pj/plot))
+(def v29_l168 (select-keys (pj/config) [:width :height]))
 
 
 (deftest
- t32_l170
- (is ((fn [v] (= 800 (:width (pj/svg-summary v)))) v31_l167)))
+ t30_l170
+ (is ((fn [m] (= {:width 800, :height 400} m)) v29_l168)))
+
+
+(def v31_l172 (-> (base-plot) pj/plot))
+
+
+(deftest
+ t32_l175
+ (is ((fn [v] (= 800 (:width (pj/svg-summary v)))) v31_l172)))
 
 
 (def
- v34_l175
+ v34_l180
  (->
   (rdatasets/datasets-iris)
   (pj/matrix [:sepal-length :sepal-width])
@@ -177,23 +181,23 @@
 
 
 (deftest
- t35_l179
- (is ((fn [v] (= 800 (:width (pj/svg-summary v)))) v34_l175)))
+ t35_l184
+ (is ((fn [v] (= 800 (:width (pj/svg-summary v)))) v34_l180)))
 
 
-(def v37_l183 (pj/set-config! nil))
+(def v37_l188 (pj/set-config! nil))
 
 
-(def v38_l185 (select-keys (pj/config) [:width :height]))
+(def v38_l190 (select-keys (pj/config) [:width :height]))
 
 
 (deftest
- t39_l187
- (is ((fn [m] (= {:width 600, :height 400} m)) v38_l185)))
+ t39_l192
+ (is ((fn [m] (= {:width 600, :height 400} m)) v38_l190)))
 
 
 (def
- v41_l203
+ v41_l208
  (pj/with-config
   {:theme {:bg "#1a1a2e", :grid "#16213e", :font-size 8}}
   (->
@@ -203,18 +207,18 @@
 
 
 (deftest
- t42_l208
+ t42_l213
  (is
   ((fn
     [v]
     (and
      (= 150 (:points (pj/svg-summary v)))
      (boolean (re-find #"rgb\(26,26,46\)" (str v)))))
-   v41_l203)))
+   v41_l208)))
 
 
 (def
- v44_l217
+ v44_l222
  (pj/with-config
   {:theme {:bg "#1a1a2e", :grid "#16213e", :font-size 8}}
   (->
@@ -223,14 +227,14 @@
 
 
 (deftest
- t45_l221
+ t45_l226
  (is
   ((fn [v] (not (re-find #"rgb\(26,26,46\)" (str (pj/plot v)))))
-   v44_l217)))
+   v44_l222)))
 
 
 (def
- v47_l228
+ v47_l233
  (pj/with-config
   {:theme {:bg "#F5F5DC"}}
   (->
@@ -240,35 +244,35 @@
 
 
 (deftest
- t48_l233
+ t48_l238
  (is
   ((fn
     [v]
     (and
      (= 150 (:points (pj/svg-summary v)))
      (boolean (re-find #"rgb\(245,245,220\)" (str v)))))
-   v47_l228)))
+   v47_l233)))
 
 
-(def v50_l241 (:theme (pj/config)))
+(def v50_l246 (:theme (pj/config)))
 
 
-(deftest t51_l243 (is ((fn [t] (= "#E8E8E8" (:bg t))) v50_l241)))
+(deftest t51_l248 (is ((fn [t] (= "#E8E8E8" (:bg t))) v50_l246)))
 
 
-(def v53_l259 (:point-radius (pj/config)))
+(def v53_l264 (:point-radius (pj/config)))
 
 
-(deftest t54_l261 (is ((fn [v] (= 3.0 v)) v53_l259)))
+(deftest t54_l266 (is ((fn [v] (= 3.0 v)) v53_l264)))
 
 
 (def
- v56_l265
+ v56_l270
  (pj/set-config! {:width 800, :height 350, :point-radius 5.0}))
 
 
 (def
- v58_l271
+ v58_l276
  (def
   precedence-plot
   (pj/with-config
@@ -276,11 +280,11 @@
    (pj/plot (-> (base-plot) (pj/options {:width 900}))))))
 
 
-(def v59_l278 precedence-plot)
+(def v59_l283 precedence-plot)
 
 
 (deftest
- t60_l280
+ t60_l285
  (is
   ((fn
     [v]
@@ -290,11 +294,11 @@
       (= 150 (:points s))
       (= 900.0 (double (:width s)))
       (= 500.0 (double (:height s))))))
-   v59_l278)))
+   v59_l283)))
 
 
 (def
- v62_l294
+ v62_l299
  (def
   precedence-point-radius
   (pj/with-config
@@ -302,40 +306,40 @@
    (:point-radius (pj/config)))))
 
 
-(def v63_l298 precedence-point-radius)
+(def v63_l303 precedence-point-radius)
 
 
-(deftest t64_l300 (is ((fn [v] (= 5.0 v)) v63_l298)))
+(deftest t64_l305 (is ((fn [v] (= 5.0 v)) v63_l303)))
 
 
-(def v66_l304 (pj/set-config! nil))
+(def v66_l309 (pj/set-config! nil))
 
 
-(def v67_l306 (select-keys (pj/config) [:width :height :point-radius]))
+(def v67_l311 (select-keys (pj/config) [:width :height :point-radius]))
 
 
 (deftest
- t68_l308
+ t68_l313
  (is
   ((fn [m] (= {:width 600, :height 400, :point-radius 3.0} m))
-   v67_l306)))
+   v67_l311)))
 
 
-(def v70_l346 (set (keys (:theme (pj/config)))))
+(def v70_l351 (set (keys (:theme (pj/config)))))
 
 
 (deftest
- t71_l348
- (is ((fn [s] (= #{:font-size :grid :bg} s)) v70_l346)))
+ t71_l353
+ (is ((fn [s] (= #{:font-size :grid :bg} s)) v70_l351)))
 
 
 (def
- v73_l357
+ v73_l362
  (-> (base-plot) (pj/options {:theme {:bg "#F5F5DC"}}) pj/plot))
 
 
 (deftest
- t74_l361
+ t74_l366
  (is
   ((fn
     [v]
@@ -344,11 +348,11 @@
      (and
       (clojure.string/includes? s "rgb(245,245,220)")
       (clojure.string/includes? s "rgb(245,245,245)"))))
-   v73_l357)))
+   v73_l362)))
 
 
 (def
- v76_l371
+ v76_l376
  (->
   (base-plot)
   (pj/options
@@ -358,16 +362,16 @@
 
 
 (deftest
- t77_l376
+ t77_l381
  (is
   ((fn
     [v]
     (let [s (str v)] (clojure.string/includes? s "rgb(45,45,45)")))
-   v76_l371)))
+   v76_l376)))
 
 
 (def
- v79_l386
+ v79_l391
  (pj/arrange
   [(->
     (base-plot)
@@ -382,36 +386,36 @@
 
 
 (deftest
- t80_l394
+ t80_l399
  (is
   ((fn
     [v]
     (and (pj/pose? v) (= 2 (count (:poses (first (:poses v)))))))
-   v79_l386)))
+   v79_l391)))
 
 
-(def v82_l422 (-> (base-plot) (pj/options {:color-values :tableau-10})))
+(def v82_l427 (-> (base-plot) (pj/options {:color-values :tableau-10})))
 
 
 (deftest
- t83_l425
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v82_l422)))
+ t83_l430
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v82_l427)))
 
 
 (def
- v85_l430
+ v85_l435
  (->
   (base-plot)
   (pj/options {:color-values ["#E74C3C" "#3498DB" "#2ECC71"]})))
 
 
 (deftest
- t86_l433
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v85_l430)))
+ t86_l438
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v85_l435)))
 
 
 (def
- v88_l438
+ v88_l443
  (->
   (base-plot)
   (pj/options
@@ -422,37 +426,37 @@
 
 
 (deftest
- t89_l443
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v88_l438)))
+ t89_l448
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v88_l443)))
 
 
-(def v91_l448 (pj/set-config! {:color-values :pastel1}))
+(def v91_l453 (pj/set-config! {:color-values :pastel1}))
 
 
-(def v92_l450 (-> (base-plot) pj/plot))
+(def v92_l455 (-> (base-plot) pj/plot))
 
 
 (deftest
- t93_l453
+ t93_l458
  (is
   ((fn
     [v]
     (and
      (= 150 (:points (pj/svg-summary v)))
      (contains? (:colors (pj/svg-summary v)) "rgb(251,180,174)")))
-   v92_l450)))
+   v92_l455)))
 
 
-(def v94_l459 (pj/set-config! nil))
+(def v94_l464 (pj/set-config! nil))
 
 
 (def
- v96_l463
+ v96_l468
  (pj/with-config {:color-values :accent} (-> (base-plot) pj/plot)))
 
 
 (deftest
- t97_l467
+ t97_l472
  (is
   ((fn
     [v]
@@ -461,23 +465,23 @@
      (not=
       (:colors (pj/svg-summary v))
       (:colors (pj/svg-summary (base-plot))))))
-   v96_l463)))
+   v96_l468)))
 
 
 (def
- v99_l483
+ v99_l488
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})))
 
 
 (deftest
- t100_l486
- (is ((fn [v] (= 50 (:points (pj/svg-summary v)))) v99_l483)))
+ t100_l491
+ (is ((fn [v] (= 50 (:points (pj/svg-summary v)))) v99_l488)))
 
 
 (def
- v102_l492
+ v102_l497
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})
@@ -485,7 +489,7 @@
 
 
 (deftest
- t103_l496
+ t103_l501
  (is
   ((fn
     [v]
@@ -501,11 +505,11 @@
       (= 50 (:points (pj/svg-summary v)))
       (= :inferno (:color-range leg))
       (= :continuous (:type leg)))))
-   v102_l492)))
+   v102_l497)))
 
 
 (def
- v105_l507
+ v105_l512
  (pj/with-config
   {:color-range :plasma}
   (->
@@ -515,7 +519,7 @@
 
 
 (deftest
- t106_l512
+ t106_l517
  (is
   ((fn
     [v]
@@ -528,43 +532,43 @@
         (->
          {:x (range 50), :y (range 50), :c (range 50)}
          (pj/lay-point :x :y {:color :c})))))))
-   v105_l507)))
+   v105_l512)))
 
 
-(def v108_l541 (-> (base-plot) pj/plan pj/valid-plan?))
+(def v108_l546 (-> (base-plot) pj/plan pj/valid-plan?))
 
 
-(deftest t109_l545 (is (true? v108_l541)))
+(deftest t109_l550 (is (true? v108_l546)))
 
 
-(def v111_l549 (base-plot))
+(def v111_l554 (base-plot))
 
 
 (deftest
- t112_l551
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v111_l549)))
+ t112_l556
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v111_l554)))
 
 
-(def v114_l560 (def good-plan (pj/plan (base-plot) {:validate false})))
+(def v114_l565 (def good-plan (pj/plan (base-plot) {:validate false})))
 
 
-(def v115_l562 (pj/valid-plan? good-plan))
+(def v115_l567 (pj/valid-plan? good-plan))
 
 
-(deftest t116_l564 (is ((fn [v] (true? v)) v115_l562)))
+(deftest t116_l569 (is ((fn [v] (true? v)) v115_l567)))
 
 
-(def v118_l569 (def bad-plan (assoc good-plan :width "not-a-number")))
+(def v118_l574 (def bad-plan (assoc good-plan :width "not-a-number")))
 
 
-(def v119_l571 (pj/valid-plan? bad-plan))
+(def v119_l576 (pj/valid-plan? bad-plan))
 
 
-(deftest t120_l573 (is ((fn [v] (false? v)) v119_l571)))
+(deftest t120_l578 (is ((fn [v] (false? v)) v119_l576)))
 
 
 (def
- v122_l580
+ v122_l585
  (->
   (pj/explain-plan bad-plan)
   :errors
@@ -573,22 +577,22 @@
 
 
 (deftest
- t123_l585
+ t123_l590
  (is
   ((fn [m] (and (= [:width] (:in m)) (= "not-a-number" (:value m))))
-   v122_l580)))
+   v122_l585)))
 
 
 (def
- v125_l605
+ v125_l610
  (-> (base-plot) (pj/plan {:validate false}) pj/valid-plan?))
 
 
-(deftest t126_l609 (is (true? v125_l605)))
+(deftest t126_l614 (is (true? v125_l610)))
 
 
 (def
- v128_l631
+ v128_l636
  (pj/with-config
   {:strict false}
   (->
@@ -599,12 +603,12 @@
 
 
 (deftest
- t129_l637
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l631)))
+ t129_l642
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l636)))
 
 
 (def
- v131_l641
+ v131_l646
  (pj/with-config
   {:strict true}
   (try
@@ -617,7 +621,40 @@
 
 
 (deftest
- t132_l649
+ t132_l654
  (is
-  ((fn [msg] (and (string? msg) (re-find #"does not recognize" msg)))
-   v131_l641)))
+  ((fn
+    [msg]
+    (and
+     (string? msg)
+     (re-find #"does not recognize" msg)
+     (pj/with-config
+      {:strict true}
+      (every?
+       (fn
+        [build]
+        (try
+         (build)
+         false
+         (catch
+          Exception
+          e
+          (re-find #"does not recognize" (ex-message e)))))
+       [(fn*
+         []
+         (pj/pose
+          (rdatasets/datasets-iris)
+          :sepal-length
+          :sepal-width
+          {:nonsense-key 42}))
+        (fn*
+         []
+         (pj/lay-point
+          (rdatasets/datasets-iris)
+          :sepal-length
+          :sepal-width
+          {:nonsense-key 42}))
+        (fn* [] (pj/facet (base-plot) :species {:nonsense-key 42}))
+        (fn* [] (pj/arrange [(base-plot)] {:nonsense-key 42}))
+        (fn* [] (pj/plot (base-plot) {:nonsense-key 42}))]))))
+   v131_l646)))

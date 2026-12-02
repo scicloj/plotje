@@ -82,7 +82,12 @@
     (let [printed (with-out-str
                     (pj/plan (pj/options (base-plot) {:panel-size 200})))]
       (and (clojure.string/includes? printed ":panel-size")
-           (clojure.string/includes? printed ":panel-width"))))])
+           (clojure.string/includes? printed ":panel-width")
+           ;; As configuration, and for the other retired key.
+           (clojure.string/includes?
+            (with-out-str (pj/with-config {:margin-multi 20}
+                            (pj/plan (base-plot))))
+            ":margin-multi is retired"))))])
 
 ;; ### Plot Options
 ;;
@@ -646,14 +651,28 @@ precedence-point-radius
         pj/plot)
     (catch Exception e (.getMessage e))))
 
-(kind/test-last [(fn [msg] (and (string? msg)
-                                (re-find #"does not recognize" msg)))])
+(kind/test-last
+ [(fn [msg]
+    (and (string? msg)
+         (re-find #"does not recognize" msg)
+         ;; The other functions the paragraph above speaks of.
+         (pj/with-config {:strict true}
+           (every? (fn [build]
+                     (try (build)
+                          false
+                          (catch Exception e
+                            (re-find #"does not recognize" (ex-message e)))))
+                   [#(pj/pose (rdatasets/datasets-iris) :sepal-length :sepal-width {:nonsense-key 42})
+                    #(pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width {:nonsense-key 42})
+                    #(pj/facet (base-plot) :species {:nonsense-key 42})
+                    #(pj/arrange [(base-plot)] {:nonsense-key 42})
+                    #(pj/plot (base-plot) {:nonsense-key 42})]))))])
 
 ;; ## Summary
 ;;
 ;; | Mechanism | Scope | Persistence | Example |
 ;; |:----------|:------|:------------|:--------|
-;; | plot options | single call | none | `(pj/options {...})` or `(pj/plot pose {...})` |
+;; | plot options | one pose, or one call | kept on the pose by `pj/options`; for that call alone in `pj/plot` and `pj/plan` | `(pj/options pose {...})` or `(pj/plot pose {...})` |
 ;; | `with-config` | the body and every function it calls, on this thread | until the body exits | `(pj/with-config {:width 800} ...)` |
 ;; | `set-config!` | global | until reset | `(pj/set-config! {:width 800})` |
 ;; | `plotje.edn` | project | file on disk | `{:width 800}` in project root |

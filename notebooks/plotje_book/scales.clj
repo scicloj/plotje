@@ -73,8 +73,8 @@ gapminder-2007
 ;;
 ;; Written down, these go in a scale **spec** -- the map that says
 ;; which scale, and how. Two of the three are written the same way
-;; throughout: `:type` and `:domain` are keys on every aesthetic that
-;; has a scale. The range is not. `:size` and `:alpha` take a `:range`,
+;; throughout: `:type` and `:domain` are keys on every aesthetic drawn
+;; through a scale. The range is not. `:size` and `:alpha` take a `:range`,
 ;; `:shape` names its symbols with `:values`, `:color` names a palette
 ;; with `:values` and a gradient with `:range`, and an axis has no
 ;; range to set, because the panel decides it. A spec can also carry keys that are
@@ -113,7 +113,8 @@ gapminder-2007
 ;; which can be either axis or any appearance one: `:x`, `:y`, `:color`,
 ;; `:size`, `:alpha`, `:fill` or `:shape`. The examples in this section
 ;; use `:x`, but the same call works for the others, and each
-;; aesthetic is a separate setting.
+;; aesthetic is a separate setting. The panel aesthetics `:col` and `:row`
+;; are accepted too, and take a `:domain` alone, which orders the panels.
 ;;
 ;; A scale set this way applies to the pose it is called on and to
 ;; everything below it.
@@ -161,7 +162,7 @@ gapminder-2007
 ;; equal distances there mean equal ratios.
 
 ;; The second way is to write the mapping out in full and give it a
-;; `:scale` key, which sets the scale for that mapping alone. Here
+;; `:scale` key, which sets the scale of the aesthetic mapped there. Here
 ;; `:size` reads population through a log scale, so that the smaller
 ;; countries are still distinguishable; the x axis is log-scaled
 ;; separately, by `pj/scale`:
@@ -460,8 +461,15 @@ gapminder-2007
  [(fn [_]
     ;; Every aesthetic `pj/scale` accepts appears, and no other: the
     ;; panel aesthetics take a `:domain` and nothing else.
-    (= #{:x :y :size :alpha :color :fill :shape :col :row}
-       (set (map :aesthetic pj/aesthetic-scales))))])
+    (and (= #{:x :y :size :alpha :color :fill :shape :col :row}
+            (set (map :aesthetic pj/aesthetic-scales)))
+         ;; Every aesthetic drawn through a scale has a type and a
+         ;; `:label`; the panel aesthetics have neither.
+         (every? (fn [{:keys [aesthetic types keys]}]
+                   (if (#{:col :row} aesthetic)
+                     (and (empty? types) (empty? keys))
+                     (and (seq types) (some #{:label} keys))))
+                 pj/aesthetic-scales)))])
 
 ;; A spec key an aesthetic does not read reports an error at the call
 ;; that writes it, rather than being accepted and ignored. An axis has
@@ -581,8 +589,9 @@ gapminder-2007
 ;; numbers is read as a quantity, a column of anything else as a set of
 ;; categories, and a scale's `:type` then chooses between `:linear` and
 ;; `:log` for the numbers. Writing `:categorical` as a scale type cannot
-;; make a column categorical -- on a numeric column it reports an error, and
-;; on a categorical one the scale's `:type` is not read at all.
+;; make a column categorical -- on a numeric column it reports an error.
+;; On a categorical axis the types `:categorical` and `:linear` change
+;; nothing, and `:log` reports an error, since categories have no ratios.
 ;; [Column Types](./plotje_book.column_types.html#the-columns-type-and-the-scales-type)
 ;; sets the two side by side.
 ;;
@@ -594,13 +603,22 @@ gapminder-2007
     (pj/lay-bar :continent))
 
 (kind/test-last
- [(fn [fr] (= ["Asia" "Europe" "Africa" "Americas" "Oceania"]
-              (->> fr
-                   pj/plan
-                   :panels
-                   first
-                   :x-domain
-                   vec)))])
+ [(fn [fr] (and (= ["Asia" "Europe" "Africa" "Americas" "Oceania"]
+                   (->> fr
+                        pj/plan
+                        :panels
+                        first
+                        :x-domain
+                        vec))
+                ;; The scale types on this categorical axis, as the
+                ;; paragraph above states them.
+                (= (pj/plot fr)
+                   (pj/plot (pj/scale fr :x :categorical))
+                   (pj/plot (pj/scale fr :x :linear)))
+                (try (pj/plan (pj/scale fr :x :log))
+                     false
+                     (catch clojure.lang.ExceptionInfo e
+                       (re-find #"requires numeric data" (ex-message e))))))])
 
 ;; Where the column's type is not what the values mean, `:x-type`,
 ;; `:y-type` and `:color-type` say so in the mapping. `:cyl` counts
@@ -844,8 +862,8 @@ gapminder-2007
                    :x-ticks
                    :labels)))])
 
-;; A `LocalDate`, a `LocalDateTime` and a `java.util.Date` are all
-;; accepted, and `:tick-labels` rewords them as it does any other break.
+;; A `LocalDate`, a `LocalDateTime`, an `Instant` and a `java.util.Date`
+;; are all accepted, and `:tick-labels` rewords them as it does any other break.
 ;;
 ;; A `:domain` is written in dates on such an axis too, and widening one
 ;; to a span the data does not fill puts the readings in the part of it
@@ -1331,9 +1349,11 @@ gapminder-2007
 
 ;; ### Anchoring at zero
 ;;
-;; `:from-zero` starts both the domain and the range at zero. The area
-;; is then proportional to the value: twice the value is twice the
-;; area. Together with `:by :area` this matches ggplot2's
+;; `:from-zero` starts both the domain and the range at zero. Under the
+;; default `:sqrt`, and under `:area`, the area is then proportional to
+;; the value: twice the value is twice the area. Under `:linear` the
+;; radius is proportional instead, and twice the value is four times the
+;; area. `:from-zero` with `:by :area` matches ggplot2's
 ;; `scale_size_area`.
 ;;
 ;; Anchored at zero it is the distance from zero that decides the ink,
@@ -1354,14 +1374,29 @@ gapminder-2007
                                 pj/plan
                                 :size-legend)
           area (fn [e] (Math/pow (:magnitude e) 2))
-          by-value (into {} (map (juxt :value area) entries))]
-      ;; Where the legend labels both a value and its half, the areas
-      ;; are in the same 2-to-1 ratio.
-      (every? (fn [[v a]]
-                (if-let [half (by-value (/ v 2))]
-                  (< (Math/abs (- (/ a half) 2.0)) 1e-6)
-                  true))
-              by-value)))])
+          by-value (into {} (map (juxt :value area) entries))
+          ;; The areas drawn for 10 and for 5, as a ratio.
+          area-ratio (fn [by]
+                       (let [areas (->> (-> {:step [1 2] :row [1 1] :n [5 10]}
+                                            (pj/lay-point :step :row {:size :n})
+                                            (pj/scale :size {:by by :from-zero true})
+                                            pj/plan
+                                            :size-legend
+                                            :entries)
+                                        (into {} (map (juxt :value area))))]
+                         (Math/round (* 100 (/ (areas 10.0) (areas 4.0))))))]
+      (and
+       ;; Where the legend labels both a value and its half, the areas
+       ;; are in the same 2-to-1 ratio.
+       (every? (fn [[v a]]
+                 (if-let [half (by-value (/ v 2))]
+                   (< (Math/abs (- (/ a half) 2.0)) 1e-6)
+                   true))
+               by-value)
+       ;; 10 against 4: two and a half times the value is two and a half
+       ;; times the area under :sqrt and :area, and 2.5 squared under
+       ;; :linear.
+       (= [250 250 625] (mapv area-ratio [:sqrt :area :linear])))))])
 
 ;; `:alpha` takes the key too. There it decides not how a value
 ;; spreads, but whether the opacity drawn is proportional to the value.
@@ -1771,7 +1806,7 @@ gapminder-2007
              (every? texts ["gdp percap" "life exp" "continent"])))])
 
 ;; `:label` in a scale spec titles the axis or the legend, and every
-;; aesthetic with a scale reads it:
+;; aesthetic drawn through a scale reads it:
 
 (-> gapminder-2007
     (pj/lay-point :gdp-percap :life-exp {:color :continent})
@@ -1907,10 +1942,27 @@ gapminder-2007
 ;;
 ;; - Two layers of one pose cannot read an aesthetic through different
 ;;   scales, as just shown. Lifting this would need a plot to carry two
-;;   legends for one aesthetic.
+;;   legends for one aesthetic. For `:shape` the difference is not
+;;   reported: two layers naming different `:shape` scales are drawn, and
+;;   the legend shows the symbols of the first. Set the scale once, with
+;;   `pj/scale`.
 ;; - Facet panels share their scale types. Their axis domains can
 ;;   already differ: `{:share-scales #{}}` gives each panel its own `:x`
 ;;   and `:y` domains.
+
+(kind/test-last
+ [(fn [_]
+    ;; The :shape case above. When two :shape scales report an error, as
+    ;; two :color scales do, the sentence goes.
+    (let [plan (-> (rdatasets/datasets-iris)
+                   (pj/pose :sepal-length :sepal-width)
+                   (pj/lay-point {:shape {:column :species
+                                          :scale {:values [:square :circle :cross]}}})
+                   (pj/lay-point {:shape {:column :species
+                                          :scale {:values [:diamond :triangle :cross]}}})
+                   pj/plan)]
+      (= [:square :circle :cross]
+         (mapv :shape (:entries (:shape-legend plan))))))])
 
 ;; ## See Also
 ;;

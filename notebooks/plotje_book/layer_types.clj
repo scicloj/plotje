@@ -65,7 +65,10 @@
 ;; and the layer settings it presets. Two layer types can share a mark and
 ;; differ only in the stat or the presets: `:histogram` is the
 ;; `:bar` mark with a binning stat, and `:label` is the `:text` mark with
-;; a background box preset.
+;; a background box preset. `:bar` registers no stat of its own: the
+;; columns it is given decide it. A bar drawn from one column counts the
+;; categories, which is the `:count` stat, and a bar given a second column
+;; takes its heights as they stand, which is `:identity`.
 
 (kind/table
  {:column-names ["Layer type" "Mark" "Stat" "Position" "Columns" "Presets"]
@@ -74,14 +77,22 @@
         :let [m (layer-type/lookup k)]]
     {"Layer type" (kind/code (pr-str k))
      "Mark" (kind/code (pr-str (:mark m)))
-     "Stat" (kind/code (pr-str (:stat m)))
+     "Stat" (if-let [st (:stat m)] (kind/code (pr-str st)) "from the columns")
      "Position" (kind/code (pr-str (or (:position m) :identity)))
      "Columns" (kind/code (pr-str (layer-type/column-counts k)))
      "Presets" (if-let [d (:defaults m)] (kind/code (pr-str d)) "")})})
 
 (kind/test-last
  [(fn [t]
-    (= 26 (count (:row-maps t))))])
+    (let [sales {:city ["Paris" "Rome" "Oslo"] :units [3 5 2]}]
+      (and (= 26 (count (:row-maps t)))
+           ;; :bar is the one layer type with no stat registered, and the
+           ;; stat it takes follows its columns.
+           (= [:bar] (remove #(:stat (layer-type/lookup %)) layer-type/layer-type-order))
+           (= (pj/plot (pj/lay-bar sales :city))
+              (pj/plot (pj/lay-bar sales :city {:stat :count})))
+           (= (pj/plot (pj/lay-bar sales :city :units))
+              (pj/plot (pj/lay-bar sales :city :units {:stat :identity}))))))])
 
 ;; ### Columns a layer type draws from
 ;;
@@ -179,6 +190,22 @@
 ;; even though the table shows `:identity` for `:bar`. To force a
 ;; different layout, write `:position` in the layer's mapping.
 
+(kind/test-last
+ [(fn [_]
+    (let [data {:cohort ["a" "a" "a" "a" "b" "b" "b" "b"]
+                :score [1 2 3 4 5 6 7 9]
+                :site ["m" "m" "n" "n" "m" "m" "n" "n"]}]
+      ;; With nothing written, each of the four is planned as a dodge.
+      (every? (fn [lay]
+                (= :dodge (-> (lay data :cohort :score {:color :site})
+                              pj/plan
+                              :panels
+                              first
+                              :layers
+                              first
+                              :position)))
+              [pj/lay-bar pj/lay-lollipop pj/lay-boxplot pj/lay-violin])))])
+
 ;; ## Marks
 ;;
 ;; A **mark** is the visual shape shown for each data point or
@@ -205,19 +232,25 @@
 ;;
 ;; A **stat** (statistical transform) processes raw data before
 ;; rendering. Each stat takes data-space inputs and produces the
-;; geometry that its mark will show.
+;; geometry that its mark will show. The table lists the stats the layer
+;; types register; `:count`, which `:bar` takes for a single column, is
+;; the last row.
 
 (kind/table
  {:column-names ["Stat" "What it computes" "Used by"]
   :row-maps
-  (for [st (distinct-in-order :stat)]
+  (for [st (-> (distinct-in-order :stat)
+               (->> (filterv some?))
+               (conj :count))]
     {"Stat" (kind/code (pr-str st))
      "What it computes" (pj/stat-doc st)
-     "Used by" (used-by :stat st)})})
+     "Used by" (if (= :count st) "bar" (used-by :stat st))})})
 
 (kind/test-last
  [(fn [t]
-    (pos? (count (:row-maps t))))])
+    (and (apply distinct? (map #(get % "Stat") (:row-maps t)))
+         (not-any? #{"(no description)"} (map #(get % "What it computes") (:row-maps t)))
+         (every? seq (map #(get % "Used by") (:row-maps t)))))])
 
 ;; ## Positions
 ;;
@@ -238,8 +271,52 @@
 
 ;; You can override the default position by writing `:position` in
 ;; the layer's mapping.
-;; When multiple layers share `:position :dodge`, they are coordinated
-;; together -- error bars automatically align with bars.
+;; When multiple layers are drawn with `:position :dodge`, they are
+;; coordinated together. An error bar is not dodged unless its layer says
+;; so, so write `:position :dodge` on the error bars to center each one
+;; on its bar:
+
+(-> {:cohort ["a" "a" "b" "b"]
+     :site ["north" "south" "north" "south"]
+     :score [3 4 5 6]
+     :low [2 3 4 5]
+     :high [4 5 6 7]}
+    (pj/pose :cohort :score {:color :site})
+    pj/lay-bar
+    (pj/lay-errorbar {:y-min :low :y-max :high :position :dodge}))
+
+(kind/test-last
+ [(fn [v]
+    (let [;; The points of every polygon and polyline, as [x y] pairs.
+          outlines (fn [pose]
+                     (->> (pj/plot pose)
+                          (tree-seq coll? seq)
+                          (filter map?)
+                          (keep :points)
+                          (filter string?)
+                          (map (fn [s] (mapv #(mapv parse-double (str/split % #","))
+                                             (str/split s #" "))))))
+          bar-centers (fn [pose]
+                        (->> (outlines pose)
+                             (filter #(= 5 (count %)))
+                             (map (fn [corners]
+                                    (let [xs (map first corners)]
+                                      (/ (+ (apply min xs) (apply max xs)) 2))))
+                             sort))
+          error-bar-xs (fn [pose]
+                         (->> (outlines pose)
+                              (filter #(and (= 2 (count %))
+                                            (= (ffirst %) (first (second %)))))
+                              (map ffirst)
+                              sort))
+          aligned? (fn [pose]
+                     (let [centers (bar-centers pose)
+                           xs (error-bar-xs pose)]
+                       (and (= 4 (count centers) (count xs))
+                            (every? #(< (abs %) 0.1) (map - centers xs)))))]
+      (and (aligned? v)
+           ;; Without :position on the error bars, they are not.
+           (not (aligned? (update-in v [:layers 1] dissoc :position))))))])
 
 ;; ## A Layer's Mapping
 ;;
@@ -261,9 +338,8 @@
 
 ;; ### Layer-type-specific keys
 ;;
-;; Some layer types accept additional keys beyond the keys every layer
-;; type accepts. Layer types not listed here accept only the keys in
-;; the table above.
+;; Each built-in layer type also accepts keys of its own, beyond the keys
+;; every layer type accepts:
 
 (kind/table
  {:column-names ["Layer type" "Additional keys"]
@@ -276,7 +352,7 @@
      "Additional keys" accepts})})
 
 (kind/test-last
- [(fn [t] (pos? (count (:row-maps t))))])
+ [(fn [t] (= (count layer-type/layer-type-order) (count (:row-maps t))))])
 
 ;; ### All keys of a layer's mapping
 

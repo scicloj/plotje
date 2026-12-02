@@ -70,6 +70,7 @@ scatter-pose
            (nil? (:legend plan))
            (zero? (get-in plan [:layout :legend-w]))
            (= :linear (get-in p [:x-scale :type]))
+           (= ["1" "2" "3" "4" "5"] (:labels (:x-ticks p)))
            (= 1 (count (:groups (first (:layers p)))))
            (= explicit-default-color (:color g)))))])
 
@@ -80,7 +81,8 @@ scatter-pose
 ;; - A linear scale on each axis, since both columns are numeric
 ;; - The data extent `[1.0, 5.0]` widened to `[0.8, 5.2]` -- a 5%
 ;;   padding so the extreme points do not sit on the panel edge
-;; - Round tick values: `1.0, 1.5, 2.0, ...`
+;; - Whole-number ticks on the x-axis, `1, 2, 3, 4, 5`, since every
+;;   value of `:hours` is a whole number
 ;; - No legend, since no color mapping was given
 ;; - A single point group rendered in the default color (dark gray,
 ;;   `#333`)
@@ -91,8 +93,7 @@ scatter-pose
 ;; ## Overrides at a Glance
 ;;
 ;; Every inference rule has an explicit override. The table below
-;; lists them all, and each row has a section below with worked
-;; examples.
+;; lists them, and the sections below take them up in turn.
 ;;
 ;; | What is inferred | Default | Override |
 ;; |:-----------------|:--------|:---------|
@@ -107,10 +108,11 @@ scatter-pose
 ;; | Fill domain | `[0.0, 1.0]` for fill position | `(pj/scale pose :y {:domain [0 2]})` |
 ;; | Tick values | round intervals (linear), powers of 10 (log) | `(pj/scale pose :x {:breaks [1 2 3]})` |
 ;; | Tick labels | number formatting, calendar formatting | `(pj/scale pose :x {:breaks [...] :tick-labels [...]})` |
-;; | Axis labels | column name, or every column drawn on the axis, with underscores and hyphens replaced by spaces | `(pj/options {:x-label "Custom"})` |
+;; | Axis labels | column name, or every column drawn on the axis; underscores and hyphens in a keyword become spaces | `(pj/options {:x-label "Custom"})` |
 ;; | Color legend | categorical = discrete, numerical = continuous, none = no legend, except layers naming different columns, which get an entry each | `:color` on the layer or the pose |
-;; | Size legend | 5 graduated circles when `:size` maps to numerical column | `:size` mapping controls presence |
-;; | Alpha legend | ~5 graduated opacity squares (count varies with range) when `:alpha` maps to numerical column | `:alpha` mapping controls presence |
+;; | Size legend | about five graduated circles (count varies with range) when `:size` maps to numerical column | `:size` mapping controls presence |
+;; | Alpha legend | about five graduated opacity squares (count varies with range) when `:alpha` maps to numerical column | `:alpha` mapping controls presence |
+;; | Shape legend | one symbol per category when `:shape` maps to a column | `:shape` mapping controls presence |
 ;; | Layout padding | adjusts for title, labels, legend | `:width`, `:height` in options |
 ;; | Layout type | single panel, facet grid, or a composite for a facet over columns and for `pj/arrange` | `pj/facet`, `pj/arrange`, `pj/matrix` |
 ;; | Coordinate system | `:cartesian` | `(pj/coord :flip)`, `(pj/coord :polar)`, `(pj/coord :fixed)` |
@@ -408,7 +410,23 @@ temporal-pose
            (every? #(re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" %) three-days)
            (every? #(re-matches #"\d{4}" %) nine-years)
            ;; backs "one tick per year" in the prose below
-           (= 9 (count nine-years)))))])
+           (= 9 (count nine-years))
+           ;; backs the twelve-month and the weekly axis in the prose below
+           (= ["Jan 2024" "Mar 2024" "May 2024" "Jul 2024" "Sep 2024" "Nov 2024"]
+              (-> temporal-pose
+                  pj/plan
+                  :panels
+                  first
+                  :x-ticks
+                  :labels))
+           (= ["Jan-15" "Jan-22" "Jan-29" "Feb-05" "Feb-12" "Feb-19"]
+              (-> {:when [#inst "2024-01-15" #inst "2024-02-24"] :level [1 2]}
+                  (pj/lay-point :when :level)
+                  pj/plan
+                  :panels
+                  first
+                  :x-ticks
+                  :labels)))))])
 
 ;; The tick values sit on the calendar as well as the labels do, at
 ;; every resolution. The step is a round number of years, months,
@@ -441,8 +459,8 @@ hour-bar-pose
                 :panels
                 first
                 :x-domain))
-         ;; Without the override: four bars on a numerical axis whose
-         ;; ticks are not one per hour.
+         ;; Without the override: four bars on a numerical axis ticked
+         ;; every half hour.
          (let [plain (pj/lay-bar {:hour [9 10 11 12] :count [5 8 12 7]} :hour :count)
                ticks (-> plain
                          pj/plan
@@ -451,10 +469,11 @@ hour-bar-pose
                          :x-ticks)]
            (and (= 4 (:polygons (pj/svg-summary plain)))
                 (false? (:categorical? ticks))
-                (not= ["9" "10" "11" "12"] (:labels ticks))))))])
+                (= ["8.5" "9.0" "9.5" "10.0" "10.5" "11.0" "11.5" "12.0" "12.5"]
+                   (:labels ticks))))))])
 
 ;; Four bars at discrete hour bands. Without the override the bars are
-;; drawn along a numerical axis, ticked at round numbers rather than
+;; drawn along a numerical axis, ticked every half hour rather than
 ;; once per hour; with the override, the column is read as categorical
 ;; (values cast to strings for display). The same override exists for
 ;; `:y-type` and for `:color-type` (see the Grouping section below for
@@ -592,7 +611,48 @@ red-color-pose
                                         :layers
                                         first))))]
       (and (nil? (:legend plan))
-           (> (first c) 0.9))))])
+           (> (first c) 0.9)
+           ;; The resolution order above, on data without and with a
+           ;; `red` column.
+           (let [color-of (fn [color]
+                            (-> small-sample
+                                (pj/lay-point :hours :score {:color color})
+                                pj/plan
+                                :panels
+                                first
+                                :layers
+                                first
+                                :groups
+                                first
+                                :color))
+                 message (fn [color]
+                           (try (color-of color)
+                                (catch Exception e (ex-message e))))
+                 group-count (fn [data color]
+                               (-> data
+                                   (pj/lay-point {:x (first (keys data))
+                                                  :y (second (keys data))
+                                                  :color color})
+                                   pj/plan
+                                   :panels
+                                   first
+                                   :layers
+                                   first
+                                   :groups
+                                   count))
+                 by-string (array-map "a" [1 2] "b" [1 2] "red" ["p" "q"])
+                 by-keyword (array-map :a [1 2] :b [1 2] :red ["p" "q"])]
+             (and (= [1.0 0.0 0.0 1.0] (color-of "#F00") (color-of "red") (color-of :red))
+                  (every? #(re-find #"not found in dataset.*not a color either" (message %))
+                          ["beef" "fff" "E74C3C"])
+                  (re-find #"not found in dataset" (message :nosuch))
+                  (not (re-find #"not a color" (message :nosuch)))
+                  (= 2 (group-count by-string "red"))
+                  (= 1 (group-count by-string :red))
+                  (= 2 (group-count by-keyword :red))
+                  (= 1 (group-count by-keyword "red"))
+                  (= 2 (group-count by-string {:column "red"}))
+                  (= 1 (group-count by-string {:value "red"})))))))])
 
 ;; No legend, points drawn red -- treated as a fixed color, not a
 ;; column.
@@ -1053,12 +1113,13 @@ num-num-pose
       (and (= 5 (:points (pj/svg-summary v)))
            (= :point (:mark layer)))))])
 
-;; A temporal x with a numerical y infers a time-series line. Row
-;; order is preserved, so pre-sort temporal data to avoid zigzag:
+;; A temporal x with a numerical y infers a time-series line. The line
+;; joins the points in order of their dates, so the rows need not be
+;; sorted first:
 
 (def ts-line-pose
-  (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
-       :val  [10 25 18]}
+  (-> {:date [#inst "2024-03-01" #inst "2024-01-01" #inst "2024-02-01"]
+       :val  [18 10 25]}
       (pj/pose :date :val)))
 
 ts-line-pose
@@ -1072,7 +1133,13 @@ ts-line-pose
                     :layers
                     first)]
       (and (= 1 (:lines (pj/svg-summary v)))
-           (= :line (:mark layer)))))])
+           (= :line (:mark layer))
+           ;; The same plot as from sorted rows.
+           (= (pj/plot v)
+              (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
+                   :val  [10 25 18]}
+                  (pj/pose :date :val)
+                  pj/plot)))))])
 
 ;; A categorical x with a numerical y infers a boxplot -- the default
 ;; for summarizing a distribution across groups:
@@ -1187,11 +1254,13 @@ fill-pose
 ;; Once domains are computed, Plotje selects "nice" round tick
 ;; values. The logic depends on the scale type:
 ;;
-;; - **Linear** -- ticks at round intervals (1, 2, 2.5, 5, ...). Where
-;;   every value the axis reads is a whole number, so are the ticks:
-;;   a column of 0, 1, 2 and 3 is ticked 0, 1, 2, 3 rather than at the
-;;   halves the interval rule would otherwise reach for on so short a
-;;   span
+;; - **Linear** -- ticks at round intervals (1, 2, 5, 10, 20, ...).
+;;   Where every value the axis reads is a whole number, so are the
+;;   ticks: a column of 0, 1, 2 and 3 is ticked 0, 1, 2, 3 rather than at
+;;   the halves the interval rule would otherwise reach for on so short a
+;;   span. Along a numerical axis the two edges of a bar are read as
+;;   well, and the edges are rarely whole, which is why the bars at hours
+;;   9 to 12 above were ticked every half hour
 ;; - **Log** -- 1-2-5 nice numbers: powers of 10 when at least three
 ;;   of them fall inside the domain, otherwise intermediates at 1-2-5
 ;;   or 1-2-3-5 multiples per decade
@@ -1263,7 +1332,8 @@ bar-pose
 
 ;; ## Axis Labels
 ;;
-;; Labels come from column names. Underscores and hyphens become spaces.
+;; Labels come from column names. In a keyword, underscores and hyphens
+;; become spaces; a string is used as written.
 
 (def iris-label-pose
   (-> (rdatasets/datasets-iris)
@@ -1275,7 +1345,12 @@ iris-label-pose
  [(fn [_]
     (let [plan (pj/plan iris-label-pose)]
       (and (= "sepal length" (:x-label plan))
-           (= "sepal width" (:y-label plan)))))])
+           (= "sepal width" (:y-label plan))
+           (= ["cost-benefit" "unit_price"]
+              (-> {"cost-benefit" [1 2] "unit_price" [3 4]}
+                  (pj/lay-point "cost-benefit" "unit_price")
+                  pj/plan
+                  ((juxt :x-label :y-label)))))))])
 
 ;; When only one column is specified, the y-axis shows computed
 ;; counts. There is no column on `:y` to name, so the y-label names
@@ -1310,7 +1385,9 @@ explicit-label-pose
 
 ;; ## Legends
 ;;
-;; A legend appears when a column is mapped to color. Three cases:
+;; A legend appears when a column is mapped to color, size, alpha or
+;; shape. The color legend comes first, and the other three have a
+;; section each below.
 ;;
 ;; A categorical color mapping produces a discrete legend with one entry per category:
 
@@ -1372,10 +1449,21 @@ size-legend-pose
     (let [leg (:size-legend (pj/plan size-legend-pose))]
       (and (= :size (:type leg))
            (= :s (:title leg))
-           (= 5 (count (:entries leg))))))])
+           (= 5 (count (:entries leg)))
+           ;; Each circle is drawn at the size of the mark of that value.
+           (= (:sizes (pj/svg-summary size-legend-pose))
+              (set (map :magnitude (:entries leg))))
+           ;; Another range gives another number of entries.
+           (= 2 (-> {:x [1 2] :y [1 2] :s [1 2]}
+                    (pj/lay-point :x :y {:size :s})
+                    pj/plan
+                    :size-legend
+                    :entries
+                    count)))))])
 
 ;; The legend has 5 entries, each pairing a value with a circle of
-;; the corresponding radius. No size mapping means no size legend:
+;; the corresponding radius. The number of entries depends on the range
+;; of the column. No size mapping means no size legend:
 
 scatter-pose
 
@@ -1405,6 +1493,32 @@ alpha-legend-pose
 
 (kind/test-last
  [(fn [_] (nil? (:alpha-legend (pj/plan scatter-pose))))])
+
+;; ### Shape Legend
+;;
+;; When `:shape` maps to a column, a shape legend shows one symbol per
+;; category:
+
+(def shape-legend-pose
+  (-> grouped-data
+      (pj/lay-point :dose :response {:shape :g})))
+
+shape-legend-pose
+
+(kind/test-last
+ [(fn [_]
+    (let [plan (pj/plan shape-legend-pose)]
+      (and (= ["a" "b"] (mapv :label (:entries (:shape-legend plan))))
+           (nil? (:legend plan))
+           ;; One column on both aesthetics gives one legend.
+           (let [both (-> grouped-data
+                          (pj/lay-point :dose :response {:shape :g :color :g})
+                          pj/plan)]
+             (and (some? (:legend both))
+                  (nil? (:shape-legend both)))))))])
+
+;; Where `:color` and `:shape` map the same column, one legend shows
+;; both.
 
 ;; ## Layout
 ;;
@@ -1465,11 +1579,16 @@ scatter-pose
                                          (pj/facet {:y [:sepal-width :petal-width]})))]
                    (and (:composite? plan)
                         (= [:single :single]
-                           (mapv #(get-in % [:plan :layout-type]) (:sub-plots plan))))))))])
+                           (mapv #(get-in % [:plan :layout-type]) (:sub-plots plan)))))
+                 ;; So does a facet wrapped into rows, and an arrangement.
+                 (:composite? (pj/plan (-> iris
+                                           (pj/lay-point :sepal-length :sepal-width)
+                                           (pj/facet :species {:cols 2}))))
+                 (:composite? (pj/plan (pj/arrange [scatter-pose scatter-pose]))))))])
 
 ;; ## Coordinate Flipping
 ;;
-;; Setting `:coord :flip` swaps the visual axes. The data stays the
+;; `(pj/coord pose :flip)` swaps the visual axes. The data stays the
 ;; same -- the categorical band that was on x ends up on y, with
 ;; ticks and labels following along.
 
@@ -1523,7 +1642,7 @@ flipped-labels-pose
 ;; After flipping, the visual x-axis shows "score" and the visual
 ;; y-axis shows "hours" -- labels track the visual axes.
 ;;
-;; Polar coordinates (`:coord :polar`) are covered separately --
+;; Polar coordinates (`(pj/coord pose :polar)`) are covered separately --
 ;; see the [Polar Coordinates](./plotje_book.polar.html) chapter
 ;; for rose charts, radial bars, and related plots.
 
@@ -1620,12 +1739,14 @@ graph TD
   AE --> LEG[\"Color legend\"]
   AE --> SLEG[\"Size legend\"]
   AE --> ALEG[\"Alpha legend\"]
+  AE --> SHLEG[\"Shape legend\"]
 
   DOM --> LAYOUT[\"Layout\"]
   LBL --> LAYOUT
   LEG --> LAYOUT
   SLEG --> LAYOUT
   ALEG --> LAYOUT
+  SHLEG --> LAYOUT
 
   DOM --> PLOT[\"Rendered plot\"]
   TK --> PLOT
@@ -1633,6 +1754,7 @@ graph TD
   LEG --> PLOT
   SLEG --> PLOT
   ALEG --> PLOT
+  SHLEG --> PLOT
   LAYOUT --> PLOT
   STATS --> PLOT
 
@@ -1642,8 +1764,9 @@ graph TD
   style DOM fill:#e3f2fd
 ")
 
-;; Column types and aesthetic classification are the starting
-;; points; every other inference depends on them. Statistics and
+;; Column types and aesthetic classification are the starting points:
+;; grouping, the layer type, the statistics, the domains and the legends
+;; all depend on them. Statistics and
 ;; domains together set the geometry; labels, legends, and layout fill
 ;; the plot around the panels.
 

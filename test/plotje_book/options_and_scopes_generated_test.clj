@@ -17,7 +17,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__80714#] (dissoc p1__80714# :data))))
+    (partial mapv (fn* [p1__78260#] (dissoc p1__78260# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -92,7 +92,7 @@
 
 
 (def
- v15_l205
+ v15_l207
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -102,12 +102,12 @@
 
 
 (deftest
- t16_l211
- (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l205)))
+ t16_l213
+ (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l207)))
 
 
 (def
- v18_l215
+ v18_l217
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -118,33 +118,81 @@
 
 
 (deftest
- t19_l222
+ t19_l224
  (is
   ((fn
     [m]
     (and
      (= "Iris" (get-in m [:opts :title]))
-     (= :flip (get-in m [:opts :coord]))))
-   v18_l215)))
+     (= :flip (get-in m [:opts :coord]))
+     (let
+      [cell
+       (->
+        (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width))
+       sub-plans
+       (fn [pose] (mapv :plan (:sub-plots (pj/plan pose))))
+       reports-error?
+       (fn
+        [aesthetic scale-type]
+        (try
+         (pj/scale cell aesthetic scale-type)
+         false
+         (catch Exception _ true)))]
+      (and
+       (=
+        [["XX" nil 450] ["own" nil 450]]
+        (mapv
+         (juxt :x-label :title (comp long :width))
+         (sub-plans
+          (->
+           [cell (pj/options cell {:x-label "own"})]
+           pj/arrange
+           (pj/options {:x-label "XX", :title "T", :width 900})))))
+       (not-any?
+        (fn* [p1__78261#] (reports-error? p1__78261# :log))
+        [:x :y :size :alpha :fill :color])
+       (every?
+        (fn* [p1__78262#] (reports-error? p1__78262# :categorical))
+        [:size :alpha :fill :color])
+       (not (reports-error? :shape :categorical))
+       (every?
+        (fn* [p1__78263#] (reports-error? :shape p1__78263#))
+        [:linear :log])
+       (every?
+        (fn* [p1__78264#] (reports-error? :group p1__78264#))
+        [:linear :log :categorical])))))
+   v18_l217)))
 
 
-(def v21_l297 (select-keys (pj/config) [:width :height :margin]))
+(def v21_l321 (select-keys (pj/config) [:width :height :margin]))
 
 
 (deftest
- t22_l299
+ t22_l323
  (is
   ((fn
     [m]
     (and
      (number? (:width m))
      (number? (:height m))
-     (number? (:margin m))))
-   v21_l297)))
+     (number? (:margin m))
+     (let
+      [wide
+       (->
+        (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width)
+        (pj/options {:width 503}))]
+      (pj/with-config
+       {:width 502}
+       (and
+        (= 503 (:width (pj/plan wide)))
+        (= 502 (:width (pj/config))))))))
+   v21_l321)))
 
 
 (def
- v24_l310
+ v24_l342
  (def
   demo
   (->
@@ -155,21 +203,21 @@
    (pj/coord :flip))))
 
 
-(def v26_l321 demo)
+(def v26_l353 demo)
 
 
 (deftest
- t27_l323
+ t27_l355
  (is
   ((fn [v] (some #{"Iris measurements"} (:texts (pj/svg-summary v))))
-   v26_l321)))
+   v26_l353)))
 
 
-(def v29_l327 (pose-summary demo))
+(def v29_l359 (pose-summary demo))
 
 
 (deftest
- t30_l329
+ t30_l361
  (is
   ((fn
     [m]
@@ -177,4 +225,4 @@
      (= :species (get-in m [:layers 0 :mapping :color]))
      (= "Iris measurements" (get-in m [:opts :title]))
      (= :flip (get-in m [:opts :coord]))))
-   v29_l327)))
+   v29_l359)))

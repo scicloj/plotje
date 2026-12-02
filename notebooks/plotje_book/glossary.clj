@@ -254,8 +254,9 @@ my-pose
 ;; each mark takes in its band, which becomes an offset in **drawing
 ;; space** when the mark is drawn. You can override the default
 ;; position by writing `:position` in the layer's mapping. When multiple
-;; layers share `:position :dodge`, they are coordinated together --
-;; error bars automatically align with bars.
+;; layers are drawn with `:position :dodge`, they are coordinated
+;; together: error bars written with `:position :dodge` are centered on
+;; the dodged bars.
 ;;
 ;; A position adjustment is one of the [roles](#role) a distinction
 ;; can be given -- a slot within a band, or a place in a pile -- and
@@ -1069,15 +1070,15 @@ my-pose
 ;; `:y`.
 ;;
 ;; The same key says *which* scale, as a type or a whole spec:
-;; `{:size {:column :weight :scale :log}}` reads that one mapping
-;; logarithmically, whatever `pj/scale` says on the pose around it.
+;; `{:size {:column :weight :scale :log}}` reads `:size` logarithmically,
+;; whatever `pj/scale` says on the pose around it.
 ;; `pj/scale` and a mapping's `:scale` take the same spec. On `:x` and
 ;; `:y` a panel carries one scale per axis, so two layers naming
 ;; different scales for one axis report an error.
 ;;
-;; Two aesthetics have no scale at all -- `:text`, which draws a label
-;; as it stands, and `:group`, which draws nothing of its own -- so
-;; a `:scale` written on either reports an error.
+;; Three aesthetics have no scale at all -- `:text` and `:tooltip`, which
+;; draw a label as it stands, and `:group`, which draws nothing of its
+;; own -- so a `:scale` written on any of them reports an error.
 ;;
 ;; | Type | Use |
 ;; |:-----|:----|

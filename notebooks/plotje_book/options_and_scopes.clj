@@ -158,8 +158,10 @@
 ;; one of each. A composite has a scope for them: every cell is a
 ;; pose, so each cell can have its own title and its own scales, and
 ;; the options written on the composite itself apply to every cell
-;; that does not set them -- except the title, subtitle and caption,
-;; which an arrangement draws once, above and below its cells.
+;; that does not set them. There are two exceptions. The title, subtitle
+;; and caption of an arrangement are drawn once, above and below its
+;; cells. The width and height of an arrangement measure all of it, and
+;; the cells divide that space.
 ;;
 ;; Two functions are dedicated to plot options, and write them to the
 ;; pose's `:opts` field:
@@ -222,7 +224,28 @@
 (kind/test-last
  [(fn [m]
     (and (= "Iris" (get-in m [:opts :title]))
-         (= :flip (get-in m [:opts :coord]))))])
+         (= :flip (get-in m [:opts :coord]))
+         (let [cell (-> (rdatasets/datasets-iris)
+                        (pj/lay-point :sepal-length :sepal-width))
+               sub-plans (fn [pose] (mapv :plan (:sub-plots (pj/plan pose))))
+               reports-error? (fn [aesthetic scale-type]
+                                (try (pj/scale cell aesthetic scale-type)
+                                     false
+                                     (catch Exception _ true)))]
+           (and
+            ;; Options on a composite: the labels reach the cells that set
+            ;; none, the title stays above them, the width is divided.
+            (= [["XX" nil 450] ["own" nil 450]]
+               (mapv (juxt :x-label :title (comp long :width))
+                     (sub-plans (-> [cell (pj/options cell {:x-label "own"})]
+                                    pj/arrange
+                                    (pj/options {:x-label "XX" :title "T" :width 900})))))
+            ;; The scale types each aesthetic accepts.
+            (not-any? #(reports-error? % :log) [:x :y :size :alpha :fill :color])
+            (every? #(reports-error? % :categorical) [:size :alpha :fill :color])
+            (not (reports-error? :shape :categorical))
+            (every? #(reports-error? :shape %) [:linear :log])
+            (every? #(reports-error? :group %) [:linear :log :categorical])))))])
 
 ;; Both the title and the coordinate system landed in `:opts`. On a
 ;; single-panel plot like this one they describe the whole plot;
@@ -291,8 +314,9 @@
 ;; chapter covers each source in depth and lists every
 ;; configuration key.
 ;;
-;; `pj/config` returns the resolved configuration -- the merged
-;; result of all five sources above.
+;; `pj/config` returns the resolved configuration -- the merged result
+;; of sources 2 to 5. It takes no pose, so the plot options of a pose
+;; (source 1) are not part of the result.
 
 (select-keys (pj/config) [:width :height :margin])
 
@@ -300,7 +324,15 @@
  [(fn [m]
     (and (number? (:width m))
          (number? (:height m))
-         (number? (:margin m))))])
+         (number? (:margin m))
+         ;; A plot option wins for its plot and leaves `pj/config` as it
+         ;; was; `pj/with-config` is part of what `pj/config` returns.
+         (let [wide (-> (rdatasets/datasets-iris)
+                        (pj/lay-point :sepal-length :sepal-width)
+                        (pj/options {:width 503}))]
+           (pj/with-config {:width 502}
+             (and (= 503 (:width (pj/plan wide)))
+                  (= 502 (:width (pj/config))))))))])
 
 ;; ## A Worked Example
 ;;

@@ -41,7 +41,7 @@
 
 
 (def
- v6_l70
+ v6_l73
  (kind/table
   {:column-names
    ["Layer type" "Mark" "Stat" "Position" "Columns" "Presets"],
@@ -50,20 +50,44 @@
     [k layer-type/layer-type-order :let [m (layer-type/lookup k)]]
     {"Layer type" (kind/code (pr-str k)),
      "Mark" (kind/code (pr-str (:mark m))),
-     "Stat" (kind/code (pr-str (:stat m))),
+     "Stat"
+     (if-let
+      [st (:stat m)]
+      (kind/code (pr-str st))
+      "from the columns"),
      "Position" (kind/code (pr-str (or (:position m) :identity))),
      "Columns" (kind/code (pr-str (layer-type/column-counts k))),
      "Presets" (if-let [d (:defaults m)] (kind/code (pr-str d)) "")})}))
 
 
-(deftest t7_l82 (is ((fn [t] (= 26 (count (:row-maps t)))) v6_l70)))
+(deftest
+ t7_l85
+ (is
+  ((fn
+    [t]
+    (let
+     [sales {:city ["Paris" "Rome" "Oslo"], :units [3 5 2]}]
+     (and
+      (= 26 (count (:row-maps t)))
+      (=
+       [:bar]
+       (remove
+        (fn* [p1__78080#] (:stat (layer-type/lookup p1__78080#)))
+        layer-type/layer-type-order))
+      (=
+       (pj/plot (pj/lay-bar sales :city))
+       (pj/plot (pj/lay-bar sales :city {:stat :count})))
+      (=
+       (pj/plot (pj/lay-bar sales :city :units))
+       (pj/plot (pj/lay-bar sales :city :units {:stat :identity}))))))
+   v6_l73)))
 
 
-(def v9_l95 (layer-type/column-counts :bar))
+(def v9_l106 (layer-type/column-counts :bar))
 
 
 (deftest
- t10_l97
+ t10_l108
  (is
   ((fn
     [cc]
@@ -84,30 +108,30 @@
        [:histogram :flip]
        ((juxt :layer-type :coord)
         (first (:layers (pj/draft (pj/pose data {:y :a})))))))))
-   v9_l95)))
+   v9_l106)))
 
 
-(def v12_l148 (:varies (layer-type/lookup :point)))
+(def v12_l159 (:varies (layer-type/lookup :point)))
 
 
 (deftest
- t13_l150
- (is ((fn [m] (= {:size :radius, :alpha :opacity} m)) v12_l148)))
+ t13_l161
+ (is ((fn [m] (= {:size :radius, :alpha :opacity} m)) v12_l159)))
 
 
 (def
- v15_l163
+ v15_l174
  (mapv
   (fn*
-   [p1__106470#]
+   [p1__78081#]
    (select-keys
-    (layer-type/lookup p1__106470#)
+    (layer-type/lookup p1__78081#)
     [:mark :stat :defaults]))
   [:text :label]))
 
 
 (deftest
- t16_l166
+ t16_l177
  (is
   ((fn
     [rows]
@@ -115,11 +139,38 @@
      [{:mark :text, :stat :identity}
       {:mark :text, :stat :identity, :defaults {:box true}}]
      rows))
-   v15_l163)))
+   v15_l174)))
+
+
+(deftest
+ t18_l193
+ (is
+  ((fn
+    [_]
+    (let
+     [data
+      {:cohort ["a" "a" "a" "a" "b" "b" "b" "b"],
+       :score [1 2 3 4 5 6 7 9],
+       :site ["m" "m" "n" "n" "m" "m" "n" "n"]}]
+     (every?
+      (fn
+       [lay]
+       (=
+        :dodge
+        (->
+         (lay data :cohort :score {:color :site})
+         pj/plan
+         :panels
+         first
+         :layers
+         first
+         :position)))
+      [pj/lay-bar pj/lay-lollipop pj/lay-boxplot pj/lay-violin])))
+   v15_l174)))
 
 
 (def
- v18_l189
+ v20_l216
  (kind/table
   {:column-names ["Mark" "Shape" "Used by"],
    :row-maps
@@ -131,7 +182,7 @@
 
 
 (deftest
- t19_l197
+ t21_l224
  (is
   ((fn
     [t]
@@ -145,26 +196,49 @@
       :line
       (:mark (layer-type/lookup :line))
       (:mark (layer-type/lookup :smooth)))))
-   v18_l189)))
+   v20_l216)))
 
 
 (def
- v21_l210
+ v23_l239
  (kind/table
   {:column-names ["Stat" "What it computes" "Used by"],
    :row-maps
    (for
-    [st (distinct-in-order :stat)]
+    [st
+     (->
+      (distinct-in-order :stat)
+      (->> (filterv some?))
+      (conj :count))]
     {"Stat" (kind/code (pr-str st)),
      "What it computes" (pj/stat-doc st),
-     "Used by" (used-by :stat st)})}))
+     "Used by" (if (= :count st) "bar" (used-by :stat st))})}))
 
 
-(deftest t22_l218 (is ((fn [t] (pos? (count (:row-maps t)))) v21_l210)))
+(deftest
+ t24_l249
+ (is
+  ((fn
+    [t]
+    (and
+     (apply
+      distinct?
+      (map (fn* [p1__78082#] (get p1__78082# "Stat")) (:row-maps t)))
+     (not-any?
+      #{"(no description)"}
+      (map
+       (fn* [p1__78083#] (get p1__78083# "What it computes"))
+       (:row-maps t)))
+     (every?
+      seq
+      (map
+       (fn* [p1__78084#] (get p1__78084# "Used by"))
+       (:row-maps t)))))
+   v23_l239)))
 
 
 (def
- v24_l227
+ v26_l260
  (kind/table
   {:column-names ["Position" "What it does" "Used by"],
    :row-maps
@@ -175,11 +249,89 @@
      "Used by" (used-by :position pos)})}))
 
 
-(deftest t25_l235 (is ((fn [t] (pos? (count (:row-maps t)))) v24_l227)))
+(deftest t27_l268 (is ((fn [t] (pos? (count (:row-maps t)))) v26_l260)))
 
 
 (def
- v27_l252
+ v29_l279
+ (->
+  {:cohort ["a" "a" "b" "b"],
+   :site ["north" "south" "north" "south"],
+   :score [3 4 5 6],
+   :low [2 3 4 5],
+   :high [4 5 6 7]}
+  (pj/pose :cohort :score {:color :site})
+  pj/lay-bar
+  (pj/lay-errorbar {:y-min :low, :y-max :high, :position :dodge})))
+
+
+(deftest
+ t30_l288
+ (is
+  ((fn
+    [v]
+    (let
+     [outlines
+      (fn
+       [pose]
+       (->>
+        (pj/plot pose)
+        (tree-seq coll? seq)
+        (filter map?)
+        (keep :points)
+        (filter string?)
+        (map
+         (fn
+          [s]
+          (mapv
+           (fn*
+            [p1__78085#]
+            (mapv parse-double (str/split p1__78085# #",")))
+           (str/split s #" "))))))
+      bar-centers
+      (fn
+       [pose]
+       (->>
+        (outlines pose)
+        (filter (fn* [p1__78086#] (= 5 (count p1__78086#))))
+        (map
+         (fn
+          [corners]
+          (let
+           [xs (map first corners)]
+           (/ (+ (apply min xs) (apply max xs)) 2))))
+        sort))
+      error-bar-xs
+      (fn
+       [pose]
+       (->>
+        (outlines pose)
+        (filter
+         (fn*
+          [p1__78087#]
+          (and
+           (= 2 (count p1__78087#))
+           (= (ffirst p1__78087#) (first (second p1__78087#))))))
+        (map ffirst)
+        sort))
+      aligned?
+      (fn
+       [pose]
+       (let
+        [centers (bar-centers pose) xs (error-bar-xs pose)]
+        (and
+         (= 4 (count centers) (count xs))
+         (every?
+          (fn* [p1__78088#] (< (abs p1__78088#) 0.1))
+          (map - centers xs)))))]
+     (and
+      (aligned? v)
+      (not (aligned? (update-in v [:layers 1] dissoc :position))))))
+   v29_l279)))
+
+
+(def
+ v32_l329
  (kind/table
   {:column-names ["Key" "Description"],
    :row-maps
@@ -189,11 +341,11 @@
      "Description" (get layer-type/layer-mapping-docs k)})}))
 
 
-(deftest t28_l259 (is ((fn [t] (pos? (count (:row-maps t)))) v27_l252)))
+(deftest t33_l336 (is ((fn [t] (pos? (count (:row-maps t)))) v32_l329)))
 
 
 (def
- v30_l268
+ v35_l344
  (kind/table
   {:column-names ["Layer type" "Additional keys"],
    :row-maps
@@ -207,11 +359,17 @@
     {"Layer type" (kind/code (pr-str k)), "Additional keys" accepts})}))
 
 
-(deftest t31_l278 (is ((fn [t] (pos? (count (:row-maps t)))) v30_l268)))
+(deftest
+ t36_l354
+ (is
+  ((fn
+    [t]
+    (= (count layer-type/layer-type-order) (count (:row-maps t))))
+   v35_l344)))
 
 
 (def
- v33_l283
+ v38_l359
  (kind/table
   {:column-names ["Key" "Description"],
    :row-maps
@@ -221,7 +379,7 @@
 
 
 (deftest
- t34_l290
+ t39_l366
  (is
   ((fn
     [t]
@@ -236,4 +394,4 @@
       (= (count documented) (count (:row-maps t)))
       (empty? (remove documented in-use))
       (empty? (remove in-use documented)))))
-   v33_l283)))
+   v38_l359)))

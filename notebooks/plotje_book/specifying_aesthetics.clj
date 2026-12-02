@@ -740,10 +740,19 @@ integer-named
     (pj/lay-point :height :weight {:size {:column :weight :scale :log}}))
 
 (kind/test-last
- [(fn [fr] (= :log (-> fr
-                       pj/plan
-                       :size-legend
-                       :scale-type)))])
+ [(fn [fr] (and (= :log (-> fr
+                            pj/plan
+                            :size-legend
+                            :scale-type))
+                ;; Another layer mapping :size and naming no scale reads
+                ;; the same one.
+                (= [{:type :log} {:type :log}]
+                   (->> (pj/lay-point fr :height :weight {:size :height})
+                        pj/plan
+                        :panels
+                        first
+                        :layers
+                        (mapv :size-scale)))))])
 
 ;; A spec is the same map `pj/scale` takes -- the same keys, checked
 ;; the same way -- so a mapping can set the range an aesthetic spans
@@ -787,8 +796,11 @@ integer-named
                          (pj/lay-point :height :weight {:shape :species})
                          (pj/scale :shape {:values [:blob]}))]))))])
 
-;; A type written here applies to **that one mapping** only. `pj/scale`
-;; sets the scale on
+;; A scale written in a layer's mapping is not private to that layer. An
+;; aesthetic has one scale, so another layer that maps `:size` and names
+;; no scale is drawn through the scale written here too --
+;; [Scales](./plotje_book.scales.html#one-legend-per-aesthetic) shows
+;; this. `pj/scale` sets the scale on
 ;; the pose it is called on and everything below: called on the pose
 ;; you are building, it covers the whole plot; called on one cell
 ;; before the cells are arranged, that cell alone. Where
@@ -842,12 +854,12 @@ integer-named
 
 ;; ### Aesthetics with no scale
 ;;
-;; Two aesthetics have no scale at all, so a `:scale` written on either
+;; Three aesthetics have no scale at all, so a `:scale` written on any
 ;; of them reports an error.
 ;;
-;; `:text` draws a label as it stands, whether the label comes from a
-;; column or is written in the mapping. `:group` splits a layer into one
-;; drawn group per value and draws nothing of its own.
+;; `:text` and `:tooltip` draw a label as it stands, whether the label
+;; comes from a column or is written in the mapping. `:group` splits a
+;; layer into one drawn group per value and draws nothing of its own.
 
 (try
   (pj/lay-text plants :height :weight {:text {:column :species :scale false}})
@@ -855,10 +867,20 @@ integer-named
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #":text has no scale to set" m))])
+ [(fn [m]
+    (and (re-find #":text has no scale to set" m)
+         (every? (fn [aesthetic]
+                   (try (pj/lay-point plants :height :weight
+                                      {aesthetic {:column :species :scale false}})
+                        false
+                        (catch clojure.lang.ExceptionInfo e
+                          (re-find #"has no scale to set" (ex-message e)))))
+                 [:tooltip :group])))])
 
-;; Both still take the full form's source key, which is what settles a
-;; column name that could be read as a value.
+;; All three still take the full form's source key, which is what settles
+;; a column name that could be read as a value. The range endpoints, such
+;; as `:x-end` and `:y-min`, take no `:scale` of their own either: they are
+;; read through the scale of `:x` or `:y`.
 
 ;; ## The role of each aesthetic
 

@@ -549,12 +549,24 @@
 (deftest
  t86_l742
  (is
-  ((fn [fr] (= :log (-> fr pj/plan :size-legend :scale-type)))
+  ((fn
+    [fr]
+    (and
+     (= :log (-> fr pj/plan :size-legend :scale-type))
+     (=
+      [{:type :log} {:type :log}]
+      (->>
+       (pj/lay-point fr :height :weight {:size :height})
+       pj/plan
+       :panels
+       first
+       :layers
+       (mapv :size-scale)))))
    v85_l739)))
 
 
 (def
- v88_l753
+ v88_l762
  (->
   plants
   (pj/lay-point
@@ -564,7 +576,7 @@
 
 
 (deftest
- t89_l757
+ t89_l766
  (is
   ((fn
     [fr]
@@ -584,11 +596,11 @@
         pj/plan
         :size-legend
         :entries
-        (mapv (fn* [p1__81669#] (* 2 (:magnitude p1__81669#))))))
+        (mapv (fn* [p1__78341#] (* 2 (:magnitude p1__78341#))))))
       (every?
        (fn*
-        [p1__81670#]
-        (re-find #":values does not recognize" (refusal p1__81670#)))
+        [p1__78342#]
+        (re-find #":values does not recognize" (refusal p1__78342#)))
        [(fn*
          []
          (->
@@ -603,11 +615,11 @@
           plants
           (pj/lay-point :height :weight {:shape :species})
           (pj/scale :shape {:values [:blob]})))]))))
-   v88_l753)))
+   v88_l762)))
 
 
 (def
- v91_l815
+ v91_l827
  (->
   plants
   (pj/lay-point
@@ -615,14 +627,14 @@
 
 
 (deftest
- t92_l818
+ t92_l830
  (is
   ((fn [fr] (= :log (-> fr pj/plan :panels first :x-scale :type)))
-   v91_l815)))
+   v91_l827)))
 
 
 (def
- v94_l831
+ v94_l843
  (try
   (->
    plants
@@ -634,14 +646,14 @@
 
 
 (deftest
- t95_l840
+ t95_l852
  (is
   ((fn [m] (re-find #"Layers name different scales for the :x axis" m))
-   v94_l831)))
+   v94_l843)))
 
 
 (def
- v97_l852
+ v97_l864
  (try
   (pj/lay-text
    plants
@@ -652,12 +664,32 @@
 
 
 (deftest
- t98_l857
- (is ((fn [m] (re-find #":text has no scale to set" m)) v97_l852)))
+ t98_l869
+ (is
+  ((fn
+    [m]
+    (and
+     (re-find #":text has no scale to set" m)
+     (every?
+      (fn
+       [aesthetic]
+       (try
+        (pj/lay-point
+         plants
+         :height
+         :weight
+         {aesthetic {:column :species, :scale false}})
+        false
+        (catch
+         clojure.lang.ExceptionInfo
+         e
+         (re-find #"has no scale to set" (ex-message e)))))
+      [:tooltip :group])))
+   v97_l864)))
 
 
 (def
- v100_l873
+ v100_l895
  (kind/table
   {:column-names [:aesthetic :role],
    :row-vectors
@@ -668,11 +700,11 @@
 
 
 (deftest
- t101_l879
+ t101_l901
  (is
   ((fn
     [_]
     (=
      #{:grouping :panel :positional :appearance}
      (set (vals (pj/aesthetic-roles)))))
-   v100_l873)))
+   v100_l895)))
