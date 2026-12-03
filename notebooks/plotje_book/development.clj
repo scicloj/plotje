@@ -121,7 +121,9 @@ graph TD
 ;; ./run_tests.sh
 ;; ```
 ;;
-;; This is equivalent to:
+;; The script runs the namespaces that `test-namespaces` in `build.clj`
+;; names: the two kinds of tests below, and one more generated test.
+;; Continuous integration runs every test namespace it finds under `test/`:
 ;;
 ;; ```bash
 ;; clojure -M:dev:test -m cognitect.test-runner

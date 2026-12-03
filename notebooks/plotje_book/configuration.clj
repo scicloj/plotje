@@ -628,7 +628,24 @@ precedence-point-radius
 ;; mapping, Plotje by default warns and strips it. The `:strict`
 ;; configuration flag turns the warning into a thrown exception -- useful
 ;; in tests or pipelines where a typo should fail loudly rather
-;; than silently render a default plot.
+;; than silently render a default plot. A key is checked when the
+;; function taking it is called, so `:strict` is set around the calls, with
+;; `pj/with-config`, `pj/set-config!` or `plotje.edn`. Written in
+;; `pj/options`, it does not affect the calls that build the pose.
+
+(kind/test-last
+ [(fn [_]
+    (let [table {:a [1 2] :b [3 4]}]
+      (with-out-str
+        (-> table
+            (pj/pose :a :b)
+            (pj/options {:strict true})
+            (pj/lay-point {:not-a-key 1})
+            pj/plot))
+      (try (pj/with-config {:strict true}
+             (pj/lay-point table :a :b {:not-a-key 1}))
+           false
+           (catch clojure.lang.ExceptionInfo _ true))))])
 
 ;; Default behavior: warn and continue. The plot renders normally, and
 ;; the unknown key is dropped with a warning:

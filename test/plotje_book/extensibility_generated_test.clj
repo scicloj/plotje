@@ -178,17 +178,17 @@
        [line]
        (mapv
         (fn*
-         [p1__115388#]
-         (parse-double (second (str/split p1__115388# #","))))
+         [p1__11199#]
+         (parse-double (second (str/split p1__11199# #","))))
         (str/split (:points (second line)) #" ")))
       lines
       (filterv
        (fn*
-        [p1__115389#]
+        [p1__11200#]
         (and
-         (vector? p1__115389#)
-         (= :polyline (first p1__115389#))
-         (< 1 (:stroke-width (second p1__115389#)))))
+         (vector? p1__11200#)
+         (= :polyline (first p1__11200#))
+         (< 1 (:stroke-width (second p1__11200#)))))
        (tree-seq vector? seq v))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -236,8 +236,8 @@
     keys
     (filter
      (fn*
-      [p1__115390#]
-      (and (vector? p1__115390#) (= :computes (second p1__115390#)))))
+      [p1__11201#]
+      (and (vector? p1__11201#) (= :computes (second p1__11201#)))))
     (map first)
     sort
     (mapv
@@ -255,7 +255,7 @@
     (=
      [":bin" ":count" ":density"]
      (mapv
-      (fn* [p1__115391#] (first (get p1__115391# "Stat")))
+      (fn* [p1__11202#] (first (get p1__11202# "Stat")))
       (:row-maps t))))
    v33_l241)))
 
@@ -403,47 +403,138 @@
    v59_l431)))
 
 
+(deftest
+ t62_l492
+ (is
+  ((fn
+    [_]
+    (let
+     [iris
+      (rdatasets/datasets-iris)
+      scatter
+      (pj/pose iris :petal-length :petal-width)
+      returned
+      (fn
+       [pose]
+       (->
+        pose
+        pj/draft
+        :layers
+        first
+        resolve/resolve-draft-layer
+        stat/compute-stat
+        (dissoc :x-domain :y-domain)
+        keys
+        set))]
+     (and
+      (=
+       #{:lines}
+       (returned (pj/lay-smooth scatter {:stat :linear-model})))
+      (=
+       #{:lines :ribbons}
+       (returned
+        (pj/lay-smooth
+         scatter
+         {:stat :linear-model, :confidence-band true})))
+      (= #{:points} (returned (pj/lay-smooth scatter)))
+      (=
+       #{:points :ribbons}
+       (returned (pj/lay-smooth scatter {:confidence-band true})))
+      (=
+       #{:bins :max-count}
+       (returned (pj/lay-histogram iris :petal-length)))
+      (=
+       #{:bars :points :categories :max-count}
+       (returned (pj/lay-bar iris :species)))
+      (=
+       #{:grid :tiles :fill-range}
+       (returned (pj/lay-density-2d scatter))))))
+   v59_l431)))
+
+
 (def
- v62_l492
+ v64_l521
  (def
   scatter-stat
   (-> resolved-layer (assoc :cfg {}) stat/compute-stat)))
 
 
-(def v63_l497 (sort (keys scatter-stat)))
+(def v65_l526 (sort (keys scatter-stat)))
 
 
 (deftest
- t64_l499
- (is ((fn [ks] (= [:points :x-domain :y-domain] ks)) v63_l497)))
+ t66_l528
+ (is ((fn [ks] (= [:points :x-domain :y-domain] ks)) v65_l526)))
 
 
-(def v66_l508 (count (:points scatter-stat)))
+(def v68_l537 (count (:points scatter-stat)))
 
 
-(deftest t67_l510 (is ((fn [n] (= 3 n)) v66_l508)))
+(deftest t69_l539 (is ((fn [n] (= 3 n)) v68_l537)))
 
 
 (def
- v69_l515
+ v71_l544
  (->
   scatter-stat
   :points
   first
-  (update :xs (fn* [p1__115392#] (vec (take 3 p1__115392#))))
-  (update :ys (fn* [p1__115393#] (vec (take 3 p1__115393#))))
-  (update :row-indices (fn* [p1__115394#] (vec (take 3 p1__115394#))))))
+  (update :xs (fn* [p1__11203#] (vec (take 3 p1__11203#))))
+  (update :ys (fn* [p1__11204#] (vec (take 3 p1__11204#))))
+  (update :row-indices (fn* [p1__11205#] (vec (take 3 p1__11205#))))))
 
 
 (deftest
- t70_l522
+ t72_l551
  (is
   ((fn [g] (and (= "setosa" (:color g)) (= [5.1 4.9 4.7] (:xs g))))
-   v69_l515)))
+   v71_l544)))
+
+
+(deftest
+ t74_l586
+ (is
+  ((fn
+    [_]
+    (let
+     [table
+      {:n [1 2 3],
+       :v [4 5 6],
+       :c ["a" "b" "c"],
+       :lo [3 4 5],
+       :hi [5 6 7]}
+      per-row?
+      (fn
+       [pose]
+       (->
+        pose
+        pj/plan
+        :panels
+        first
+        :layers
+        first
+        :groups
+        first
+        (contains? :colors)))]
+     (every?
+      per-row?
+      [(pj/lay-point table :n :v {:color :v})
+       (pj/lay-text table :n :v {:color :v, :text :c})
+       (pj/lay-bar table :c :v {:color :v})
+       (pj/lay-lollipop table :c :v {:color :v})
+       (pj/lay-errorbar
+        table
+        :n
+        :v
+        {:color :v, :y-min :lo, :y-max :hi})
+       (pj/lay-rug table {:x :n, :color :v})
+       (pj/lay-interval-h table :lo :c {:color :v, :x-end :hi})
+       (pj/lay-segment table :n :v {:color :v, :y-end 0})])))
+   v71_l544)))
 
 
 (def
- v72_l565
+ v76_l618
  [(-> scatter-stat :points first :color)
   (->
    grouped-scatter
@@ -458,7 +549,7 @@
 
 
 (deftest
- t73_l579
+ t77_l632
  (is
   ((fn
     [[stat-color plan-group]]
@@ -466,35 +557,35 @@
      (= "setosa" stat-color)
      (= "setosa" (:label plan-group))
      (vector? (:color plan-group))))
-   v72_l565)))
+   v76_l618)))
 
 
 (def
- v75_l598
+ v79_l651
  (->
   (rdatasets/datasets-iris)
   (pj/lay-line :sepal-length {:stat :density})))
 
 
 (deftest
- t76_l601
- (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v75_l598)))
+ t80_l654
+ (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v79_l651)))
 
 
 (def
- v78_l607
+ v82_l660
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :species :sepal-width {:stat :summary})))
 
 
 (deftest
- t79_l610
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v78_l607)))
+ t83_l663
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v82_l660)))
 
 
 (def
- v81_l645
+ v85_l698
  (kind/table
   {:column-names ["Dispatch value" "Output"],
    :row-maps
@@ -511,23 +602,23 @@
        "Output" (pj/mark-doc k)})))}))
 
 
-(deftest t82_l656 (is ((fn [t] (= 22 (count (:row-maps t)))) v81_l645)))
+(deftest t86_l709 (is ((fn [t] (= 22 (count (:row-maps t)))) v85_l698)))
 
 
 (def
- v84_l661
+ v88_l714
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})))
 
 
 (deftest
- t85_l664
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v84_l661)))
+ t89_l717
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v88_l714)))
 
 
 (def
- v87_l668
+ v91_l721
  (let
   [s
    (->
@@ -540,16 +631,16 @@
 
 
 (deftest
- t88_l674
+ t92_l727
  (is
   ((fn
     [m]
     (and (= :point (:mark m)) (number? (get-in m [:style :opacity]))))
-   v87_l668)))
+   v91_l721)))
 
 
 (def
- v90_l701
+ v94_l754
  (kind/table
   {:column-names ["Dispatch value" "Membrane output"],
    :row-maps
@@ -566,11 +657,11 @@
        "Membrane output" (pj/membrane-mark-doc k)})))}))
 
 
-(deftest t91_l712 (is ((fn [t] (= 22 (count (:row-maps t)))) v90_l701)))
+(deftest t95_l765 (is ((fn [t] (= 22 (count (:row-maps t)))) v94_l754)))
 
 
 (def
- v93_l727
+ v97_l780
  (def
   bubble-layer
   (->
@@ -584,7 +675,7 @@
 
 
 (def
- v94_l736
+ v98_l789
  (let
   [groups
    (:groups bubble-layer)
@@ -597,13 +688,13 @@
 
 
 (deftest
- t95_l741
+ t99_l794
  (is
-  ((fn [radii] (= [2.0 8.0] [(first radii) (last radii)])) v94_l736)))
+  ((fn [radii] (= [2.0 8.0] [(first radii) (last radii)])) v98_l789)))
 
 
 (def
- v97_l857
+ v101_l910
  (let
   [layer
    (->
@@ -619,54 +710,54 @@
 
 
 (deftest
- t98_l867
+ t102_l920
  (is
   ((fn [m] (and (= :rule-h (:mark m)) (= 3.0 (:y-intercept m))))
-   v97_l857)))
+   v101_l910)))
 
 
-(def v100_l895 (mark/mark-clip-region :point))
-
-
-(deftest
- t101_l897
- (is ((fn* [p1__115395#] (= :drawing-area p1__115395#)) v100_l895)))
-
-
-(def v102_l899 (mark/mark-clip-region :rug))
+(def v104_l948 (mark/mark-clip-region :point))
 
 
 (deftest
- t103_l901
- (is ((fn* [p1__115396#] (= :panel-box p1__115396#)) v102_l899)))
+ t105_l950
+ (is ((fn* [p1__11206#] (= :drawing-area p1__11206#)) v104_l948)))
+
+
+(def v106_l952 (mark/mark-clip-region :rug))
+
+
+(deftest
+ t107_l954
+ (is ((fn* [p1__11207#] (= :panel-box p1__11207#)) v106_l952)))
 
 
 (def
- v105_l911
+ v109_l964
  (defmethod mark/mark-clip-region :margin-glyph [_] :panel-box))
 
 
-(def v106_l913 (mark/mark-clip-region :margin-glyph))
+(def v110_l966 (mark/mark-clip-region :margin-glyph))
 
 
 (deftest
- t107_l915
- (is ((fn* [p1__115397#] (= :panel-box p1__115397#)) v106_l913)))
+ t111_l968
+ (is ((fn* [p1__11208#] (= :panel-box p1__11208#)) v110_l966)))
 
 
-(def v109_l919 (remove-method mark/mark-clip-region :margin-glyph))
+(def v113_l972 (remove-method mark/mark-clip-region :margin-glyph))
 
 
 (def
- v110_l921
+ v114_l974
  (contains? (methods mark/mark-clip-region) :margin-glyph))
 
 
-(deftest t111_l923 (is (false? v110_l921)))
+(deftest t115_l976 (is (false? v114_l974)))
 
 
 (def
- v113_l947
+ v117_l1000
  (def
   my-plan
   (->
@@ -675,44 +766,44 @@
    pj/plan)))
 
 
-(def v114_l952 (first (pj/plan->plot my-plan :svg {})))
+(def v118_l1005 (first (pj/plan->plot my-plan :svg {})))
 
 
-(deftest t115_l954 (is ((fn [v] (= :svg v)) v114_l952)))
+(deftest t119_l1007 (is ((fn [v] (= :svg v)) v118_l1005)))
 
 
-(def v117_l958 (def my-figure (pj/plan->plot my-plan :svg {})))
+(def v121_l1011 (def my-figure (pj/plan->plot my-plan :svg {})))
 
 
-(def v118_l960 (vector? my-figure))
+(def v122_l1013 (vector? my-figure))
 
 
-(deftest t119_l962 (is ((fn [v] (true? v)) v118_l960)))
+(deftest t123_l1015 (is ((fn [v] (true? v)) v122_l1013)))
 
 
-(def v121_l1020 (def my-membrane (pj/plan->membrane my-plan)))
+(def v125_l1073 (def my-membrane (pj/plan->membrane my-plan)))
 
 
-(def v122_l1022 (pj/membrane? my-membrane))
+(def v126_l1075 (pj/membrane? my-membrane))
 
 
-(deftest t123_l1024 (is ((fn [v] (true? v)) v122_l1022)))
+(deftest t127_l1077 (is ((fn [v] (true? v)) v126_l1075)))
 
 
-(def v124_l1026 (membrane.ui/width my-membrane))
+(def v128_l1079 (membrane.ui/width my-membrane))
 
 
-(deftest t125_l1028 (is ((fn [v] (number? v)) v124_l1026)))
+(deftest t129_l1081 (is ((fn [v] (number? v)) v128_l1079)))
 
 
-(def v126_l1030 (first (pj/membrane->plot my-membrane :svg {})))
+(def v130_l1083 (first (pj/membrane->plot my-membrane :svg {})))
 
 
-(deftest t127_l1032 (is ((fn [v] (= :svg v)) v126_l1030)))
+(deftest t131_l1085 (is ((fn [v] (= :svg v)) v130_l1083)))
 
 
 (def
- v129_l1038
+ v133_l1091
  (def
   shortcut-membrane
   (pj/membrane
@@ -721,14 +812,14 @@
     (pj/lay-point :sepal-length :sepal-width {:color :species})))))
 
 
-(def v130_l1043 (pj/membrane? shortcut-membrane))
+(def v134_l1096 (pj/membrane? shortcut-membrane))
 
 
-(deftest t131_l1045 (is ((fn [v] (true? v)) v130_l1043)))
+(deftest t135_l1098 (is ((fn [v] (true? v)) v134_l1096)))
 
 
 (def
- v133_l1088
+ v137_l1141
  (kind/table
   {:column-names ["Dispatch value" "Scale type"],
    :row-maps
@@ -745,12 +836,12 @@
 
 
 (deftest
- t134_l1098
- (is ((fn [t] (= 3 (count (:row-maps t)))) v133_l1088)))
+ t138_l1151
+ (is ((fn [t] (= 3 (count (:row-maps t)))) v137_l1141)))
 
 
 (def
- v136_l1114
+ v140_l1167
  (kind/table
   {:column-names ["Dispatch value" "Behavior"],
    :row-maps
@@ -768,12 +859,12 @@
 
 
 (deftest
- t137_l1125
- (is ((fn [t] (= 4 (count (:row-maps t)))) v136_l1114)))
+ t141_l1178
+ (is ((fn [t] (= 4 (count (:row-maps t)))) v140_l1167)))
 
 
 (def
- v139_l1137
+ v143_l1190
  (->>
   (methods scicloj.plotje.impl.coord/make-inverse)
   keys
@@ -784,28 +875,28 @@
 
 
 (deftest
- t140_l1144
- (is ((fn [ks] (= [:cartesian :fixed :flip] ks)) v139_l1137)))
+ t144_l1197
+ (is ((fn [ks] (= [:cartesian :fixed :flip] ks)) v143_l1190)))
 
 
 (def
- v142_l1154
+ v146_l1207
  (-> (rdatasets/datasets-iris) (pj/lay-bar :species) (pj/coord :flip)))
 
 
 (deftest
- t143_l1158
+ t147_l1211
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v142_l1154)))
+   v146_l1207)))
 
 
 (def
- v145_l1172
+ v149_l1225
  (kind/table
   {:column-names ["Dispatch value" "What it does"],
    :row-maps
@@ -823,12 +914,12 @@
 
 
 (deftest
- t146_l1183
- (is ((fn [t] (= 4 (count (:row-maps t)))) v145_l1172)))
+ t150_l1236
+ (is ((fn [t] (= 4 (count (:row-maps t)))) v149_l1225)))
 
 
 (def
- v148_l1191
+ v152_l1244
  (->
   {:site ["north" "north" "south" "south"],
    :yield [3 5 4 6],
@@ -842,16 +933,16 @@
   ((juxt
     :position
     :dodge-ctx
-    (fn* [p1__115398#] (mapv :dodge-idx (:groups p1__115398#)))))))
+    (fn* [p1__11209#] (mapv :dodge-idx (:groups p1__11209#)))))))
 
 
 (deftest
- t149_l1202
- (is ((fn [v] (= [:dodge {:n-groups 2} [0 1]] v)) v148_l1191)))
+ t153_l1255
+ (is ((fn [v] (= [:dodge {:n-groups 2} [0 1]] v)) v152_l1244)))
 
 
 (def
- v151_l1216
+ v155_l1269
  (defmethod
   stat/compute-stat
   :quantile
@@ -860,7 +951,7 @@
 
 
 (def
- v152_l1219
+ v156_l1272
  (defmethod
   stat/compute-stat
   [:quantile :doc]
@@ -868,32 +959,32 @@
   "Quantile regression bands"))
 
 
-(def v154_l1224 (pj/stat-doc :quantile))
+(def v158_l1277 (pj/stat-doc :quantile))
 
 
 (deftest
- t155_l1226
- (is ((fn [v] (= "Quantile regression bands" v)) v154_l1224)))
+ t159_l1279
+ (is ((fn [v] (= "Quantile regression bands" v)) v158_l1277)))
 
 
-(def v157_l1234 (remove-method stat/compute-stat [:quantile :doc]))
+(def v161_l1287 (remove-method stat/compute-stat [:quantile :doc]))
 
 
-(def v158_l1236 (pj/stat-doc :quantile))
+(def v162_l1289 (pj/stat-doc :quantile))
 
 
-(deftest t159_l1238 (is ((fn [v] (= "(no description)" v)) v158_l1236)))
+(deftest t163_l1291 (is ((fn [v] (= "(no description)" v)) v162_l1289)))
 
 
-(def v161_l1244 (remove-method stat/compute-stat :quantile))
+(def v165_l1297 (remove-method stat/compute-stat :quantile))
 
 
 (def
- v162_l1246
+ v166_l1299
  (count
   (remove
    #{:default}
    (filter keyword? (keys (methods stat/compute-stat))))))
 
 
-(deftest t163_l1248 (is ((fn [v] (= 11 v)) v162_l1246)))
+(deftest t167_l1301 (is ((fn [v] (= 11 v)) v166_l1299)))

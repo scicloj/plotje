@@ -138,7 +138,23 @@
                                                                    extra)))))]
                            (not= (draw :identity) (draw :dodge))))]
            (and (not-any? #(dodges? % {})
-                          [pj/lay-line pj/lay-step pj/lay-area pj/lay-tile pj/lay-summary])
+                          [pj/lay-line pj/lay-step pj/lay-area pj/lay-tile pj/lay-summary
+                           pj/lay-ridgeline])
+                (let [measured {:n [1 2 3 4 5 6 7 8]
+                                :v [2 3 1 4 3 5 2 6]
+                                :site ["p" "p" "q" "q" "p" "p" "q" "q"]}
+                      same? (fn [lay & columns]
+                              (apply = (for [position [:identity :dodge]]
+                                         (pj/plot (apply lay measured
+                                                         (concat columns
+                                                                 [{:group :site
+                                                                   :position position}]))))))]
+                  (and (same? pj/lay-rug :n)
+                       (same? pj/lay-histogram :n)
+                       (same? pj/lay-density :n)
+                       (same? pj/lay-smooth :n :v)
+                       (same? pj/lay-density-2d :n :v)
+                       (same? pj/lay-contour :n :v)))
                 (not (dodges? pj/lay-text {:text :site}))
                 (not (dodges? pj/lay-label {:text :site}))
                 (dodges? pj/lay-point {})
@@ -166,8 +182,8 @@
 ;;
 ;;   Only `lay-point` varies a radius or an opacity from row to row, so
 ;;   `{:size {:column :r :scale false}}` -- the column's own values as
-;;   radii -- reports an error on any other layer type, rather than a
-;;   warning: there is no reading for it at all. The warning and the
+;;   radii -- reports an error on any other layer type that accepts
+;;   `:size`, rather than a warning: there is no reading for it at all. The warning and the
 ;;   error both name the `:point` mark. The marks that vary a radius or
 ;;   an opacity per row are read from the registry,
 ;;   where each layer type declares what its mark varies under
@@ -215,7 +231,9 @@
 ;;   with `pj/lay-segment` and its `:x-end` and `:y-end`.
 ;;
 ;; - `:position :dodge` is accepted and draws no offset on `lay-line`,
-;;   `lay-step`, `lay-area`, `lay-tile`, `lay-rug` and `lay-summary`.
+;;   `lay-step`, `lay-area`, `lay-tile`, `lay-rug`, `lay-summary`,
+;;   `lay-ridgeline`, `lay-histogram`, `lay-density`, `lay-smooth`,
+;;   `lay-density-2d` and `lay-contour`.
 ;;   `lay-text` and `lay-label` are dodged along with a dodged layer of
 ;;   the same panel, such as bars, and not on their own. `lay-point`
 ;;   honours it on a categorical x, and ignores it on a numeric x,
@@ -278,7 +296,9 @@
 ;; - One pose reads an aesthetic through one scale. Two layers asking
 ;;   for different scales on `:size`, `:alpha`, `:color` or `:fill`
 ;;   report an error rather than draw, since a plot has one legend per
-;;   aesthetic. Two layers naming different scales for `:x` or `:y`
+;;   aesthetic. Two layers asking for different scales on `:shape` are
+;;   drawn with no message, and the legend shows the symbols of the
+;;   first. Two layers naming different scales for `:x` or `:y`
 ;;   report an error as well, because a panel has one of each axis.
 ;;   Workaround in every case: put the layers in separate poses with
 ;;   `pj/arrange`, and write each cell's scale on that cell. A cell

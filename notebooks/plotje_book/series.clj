@@ -1377,5 +1377,5 @@ sales-by-region
 ;;   values
 ;; - [Arranging Poses](./plotje_book.composition.html) -- `pj/arrange`
 ;;   and grids of poses
-;; - [Placing Marks](./plotje_book.placing_marks.html) -- every
-;;   position adjustment in full
+;; - [Layer Types](./plotje_book.layer_types.html#positions) -- the
+;;   position adjustments

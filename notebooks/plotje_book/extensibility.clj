@@ -466,7 +466,9 @@ graph LR
 
 ;; | Shape | Carries | Produced by | Read by |
 ;; |:------|:--------|:------------|:--------|
-;; | `:points` | a vector of point groups | `:identity`, `:linear-model`, `:loess`, `:density`, `:summary`, `:count` | the point-reading marks: `:point`, `:line`, `:step`, `:area`, `:text`, `:rug`, `:lollipop`, `:errorbar`, `:pointrange`, `:interval-h`, `:segment` |
+;; | `:points` | a vector of point groups | `:identity`, `:loess`, `:density`, `:summary`, `:count` | the point-reading marks: `:point`, `:line`, `:step`, `:area`, `:text`, `:rug`, `:lollipop`, `:errorbar`, `:pointrange`, `:interval-h`, `:segment` |
+;; | `:lines` | the two ends of a fitted line, per group | `:linear-model` | `:line` |
+;; | `:ribbons` | a confidence band, per group | `:linear-model`, `:loess`, with `{:confidence-band true}` | `:line` |
 ;; | `:bins` | histogram bins, per group | `:bin` | `:bar` |
 ;; | `:bars` with `:categories` | a count per category, per group | `:count` | `:rect`, when counting |
 ;; | `:boxes` with `:categories` | a five-number summary per category | `:boxplot` | `:boxplot` |
@@ -480,13 +482,40 @@ graph LR
 ;; reads `:points`.
 ;;
 ;; A stat may also return more than one shape, when its result means
-;; something to more than one family of marks. Two built-ins do:
-;; `:linear-model` returns `:points` for the fitted line and `:ribbons` for
-;; its confidence band, and `:count` returns `:bars` for the bar marks and
-;; `:points` for the point-reading ones. Some stats return values that are
-;; neither domain nor geometry: `:bin` reports `:max-count`, and
-;; `:density-2d` reports the `:grid` it estimated over.
-;;
+;; something to more than one family of marks: `:count` returns `:bars`
+;; for the bar marks and `:points` for the point-reading ones. Given
+;; `{:confidence-band true}`, `:linear-model` and `:loess` return
+;; `:ribbons` beside the fitted line or curve. Some stats return values
+;; that are neither domain nor geometry: `:bin` and `:count` report
+;; `:max-count`, and `:density-2d` reports the `:grid` it estimated over.
+
+(kind/test-last
+ [(fn [_]
+    (let [iris (rdatasets/datasets-iris)
+          scatter (pj/pose iris :petal-length :petal-width)
+          returned (fn [pose]
+                     (-> pose
+                         pj/draft
+                         :layers
+                         first
+                         resolve/resolve-draft-layer
+                         stat/compute-stat
+                         (dissoc :x-domain :y-domain)
+                         keys
+                         set))]
+      (and (= #{:lines} (returned (pj/lay-smooth scatter {:stat :linear-model})))
+           (= #{:lines :ribbons}
+              (returned (pj/lay-smooth scatter {:stat :linear-model
+                                                :confidence-band true})))
+           (= #{:points} (returned (pj/lay-smooth scatter)))
+           (= #{:points :ribbons}
+              (returned (pj/lay-smooth scatter {:confidence-band true})))
+           (= #{:bins :max-count} (returned (pj/lay-histogram iris :petal-length)))
+           (= #{:bars :categories :points :max-count}
+              (returned (pj/lay-bar iris :species)))
+           (= #{:tiles :fill-range :grid}
+              (returned (pj/lay-density-2d scatter))))))])
+
 ;; The grouped scatter's stat, computed by hand:
 
 (def scatter-stat
@@ -546,13 +575,37 @@ graph LR
 ;; |:----|:-------------|:--------|
 ;; | `:color` | the layer is grouped | every mark, to choose the group's color |
 ;; | `:labels` | the layer maps `:text`, or the stat computes one per point | `:text` |
-;; | `:ymins`, `:ymaxs` | `:y-min` and `:y-max` map columns | `:errorbar`, `:pointrange` |
+;; | `:ymins`, `:ymaxs` | `:y-min` and `:y-max` map columns, or the stat computes them, as `:summary` does | `:errorbar`, `:pointrange` |
 ;; | `:sizes` | `:size` maps a column | `:point` |
 ;; | `:alphas` | `:alpha` maps a column | `:point` |
 ;; | `:shapes` | `:shape` maps a column | `:point` |
-;; | `:color-values` | `:color` maps a numerical column | `:point`, `:interval-h` |
+;; | `:color-values` | `:color` maps a numerical column | `:point`, `:text`, `:rect` for value bars, `:lollipop`, `:errorbar`, `:rug`, `:interval-h`, `:segment` |
 ;; | `:x-ends` | `:x-end` maps a column | `:interval-h`, `:segment` |
 ;; | `:y-ends` | `:y-end` maps a column | `:segment` |
+
+(kind/test-last
+ [(fn [_]
+    ;; The marks listed as reading :color-values give each row a color.
+    (let [table {:n [1 2 3] :v [4 5 6] :c ["a" "b" "c"] :lo [3 4 5] :hi [5 6 7]}
+          per-row? (fn [pose]
+                     (-> pose
+                         pj/plan
+                         :panels
+                         first
+                         :layers
+                         first
+                         :groups
+                         first
+                         (contains? :colors)))]
+      (every? per-row?
+              [(pj/lay-point table :n :v {:color :v})
+               (pj/lay-text table :n :v {:color :v :text :c})
+               (pj/lay-bar table :c :v {:color :v})
+               (pj/lay-lollipop table :c :v {:color :v})
+               (pj/lay-errorbar table :n :v {:color :v :y-min :lo :y-max :hi})
+               (pj/lay-rug table {:x :n :color :v})
+               (pj/lay-interval-h table :lo :c {:color :v :x-end :hi})
+               (pj/lay-segment table :n :v {:color :v :y-end 0})])))])
 
 ;; #### `:color` in a stat result is a category, not a color
 ;;

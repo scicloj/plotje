@@ -325,7 +325,7 @@
 
 ;; Grouping applies to the numbers that measure something: tick labels on
 ;; a numeric axis, the text `pj/lay-text` and `pj/lay-label` take from a
-;; column, and the values a size or alpha legend prints. Category names,
+;; column, and the values a size, alpha or gradient legend prints. Category names,
 ;; color and shape legend labels, and facet strip labels are left alone,
 ;; because those name a group rather than measure it.
 ;;
@@ -373,9 +373,17 @@
      sort)
 
 (kind/test-last
- [(fn [texts] (= ["100,000" "200,000" "300,000" "400,000" "500,000"
+ [(fn [texts]
+    (and (= ["100,000" "200,000" "300,000" "400,000" "500,000"
                   "600,000" "700,000" "800,000"]
-                 (vec texts)))])
+                 (vec texts))
+            ;; A gradient legend groups its numbers too.
+            (some #{"40,000"}
+                  (-> {:xx [1 2 3] :yy [1 2 3] :volume [1000 25000 99000]}
+                      (pj/lay-point :xx :yy {:color :volume})
+                      (pj/options {:thousands-separator ","})
+                      pj/svg-summary
+                      :texts))))])
 
 ;; ## Writing the decimal point
 

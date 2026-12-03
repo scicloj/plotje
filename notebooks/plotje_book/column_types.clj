@@ -334,9 +334,24 @@
                                :counts
                                (mapv :count)))))])
 
-;; Two numerical columns are a scatter, which is the case every
-;; combination not listed above falls back to.
-;;
+;; A categorical column against a temporal one is summarised as a
+;; boxplot too. Two numerical columns are a scatter, and so is every
+;; combination not named above: two categorical columns, two temporal
+;; ones, and a numerical x against a temporal y.
+
+(kind/test-last
+ [(fn [_]
+    (let [table {:n [1 2 3 4]
+                 :m [2 4 3 5]
+                 :c ["a" "b" "a" "b"]
+                 :d ["p" "p" "q" "q"]
+                 :t (:k temporal)
+                 :u (reverse (:k temporal))}
+          mark (fn [x y] (inferred-mark (pj/pose table x y)))]
+      (and (= [:boxplot :boxplot] [(mark :c :t) (mark :t :c)])
+           (= [:point :point :point :point]
+              [(mark :n :m) (mark :c :d) (mark :t :u) (mark :n :t)]))))])
+
 ;; Naming a layer type with `pj/lay-*` settles the question instead, and
 ;; the column types then decide only what that layer type does with the
 ;; column.
@@ -366,9 +381,33 @@
 (kind/test-last
  [(fn [v] (= 3 (:polygons (pj/svg-summary v))))])
 
-;; Other layer types need the opposite: `pj/lay-histogram` bins
-;; numbers, and has nothing to bin on a categorical column. [Layer
-;; Types](./plotje_book.layer_types.html) lists what each one needs.
+;; A violin needs a categorical column on either axis too, and
+;; `pj/lay-lollipop`, `pj/lay-summary` and `pj/lay-ridgeline` need one on
+;; `:x`. Other layer types need the opposite: `pj/lay-histogram` bins
+;; numbers, and has nothing to bin on a categorical column.
+;; `pj/lay-density`, `pj/lay-smooth`, `pj/lay-density-2d`,
+;; `pj/lay-contour`, and a `pj/lay-tile` that counts rows need numerical
+;; or temporal columns as well. The error names the column and what the
+;; layer type needs.
+
+(kind/test-last
+ [(fn [_]
+    (let [table {:n [1 2 3 4 5 6]
+                 :m [2 4 3 5 4 6]
+                 :c ["a" "a" "a" "b" "b" "b"]}
+          message (fn [lay & args]
+                    (try (pj/plot (apply lay table args))
+                         nil
+                         (catch clojure.lang.ExceptionInfo e (ex-message e))))]
+      (and (every? #(re-find #"requires a categorical" (message % :n :m))
+                   [pj/lay-violin pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
+           (nil? (message pj/lay-violin :m :c))
+           (every? #(re-find #"requires a categorical :x" (message % :m :c))
+                   [pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
+           (every? #(re-find #"requires a numeric column" (message % :c))
+                   [pj/lay-histogram pj/lay-density])
+           (every? #(re-find #"requires a numeric column" (message % :c :m))
+                   [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))])
 
 ;; ## Overriding the inferred type
 
@@ -563,5 +602,5 @@
 ;;   -- what a mapping is, and how a column reaches an aesthetic
 ;; - [Inference Rules](./plotje_book.inference_rules.html#column-types) --
 ;;   the datatype-by-datatype table behind the three types
-;; - [Layer Types](./plotje_book.layer_types.html) -- which layer types
-;;   need which kind of axis
+;; - [Layer Types](./plotje_book.layer_types.html) -- the mark, stat and
+;;   position of each layer type, and the keys it accepts

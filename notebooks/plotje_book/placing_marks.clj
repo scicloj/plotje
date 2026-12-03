@@ -12,8 +12,9 @@
 ;; - code that needs to know where a value was drawn, so that it can draw
 ;;   something else beside it
 ;;
-;; Most of what follows works on any layer type. Two things here are
-;; text-only, and both are marked where they appear: the anchor options
+;; Most of what follows works on any layer type. The exceptions are
+;; marked where they appear: `:dx` and `:dy` are accepted by seven layer
+;; types, and two things here are text-only, the anchor options
 ;; `:align-x` and `:align-y`, and the `:fit-text-domain` setting that
 ;; makes room for a label at the end of an axis. Text runs into placement
 ;; problems first, because a label is drawn at the coordinates of another
@@ -166,7 +167,8 @@
 ;; `:dx` and `:dy` shift a mark in the axis's own units. The amount is
 ;; added to the data value before the scales run, so on an axis of
 ;; weights in thousands of pounds, `{:dx 0.08}` moves the mark along by
-;; 0.08 of a thousand pounds.
+;; 0.08 of a thousand pounds. The layer types that accept `:dx` and `:dy`
+;; are point, line, segment, smooth, errorbar, text and label.
 ;;
 ;; `:offset-x` and `:offset-y` shift a mark by a distance on the page,
 ;; measured in drawing units after the scales have run, so
@@ -191,7 +193,12 @@ cars
 (kind/test-last
  [(fn [ds] (and (= 6 (tc/row-count ds))
                 (= [1.935 5.424] [(apply min (ds :wt)) (apply max (ds :wt))])
-                (= [79.0 460.0] [(apply min (ds :disp)) (apply max (ds :disp))])))])
+                (= [79.0 460.0] [(apply min (ds :disp)) (apply max (ds :disp))])
+                ;; The layer types named above as taking :dx and :dy.
+                (= #{:point :line :segment :smooth :errorbar :text :label}
+                   (set (for [[layer-type {:keys [accepts]}] (pj/registered-layer-types)
+                              :when (every? (set accepts) [:dx :dy])]
+                          layer-type)))))])
 
 ;; Here each car is labelled with its name, and the labels are shifted
 ;; along the weight axis by `:dx`. A `:dx` of 0.08 happens to be about
@@ -922,8 +929,7 @@ scatter
 ;; because of how a label is drawn -- two bars in the same category, for
 ;; example. Those are separated by a **position adjustment**: `:dodge`,
 ;; `:stack`, `:fill`, and the related `:jitter`. A position adjustment
-;; moves marks relative to each other by a rule, before the scales run,
-;; and the [Layer Types](./plotje_book.layer_types.html#positions) and
+;; moves marks relative to each other by a rule, and the [Layer Types](./plotje_book.layer_types.html#positions) and
 ;; [Core Concepts](./plotje_book.core_concepts.html#mark-stat-and-position) chapters cover them.
 ;; An offset is different: it moves a whole layer by one fixed distance
 ;; on the page.

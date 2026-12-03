@@ -40,12 +40,39 @@
          (not= (draw :identity) (draw :dodge))))]
       (and
        (not-any?
-        (fn* [p1__11193#] (dodges? p1__11193# {}))
+        (fn* [p1__80430#] (dodges? p1__80430# {}))
         [pj/lay-line
          pj/lay-step
          pj/lay-area
          pj/lay-tile
-         pj/lay-summary])
+         pj/lay-summary
+         pj/lay-ridgeline])
+       (let
+        [measured
+         {:n [1 2 3 4 5 6 7 8],
+          :v [2 3 1 4 3 5 2 6],
+          :site ["p" "p" "q" "q" "p" "p" "q" "q"]}
+         same?
+         (fn
+          [lay & columns]
+          (apply
+           =
+           (for
+            [position [:identity :dodge]]
+            (pj/plot
+             (apply
+              lay
+              measured
+              (concat
+               columns
+               [{:group :site, :position position}]))))))]
+        (and
+         (same? pj/lay-rug :n)
+         (same? pj/lay-histogram :n)
+         (same? pj/lay-density :n)
+         (same? pj/lay-smooth :n :v)
+         (same? pj/lay-density-2d :n :v)
+         (same? pj/lay-contour :n :v)))
        (not (dodges? pj/lay-text {:text :site}))
        (not (dodges? pj/lay-label {:text :site}))
        (dodges? pj/lay-point {})

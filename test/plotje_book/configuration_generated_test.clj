@@ -591,8 +591,31 @@
 (deftest t126_l614 (is (true? v125_l610)))
 
 
+(deftest
+ t128_l636
+ (is
+  ((fn
+    [_]
+    (let
+     [table {:a [1 2], :b [3 4]}]
+     (with-out-str
+      (->
+       table
+       (pj/pose :a :b)
+       (pj/options {:strict true})
+       (pj/lay-point {:not-a-key 1})
+       pj/plot))
+     (try
+      (pj/with-config
+       {:strict true}
+       (pj/lay-point table :a :b {:not-a-key 1}))
+      false
+      (catch clojure.lang.ExceptionInfo _ true))))
+   v125_l610)))
+
+
 (def
- v128_l636
+ v130_l653
  (pj/with-config
   {:strict false}
   (->
@@ -603,12 +626,12 @@
 
 
 (deftest
- t129_l642
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v128_l636)))
+ t131_l659
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v130_l653)))
 
 
 (def
- v131_l646
+ v133_l663
  (pj/with-config
   {:strict true}
   (try
@@ -621,7 +644,7 @@
 
 
 (deftest
- t132_l654
+ t134_l671
  (is
   ((fn
     [msg]
@@ -657,4 +680,4 @@
         (fn* [] (pj/facet (base-plot) :species {:nonsense-key 42}))
         (fn* [] (pj/arrange [(base-plot)] {:nonsense-key 42}))
         (fn* [] (pj/plot (base-plot) {:nonsense-key 42}))]))))
-   v131_l646)))
+   v133_l663)))

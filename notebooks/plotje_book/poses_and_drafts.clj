@@ -414,9 +414,12 @@ annotated
 
 ;; The pose and draft schemas are documentation rather than
 ;; enforcement. Nothing calls them at runtime, so a pose is
-;; structurally valid by convention: `pj/pose` and the `lay-*`
-;; functions check their own arguments as they build it, and a
-;; mistake surfaces where it is made rather than at a validation gate.
+;; structurally valid by convention. `pj/pose` and the `lay-*` functions
+;; check their own arguments as they build it, and what depends on the
+;; data, such as a column the data lacks, is reported by a later step:
+;; [Where a Mistake Is
+;; Reported](./plotje_book.architecture.html#where-a-mistake-is-reported)
+;; lists which step reports which mistake.
 
 ;; ## See Also
 ;;

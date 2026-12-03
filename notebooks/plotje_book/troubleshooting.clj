@@ -536,9 +536,20 @@
 ;; `:x` and `:y` alone decide which of the two a value draws. A layer
 ;; that gives both as values does not read the data at all, so it draws
 ;; once; a value beside a column applies to each row, so it repeats. A
-;; string `:text` splits the same way: it is the text on a layer of
-;; values alone, and a column name once the layer has data to name a
-;; column in.
+;; string `:text` is the text itself on a layer of values alone. On a
+;; layer that reads data, a string naming one of its columns is that
+;; column, and any other string is drawn at every row.
+
+(kind/test-last
+ [(fn [_]
+    (let [drawn (fn [mapping]
+                  (->> (pj/lay-text {:spend [1 2] :revenue [3 4] "team" ["North" "South"]}
+                                    :spend :revenue mapping)
+                       pj/svg-summary
+                       :texts
+                       (filter #{"North" "South" "note"})))]
+      (and (= ["North" "South"] (drawn {:text "team"}))
+           (= ["note" "note"] (drawn {:text "note"})))))])
 
 ;; A value given for `:x` or `:y` is a data value like any other, so it
 ;; takes part in the axis domains: a note placed beyond the data widens the axis
@@ -790,9 +801,9 @@
 
 (kind/test-last [(fn [v] (= 3 (:polygons (pj/svg-summary v))))])
 
-;; **Fix**: Sort the dataset ascending before plotting -- the
-;; ascending order shows up top-to-bottom on the flipped axis,
-;; so the biggest value lands at the top:
+;; **Fix**: Sort the dataset ascending before plotting. The rows are
+;; drawn from the bottom up, so the biggest value, now the last row,
+;; lands at the top:
 
 (-> [{:category "A" :value 100}
      {:category "B" :value 50}
@@ -1215,8 +1226,9 @@
 ;;   gallon) shares a y axis with `:year`. This case prints a Note,
 ;;   naming the columns and the `pj/facet` call that gives each a panel,
 ;;   where one column takes less than a twentieth of the axis.
-;; - **Layers that specify their own colour.** No layer gets a legend
-;;   entry naming its columns; the axis title still names every column.
+;; - **Layers that specify their own colour.** A layer that specifies its
+;;   colour gets no legend entry naming its columns; the axis title still
+;;   names every column.
 ;; - **A layer beside a series, on another column.** The layer is drawn
 ;;   on the panel of the series, on the axis of the values of the
 ;;   series. With no `:color` specified the layer takes a colour and a

@@ -667,10 +667,11 @@ my-pose
 ;; value in an `:x` or `:y` slot, a rule's `:x-intercept`, a band's
 ;; `:x-min` and `:x-max`, the amount a [Shift](#shift) moves a mark by,
 ;; and the coordinate `pj/to-drawing` is asked about. To name a
-;; category rather than count places to it, write the value in full as
-;; `{:value ...}` -- which matters where the categories are themselves
+;; category on `:x` or `:y` rather than count places to it, write the
+;; value in full as `{:value ...}` -- which matters where the categories are themselves
 ;; numbers, since `{:value "2021"}` is a band and `2021` a place far
-;; past the last one.
+;; past the last one. A rule and a band take a number only, so on a
+;; categorical axis the place is counted.
 ;;
 ;; A place adds no category to the axis. The note below sits between
 ;; the first band and the second, and the axis still carries three:
@@ -802,10 +803,10 @@ my-pose
 ;; ## Jitter
 ;;
 ;; **Jitter** adds random offsets in drawing units to reduce
-;; overplotting. Unlike `:position` and a `:dx` shift, jitter operates after
-;; scaling (not in data space) and is deterministic -- seeded by a
-;; hash of the group's color so repeated renders produce identical
-;; output.
+;; overplotting. A `:dx` shift and the `:stack` and `:fill` positions
+;; change values in data space; jitter moves the marks after the scales
+;; have run. Jitter is deterministic -- seeded by a hash of the group's
+;; color, so repeated renders produce identical output.
 ;;
 ;; On categorical x-axes, jitter is applied along the band axis only.
 
@@ -1645,7 +1646,7 @@ my-plot
 ;;
 ;; | Term | What | Key functions |
 ;; |:-----|:-----|:-------------|
-;; | Pose | Composable value: data + mapping + layers (+ inner poses) | All `pj/` functions return poses |
+;; | Pose | Composable value: data + mapping + layers (+ inner poses) | `pj/pose`, `pj/lay-*`, `pj/facet`, `pj/arrange`, `pj/options`, `pj/scale`, `pj/coord` return poses |
 ;; | Leaf pose | Pose with no sub-poses; it draws one panel, which a facet multiplies | `pj/pose`, `pj/lay-*` |
 ;; | Composite pose | Pose containing other poses (in `:poses`) and a layout | `pj/arrange`, `pj/marginal` |
 ;; | Mapping | Column-to-aesthetic association on a pose or layer | `pj/pose` mapping, `pj/lay-*` mapping |
@@ -1687,8 +1688,8 @@ my-plot
 ;; | Row filter | The rows a pose draws, by column values | `:where` on a pose or a cell |
 ;; | Marginal | A distribution of a panel's `:x` or `:y` column, drawn above it or beside it on a shared axis | `pj/marginal` |
 ;; | Share scales | Make the panels of a facet, or the sibling poses of a composite, share data ranges across named axes | `:share-scales` in `:opts` |
-;; | Annotation | Reference marks (rules, bands); where they draw is a written value in `:mapping` today, data-driven planned | `pj/lay-rule-*`, `pj/lay-band-*` |
-;; | Legend | Color/size/alpha key from aesthetic mappings | Automatic in plan |
+;; | Annotation | A mark that explains the plot rather than showing data: a rule, a band, a note | `pj/lay-rule-*`, `pj/lay-band-*`, `pj/lay-text`, `pj/lay-label` |
+;; | Legend | The key that explains a scale: which color, size, opacity or shape stands for which value | Automatic in plan |
 ;; | Plot options | Title, subtitle, caption, labels, dimensions | `pj/options` |
 ;; | Layer settings | The keys of the map passed to `pj/lay-*` that are not aesthetics: `:stat`, `:position`, `:bins`, `:data` | `pj/lay-*` mapping |
 ;; | Theme | Visual styling: background, grid, fonts | `:theme` in `pj/options` |
