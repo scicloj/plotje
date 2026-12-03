@@ -672,16 +672,16 @@
 (def
  v95_l525
  (->
-  (rdatasets/datasets-chickwts)
-  (pj/pose :feed)
+  (rdatasets/ggplot2-mpg)
+  (pj/pose :class)
   pj/lay-bar
   (pj/coord :polar)
-  (pj/options {:title "Chick Count by Feed (Rose)"})))
+  (pj/options {:title "Car Count by Class (Rose)"})))
 
 
 (deftest
  t96_l531
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v95_l525)))
+ (is ((fn [v] (= 7 (:polygons (pj/svg-summary v)))) v95_l525)))
 
 
 (def
@@ -1644,13 +1644,13 @@
 (def
  v246_l1219
  (->
-  (rdatasets/datasets-chickwts)
-  (pj/pose :feed :weight {:color :feed})
+  (rdatasets/ggplot2-mpg)
+  (pj/pose :class :hwy {:color :class})
   pj/lay-boxplot
   (pj/options
-   {:title "Chick Weight by Feed Type",
-    :x-label "Feed",
-    :y-label "Weight (g)"})))
+   {:title "Highway MPG by Vehicle Class",
+    :x-label "Class",
+    :y-label "Highway MPG"})))
 
 
 (deftest
@@ -1948,30 +1948,31 @@
 (def
  v292_l1431
  (->
-  (rdatasets/datasets-chickwts)
-  (tc/group-by [:feed])
-  (tc/aggregate {:mean-weight (fn [ds] (dfn/mean (ds :weight)))})
-  (pj/lay-lollipop :feed :mean-weight)
+  (rdatasets/ggplot2-mpg)
+  (tc/group-by [:manufacturer])
+  (tc/aggregate {:mean-hwy (fn [ds] (dfn/mean (ds :hwy)))})
+  (tc/order-by :mean-hwy)
+  (pj/lay-lollipop :manufacturer :mean-hwy)
   (pj/coord :flip)
   (pj/options
-   {:title "Mean Chick Weight by Feed Type",
-    :x-label "Feed",
-    :y-label "Mean Weight (g)"})))
+   {:title "Mean Highway MPG by Manufacturer",
+    :x-label "Manufacturer",
+    :y-label "Mean Highway MPG"})))
 
 
 (deftest
- t293_l1440
+ t293_l1441
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (pos? (:points s)) (pos? (:lines s)))))
+     (and (= 15 (:points s)) (pos? (:lines s)))))
    v292_l1431)))
 
 
 (def
- v295_l1447
+ v295_l1448
  (->
   (rdatasets/datasets-iris)
   (tc/group-by [:species])
@@ -1985,18 +1986,18 @@
 
 
 (deftest
- t296_l1456
+ t296_l1457
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:points s)) (pos? (:lines s)))))
-   v295_l1447)))
+   v295_l1448)))
 
 
 (def
- v298_l1466
+ v298_l1467
  (->
   (rdatasets/datasets-faithful)
   (pj/pose :eruptions :waiting)
@@ -2008,12 +2009,12 @@
 
 
 (deftest
- t299_l1473
- (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v298_l1466)))
+ t299_l1474
+ (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v298_l1467)))
 
 
 (def
- v301_l1482
+ v301_l1483
  (->
   (rdatasets/datasets-faithful)
   (pj/pose :eruptions :waiting)
@@ -2026,18 +2027,18 @@
 
 
 (deftest
- t302_l1490
+ t302_l1491
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 272 (:points s)) (pos? (:visible-tiles s)))))
-   v301_l1482)))
+   v301_l1483)))
 
 
 (def
- v304_l1497
+ v304_l1498
  (->
   (rdatasets/datasets-faithful)
   (pj/pose :eruptions :waiting)
@@ -2050,18 +2051,18 @@
 
 
 (deftest
- t305_l1505
+ t305_l1506
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 272 (:points s)) (pos? (:lines s)))))
-   v304_l1497)))
+   v304_l1498)))
 
 
 (def
- v307_l1512
+ v307_l1513
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :petal-length)
@@ -2073,12 +2074,12 @@
 
 
 (deftest
- t308_l1519
- (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v307_l1512)))
+ t308_l1520
+ (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v307_l1513)))
 
 
 (def
- v310_l1526
+ v310_l1527
  (->
   (rdatasets/ggplot2-faithfuld)
   (pj/pose :eruptions :waiting {:fill :density})
@@ -2090,12 +2091,12 @@
 
 
 (deftest
- t311_l1533
- (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v310_l1526)))
+ t311_l1534
+ (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v310_l1527)))
 
 
 (def
- v313_l1541
+ v313_l1542
  (->
   (rdatasets/ggplot2-diamonds)
   (tc/random 3000 {:seed 1, :repeat? false})
@@ -2109,18 +2110,18 @@
 
 
 (deftest
- t314_l1550
+ t314_l1551
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (pos? (:visible-tiles s)))))
-   v313_l1541)))
+   v313_l1542)))
 
 
 (def
- v316_l1557
+ v316_l1558
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2132,12 +2133,12 @@
 
 
 (deftest
- t317_l1564
- (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v316_l1557)))
+ t317_l1565
+ (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v316_l1558)))
 
 
 (def
- v319_l1569
+ v319_l1570
  (->
   {:row (mapcat (fn* [p1__11204#] (repeat 6 p1__11204#)) (range 6)),
    :col (flatten (repeat 6 (range 6))),
@@ -2152,12 +2153,12 @@
 
 
 (deftest
- t320_l1578
- (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v319_l1569)))
+ t320_l1579
+ (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v319_l1570)))
 
 
 (def
- v322_l1586
+ v322_l1587
  (->
   (rdatasets/datasets-iris)
   (tc/group-by [:species])
@@ -2184,18 +2185,18 @@
 
 
 (deftest
- t323_l1599
+ t323_l1600
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:points s)) (pos? (:lines s)))))
-   v322_l1586)))
+   v322_l1587)))
 
 
 (def
- v325_l1606
+ v325_l1607
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-summary :day :tip {:color :sex})
@@ -2206,12 +2207,12 @@
 
 
 (deftest
- t326_l1612
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v325_l1606)))
+ t326_l1613
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v325_l1607)))
 
 
 (def
- v328_l1623
+ v328_l1624
  (->
   (rdatasets/ggplot2-economics)
   (pj/lay-line :date [:psavert :uempmed])
@@ -2219,7 +2220,7 @@
 
 
 (deftest
- t329_l1627
+ t329_l1628
  (is
   ((fn
     [v]
@@ -2230,11 +2231,11 @@
      (=
       ["psavert" "uempmed"]
       (mapv :label (:entries (:legend (pj/plan v)))))))
-   v328_l1623)))
+   v328_l1624)))
 
 
 (def
- v331_l1638
+ v331_l1639
  (->
   (rdatasets/ggplot2-economics)
   (pj/arrange [{:x :date, :y :unemploy} {:x :date, :y :uempmed}])
@@ -2243,18 +2244,18 @@
 
 
 (deftest
- t332_l1644
+ t332_l1645
  (is
   ((fn
     [v]
     (=
      {:panels 2, :lines 2}
      (select-keys (pj/svg-summary v) [:panels :lines])))
-   v331_l1638)))
+   v331_l1639)))
 
 
 (def
- v334_l1649
+ v334_l1650
  (->
   (rdatasets/ggplot2-economics)
   (pj/arrange
@@ -2266,18 +2267,18 @@
 
 
 (deftest
- t335_l1656
+ t335_l1657
  (is
   ((fn
     [v]
     (=
      {:panels 3, :lines 3}
      (select-keys (pj/svg-summary v) [:panels :lines])))
-   v334_l1649)))
+   v334_l1650)))
 
 
 (def
- v337_l1665
+ v337_l1666
  (pj/arrange
   [(->
     (rdatasets/ggplot2-mpg)
@@ -2290,18 +2291,18 @@
 
 
 (deftest
- t338_l1673
+ t338_l1674
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (pos? (:lines s)))))
-   v337_l1665)))
+   v337_l1666)))
 
 
 (def
- v340_l1683
+ v340_l1684
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -2317,18 +2318,18 @@
 
 
 (deftest
- t341_l1694
+ t341_l1695
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (>= (:lines s) 4))))
-   v340_l1683)))
+   v340_l1684)))
 
 
 (def
- v343_l1701
+ v343_l1702
  (->
   (rdatasets/datasets-mtcars)
   (pj/pose :wt :mpg)
@@ -2342,12 +2343,12 @@
 
 
 (deftest
- t344_l1710
- (is ((fn [v] (= 32 (:points (pj/svg-summary v)))) v343_l1701)))
+ t344_l1711
+ (is ((fn [v] (= 32 (:points (pj/svg-summary v)))) v343_l1702)))
 
 
 (def
- v346_l1715
+ v346_l1716
  (->
   (rdatasets/ggplot2-economics)
   (pj/pose :date :unemploy)
@@ -2360,18 +2361,18 @@
 
 
 (deftest
- t347_l1723
+ t347_l1724
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:polygons s)) (pos? (:lines s)))))
-   v346_l1715)))
+   v346_l1716)))
 
 
 (def
- v349_l1730
+ v349_l1731
  (->
   airquality
   (pj/lay-line :rownames :ozone)
@@ -2383,14 +2384,14 @@
 
 
 (deftest
- t350_l1737
+ t350_l1738
  (is
   ((fn [v] (let [s (pj/svg-summary v)] (and (pos? (:lines s)))))
-   v349_l1730)))
+   v349_l1731)))
 
 
 (def
- v352_l1743
+ v352_l1744
  (->
   airquality
   (pj/pose :wind :ozone)
@@ -2403,12 +2404,12 @@
 
 
 (deftest
- t353_l1751
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v352_l1743)))
+ t353_l1752
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v352_l1744)))
 
 
 (def
- v355_l1759
+ v355_l1760
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2421,12 +2422,12 @@
 
 
 (deftest
- t356_l1767
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v355_l1759)))
+ t356_l1768
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v355_l1760)))
 
 
 (def
- v358_l1772
+ v358_l1773
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2439,7 +2440,7 @@
 
 
 (deftest
- t359_l1780
+ t359_l1781
  (is
   ((fn
     [v]
@@ -2449,11 +2450,11 @@
       (= 6 (:panels (pj/svg-summary v)))
       (= ["f" "4" "r"] (distinct (map :col-label panels)))
       (= ["1999" "2008"] (distinct (map :row-label panels))))))
-   v358_l1772)))
+   v358_l1773)))
 
 
 (def
- v361_l1791
+ v361_l1792
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2466,12 +2467,12 @@
 
 
 (deftest
- t362_l1799
- (is ((fn [v] (pos? (:panels (pj/svg-summary v)))) v361_l1791)))
+ t362_l1800
+ (is ((fn [v] (pos? (:panels (pj/svg-summary v)))) v361_l1792)))
 
 
 (deftest
- t363_l1801
+ t363_l1802
  (is
   ((fn
     [v]
@@ -2483,11 +2484,11 @@
        (tc/unique-by [:drv :class])
        tc/row-count))
      (count (filter #{"no data"} (:texts (pj/svg-summary v))))))
-   v361_l1791)))
+   v361_l1792)))
 
 
 (def
- v365_l1812
+ v365_l1813
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2500,18 +2501,18 @@
 
 
 (deftest
- t366_l1820
+ t366_l1821
  (is
   ((fn
     [v]
     (and
      (= 3 (:panels (pj/svg-summary v)))
      (= #{0} (set (map :col (:panels (pj/plan v)))))))
-   v365_l1812)))
+   v365_l1813)))
 
 
 (def
- v368_l1827
+ v368_l1828
  (->
   (rdatasets/datasets-iris)
   (pj/pose :petal-length)
@@ -2524,12 +2525,12 @@
 
 
 (deftest
- t369_l1835
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v368_l1827)))
+ t369_l1836
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v368_l1828)))
 
 
 (def
- v371_l1840
+ v371_l1841
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :day :total-bill)
@@ -2542,18 +2543,18 @@
 
 
 (deftest
- t372_l1848
+ t372_l1849
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:polygons s)) (= 2 (:panels s)))))
-   v371_l1840)))
+   v371_l1841)))
 
 
 (def
- v374_l1855
+ v374_l1856
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :day :total-bill)
@@ -2566,18 +2567,18 @@
 
 
 (deftest
- t375_l1863
+ t375_l1864
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:polygons s)) (= 2 (:panels s)))))
-   v374_l1855)))
+   v374_l1856)))
 
 
 (def
- v377_l1870
+ v377_l1871
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :class)
@@ -2591,12 +2592,12 @@
 
 
 (deftest
- t378_l1879
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v377_l1870)))
+ t378_l1880
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v377_l1871)))
 
 
 (def
- v380_l1884
+ v380_l1885
  (->
   (rdatasets/datasets-iris)
   (pj/pose :petal-length :petal-width)
@@ -2610,18 +2611,18 @@
 
 
 (deftest
- t381_l1893
+ t381_l1894
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (= 3 (:lines s)) (= 3 (:panels s)))))
-   v380_l1884)))
+   v380_l1885)))
 
 
 (def
- v383_l1901
+ v383_l1902
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :day :total-bill)
@@ -2634,12 +2635,12 @@
 
 
 (deftest
- t384_l1909
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v383_l1901)))
+ t384_l1910
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v383_l1902)))
 
 
 (def
- v386_l1914
+ v386_l1915
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
@@ -2655,12 +2656,12 @@
 
 
 (deftest
- t387_l1923
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v386_l1914)))
+ t387_l1924
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v386_l1915)))
 
 
 (def
- v389_l1931
+ v389_l1932
  (->
   (rdatasets/lme4-sleepstudy)
   (pj/pose :days :reaction)
@@ -2675,7 +2676,7 @@
 
 
 (deftest
- t390_l1941
+ t390_l1942
  (is
   ((fn
     [v]
@@ -2686,11 +2687,11 @@
       (pos? (:lines s))
       (= 180 (:points s))
       (= {:cols 6} (:layout v)))))
-   v389_l1931)))
+   v389_l1932)))
 
 
 (def
- v392_l1951
+ v392_l1952
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy)
@@ -2704,18 +2705,18 @@
 
 
 (deftest
- t393_l1960
+ t393_l1961
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (pos? (:lines s)))))
-   v392_l1951)))
+   v392_l1952)))
 
 
 (def
- v395_l1970
+ v395_l1971
  (->
   (rdatasets/datasets-mtcars)
   (pj/matrix [:mpg :hp :wt])
@@ -2723,12 +2724,12 @@
 
 
 (deftest
- t396_l1974
- (is ((fn [v] (= 9 (:panels (pj/svg-summary v)))) v395_l1970)))
+ t396_l1975
+ (is ((fn [v] (= 9 (:panels (pj/svg-summary v)))) v395_l1971)))
 
 
 (def
- v398_l1979
+ v398_l1980
  (->
   (rdatasets/datasets-mtcars)
   (pj/matrix [:mpg :wt])
@@ -2736,12 +2737,12 @@
 
 
 (deftest
- t399_l1983
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v398_l1979)))
+ t399_l1984
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v398_l1980)))
 
 
 (def
- v401_l1991
+ v401_l1992
  (->
   (rdatasets/ggplot2-diamonds)
   (tc/random 2000 {:seed 1, :repeat? false})
@@ -2754,12 +2755,12 @@
 
 
 (deftest
- t402_l1999
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v401_l1991)))
+ t402_l2000
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v401_l1992)))
 
 
 (def
- v404_l2004
+ v404_l2005
  (->
   msleep
   (pj/lay-point :bodywt :sleep-total {:color :vore})
@@ -2771,12 +2772,12 @@
 
 
 (deftest
- t405_l2011
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v404_l2004)))
+ t405_l2012
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v404_l2005)))
 
 
 (def
- v407_l2019
+ v407_l2020
  (->
   (rdatasets/ggplot2-diamonds)
   (pj/pose :cut {:color :color})
@@ -2788,12 +2789,12 @@
 
 
 (deftest
- t408_l2026
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v407_l2019)))
+ t408_l2027
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v407_l2020)))
 
 
 (def
- v410_l2035
+ v410_l2036
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :day :total-bill)
@@ -2818,18 +2819,18 @@
 
 
 (deftest
- t411_l2047
+ t411_l2048
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v) n (tc/row-count (rdatasets/reshape2-tips))]
      (and (= 4 (:polygons s)) (= n (:points s)))))
-   v410_l2035)))
+   v410_l2036)))
 
 
 (def
- v413_l2062
+ v413_l2063
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -2841,12 +2842,12 @@
 
 
 (deftest
- t414_l2069
- (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v413_l2062)))
+ t414_l2070
+ (is ((fn [v] (pos? (:visible-tiles (pj/svg-summary v)))) v413_l2063)))
 
 
 (def
- v416_l2074
+ v416_l2075
  (->
   (rdatasets/ggplot2-diamonds)
   (tc/random 1000 {:seed 1, :repeat? false})
@@ -2860,18 +2861,18 @@
 
 
 (deftest
- t417_l2083
+ t417_l2084
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (pos? (:lines s)))))
-   v416_l2074)))
+   v416_l2075)))
 
 
 (def
- v419_l2095
+ v419_l2096
  (->
   {:task ["Design" "Build" "Integration" "Testing" "Launch"],
    :start
@@ -2892,11 +2893,11 @@
 
 
 (deftest
- t420_l2106
+ t420_l2107
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v419_l2095)))
+   v419_l2096)))

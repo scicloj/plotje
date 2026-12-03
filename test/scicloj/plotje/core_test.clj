@@ -245,7 +245,7 @@
           (is (= dt (:datatype (meta (:c ds)))) text))))
 
     (testing "a column that is not a date at all is offered no conversion"
-      (let [m (msg ["ant" "bee" "cow"])]
+      (let [m (msg ["ant" "bee" "cat"])]
         (is (re-find #"names groups instead" m))
         (is (not (re-find #"convert-types ds" m)))))))
 

@@ -17,7 +17,7 @@
   ;; plausible column-name typos -- which would draw a color where the
   ;; user meant a column and mistyped it.
   (testing "hex-shaped short strings are not colors"
-    (doseq [s ["a" "ab" "abc" "fff" "beef" "face"]]
+    (doseq [s ["a" "ab" "abc" "fff" "face"]]
       (is (not (defaults/names-a-color? s))
           (str s " is a likelier column typo than a shade"))))
 

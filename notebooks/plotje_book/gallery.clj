@@ -519,16 +519,16 @@
 
 (kind/test-last [(fn [v] (= 4 (:polygons (pj/svg-summary v))))])
 
-;; ### Rose chart: chick counts by feed
+;; ### Rose chart: cars by class
 ;; Source: [ECharts: Nightingale Rose](https://echarts.apache.org/examples/en/editor.html?c=pie-roseType)
 
-(-> (rdatasets/datasets-chickwts)
-    (pj/pose :feed)
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :class)
     pj/lay-bar
     (pj/coord :polar)
-    (pj/options {:title "Chick Count by Feed (Rose)"}))
+    (pj/options {:title "Car Count by Class (Rose)"}))
 
-(kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
+(kind/test-last [(fn [v] (= 7 (:polygons (pj/svg-summary v))))])
 
 ;; ### Polar value bar
 ;; Source: [ECharts: Polar Bar](https://echarts.apache.org/examples/en/editor.html?c=bar-polar-real-estate)
@@ -1213,15 +1213,15 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; ### Boxplot: chick weights by feed
+;; ### Boxplot: highway mileage by class
 ;; Source: [R Graph Gallery: Boxplot](https://r-graph-gallery.com/boxplot.html)
 
-(-> (rdatasets/datasets-chickwts)
-    (pj/pose :feed :weight {:color :feed})
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :class :hwy {:color :class})
     pj/lay-boxplot
-    (pj/options {:title "Chick Weight by Feed Type"
-                 :x-label "Feed"
-                 :y-label "Weight (g)"}))
+    (pj/options {:title "Highway MPG by Vehicle Class"
+                 :x-label "Class"
+                 :y-label "Highway MPG"}))
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
@@ -1425,20 +1425,21 @@
                            (and (= 8 (:polygons s))
                                 (pos? (:lines s)))))])
 
-;; ### Lollipop: chick weight by feed
+;; ### Lollipop: mean highway mileage by manufacturer
 ;; Source: [R Graph Gallery: Lollipop](https://r-graph-gallery.com/lollipop-plot.html)
 
-(-> (rdatasets/datasets-chickwts)
-    (tc/group-by [:feed])
-    (tc/aggregate {:mean-weight (fn [ds] (dfn/mean (ds :weight)))})
-    (pj/lay-lollipop :feed :mean-weight)
+(-> (rdatasets/ggplot2-mpg)
+    (tc/group-by [:manufacturer])
+    (tc/aggregate {:mean-hwy (fn [ds] (dfn/mean (ds :hwy)))})
+    (tc/order-by :mean-hwy)
+    (pj/lay-lollipop :manufacturer :mean-hwy)
     (pj/coord :flip)
-    (pj/options {:title "Mean Chick Weight by Feed Type"
-                 :x-label "Feed"
-                 :y-label "Mean Weight (g)"}))
+    (pj/options {:title "Mean Highway MPG by Manufacturer"
+                 :x-label "Manufacturer"
+                 :y-label "Mean Highway MPG"}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (pos? (:points s))
+                           (and (= 15 (:points s))
                                 (pos? (:lines s)))))])
 
 ;; ### Lollipop: iris mean sepal length by species

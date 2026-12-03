@@ -398,8 +398,8 @@
 ;; **Fix for now**: Use a supported mark. A bar chart flipped to polar
 ;; becomes a rose chart:
 
-(-> (rdatasets/datasets-chickwts)
-    (pj/pose :feed)
+(-> (rdatasets/reshape2-tips)
+    (pj/pose :day)
     pj/lay-bar
     (pj/coord :polar))
 

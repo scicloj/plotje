@@ -585,7 +585,7 @@ fixed-color-pose
 ;; differ in how much they say.
 ;;
 ;; Hex without its `#` is **not** a color. Clojure2D reads a bare `abc`
-;; as `#aabbcc`, which would make `"beef"` and `"fff"` colors -- far
+;; as `#aabbcc`, which would make `"face"` and `"fff"` colors -- far
 ;; likelier mistyped column names. Write the `#`.
 ;;
 ;; In practice, ambiguity is rare. Column names like `"species"` or
@@ -644,7 +644,7 @@ red-color-pose
                  by-keyword (array-map :a [1 2] :b [1 2] :red ["p" "q"])]
              (and (= [1.0 0.0 0.0 1.0] (color-of "#F00") (color-of "red") (color-of :red))
                   (every? #(re-find #"not found in dataset.*not a color either" (message %))
-                          ["beef" "fff" "E74C3C"])
+                          ["face" "fff" "E74C3C"])
                   (re-find #"not found in dataset" (message :nosuch))
                   (not (re-find #"not a color" (message :nosuch)))
                   (= 2 (group-count by-string "red"))
