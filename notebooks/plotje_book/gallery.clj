@@ -44,8 +44,9 @@
 
 ;; Mapping a third variable to point size produces a bubble chart.
 ;; Here, diamond depth controls bubble size. The diamonds dataset is
-;; large, so this example and the others below draw a random sample of
-;; its rows, with a fixed seed so the picture is the same on every run:
+;; large, so this example and several of those below draw a random
+;; sample of its rows, with a fixed seed so the picture is the same on
+;; every run:
 
 (-> (rdatasets/ggplot2-diamonds)
     (tc/random 500 {:seed 1 :repeat? false})
@@ -135,7 +136,7 @@
 ;; ### Boxplot
 ;; Source: [R Graph Gallery: Boxplot](https://r-graph-gallery.com/boxplot.html)
 
-;; Grouped boxplot of restaurant tips by day:
+;; Boxplot of restaurant bills, one box per day:
 
 (-> (rdatasets/reshape2-tips)
     (pj/pose :day :total-bill {:color :day})
@@ -239,10 +240,25 @@
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (= 5 (:polygons s))))])
 
+(kind/test-last
+ ;; Naming the column on `:y` alone draws the same five bars.
+ [(fn [v]
+    (let [bars (fn [pose] (->> (pj/plot pose)
+                               (tree-seq coll? seq)
+                               (filter #(and (vector? %) (= :polygon (first %))))
+                               set))]
+      (= (bars v)
+         (bars (-> (rdatasets/ggplot2-diamonds)
+                   (pj/lay-bar {:y :cut})
+                   (pj/options {:title "Diamond Count by Cut (horizontal)"
+                                :x-label "Count"
+                                :y-label "Cut"}))))))])
+
 ;; ### Lollipop
 ;; Source: [R Graph Gallery: Lollipop Plot](https://r-graph-gallery.com/lollipop-plot.html)
 
-;; Lollipop chart of the top manufacturers by model count:
+;; Each row of the mpg dataset is one car, and a model can have several
+;; rows. Lollipop chart of the eight manufacturers with the most cars:
 
 (def mpg-mfr-counts
   (-> (rdatasets/ggplot2-mpg)
@@ -254,7 +270,7 @@
 (-> mpg-mfr-counts
     (pj/pose :manufacturer :count)
     pj/lay-lollipop
-    (pj/options {:title "Top Manufacturers by Model Count"
+    (pj/options {:title "Top Manufacturers by Number of Cars"
                  :x-label "Manufacturer"
                  :y-label "Count"}))
 
@@ -503,7 +519,7 @@
 
 (kind/test-last [(fn [v] (= 4 (:polygons (pj/svg-summary v))))])
 
-;; ### Rose chart: chick weights by feed
+;; ### Rose chart: chick counts by feed
 ;; Source: [ECharts: Nightingale Rose](https://echarts.apache.org/examples/en/editor.html?c=pie-roseType)
 
 (-> (rdatasets/datasets-chickwts)
@@ -691,7 +707,7 @@
     (pj/pose :day :total-bill)
     pj/lay-violin
     pj/lay-boxplot
-    (pj/options {:title "Tips Distribution by Day"}))
+    (pj/options {:title "Total Bill Distribution by Day"}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (pos? (:polygons s))))])
@@ -817,7 +833,10 @@
 ;; Source: [Vega-Lite: Step Chart](https://vega.github.io/vega-lite/examples/line_step.html)
 ;; Source: [ECharts: Step Area](https://echarts.apache.org/examples/en/editor.html?c=line-step)
 
-;; Layering step and area creates a filled step chart:
+;; Layering step and area fills the region below the steps. The area's
+;; own edge runs in straight lines from one value to the next; with a
+;; value for every month, the difference from the steps is too small to
+;; see:
 
 (-> (rdatasets/ggplot2-economics)
     (pj/pose :date :unemploy)
@@ -989,7 +1008,7 @@
 
 (kind/test-last [(fn [v] (pos? (:points (pj/svg-summary v))))])
 
-;; ### Sleep study: body weight against brain weight (log-log)
+;; ### Mammals: body weight against brain weight (log-log)
 ;; Source: [ECharts: Scatter Logarithmic](https://echarts.apache.org/examples/en/editor.html?c=scatter-logarithmic-regression)
 
 (def msleep
@@ -1021,12 +1040,15 @@
 ;; ### Points with labels (top fuel-efficient cars)
 ;; Source: [Vega-Lite: Text Marks](https://vega.github.io/vega-lite/examples/text_scatterplot_colored.html)
 
+;; `:align-x :center` with a negative `:offset-y` puts each label above
+;; its point, so the label does not cover the point:
+
 (-> (rdatasets/datasets-mtcars)
     (tc/order-by [:mpg] :desc)
     (tc/select-rows (range 5))
     (pj/pose :wt :mpg)
     pj/lay-point
-    (pj/lay-label {:text :rownames})
+    (pj/lay-label {:text :rownames :align-x :center :offset-y -16})
     (pj/options {:title "Top 5 Most Fuel Efficient Cars"
                  :x-label "Weight (1000 lbs)"
                  :y-label "Miles per Gallon"}))
@@ -1224,7 +1246,7 @@
 (-> (rdatasets/reshape2-tips)
     (pj/pose :day :total-bill {:color :sex})
     pj/lay-boxplot
-    (pj/options {:title "Tips by Day and Gender (Grouped Boxplot)"
+    (pj/options {:title "Total Bill by Day and Gender (Grouped Boxplot)"
                  :x-label "Day"
                  :y-label "Total Bill ($)"}))
 
@@ -1349,7 +1371,7 @@
 ;; ---
 ;; ## Ranking Variations
 
-;; ### Bar chart: mpg models per class
+;; ### Bar chart: cars per class
 ;; Source: [Vega-Lite: Simple Bar](https://vega.github.io/vega-lite/examples/bar.html)
 
 (-> (rdatasets/ggplot2-mpg)
@@ -1453,10 +1475,14 @@
 ;; ### Scatter with 2D density on Old Faithful
 ;; Source: [Python Graph Gallery: Scatter + 2D Density](https://python-graph-gallery.com/2d-density-plot-with-ggplot2/)
 
+;; Layers are drawn in the order they are added. The tiles of the 2D
+;; density are opaque, so the points are added after them, in white to
+;; stand out from the dark tiles:
+
 (-> (rdatasets/datasets-faithful)
     (pj/pose :eruptions :waiting)
-    pj/lay-point
     pj/lay-density-2d
+    (pj/lay-point {:color "white" :alpha 0.6})
     (pj/options {:title "Old Faithful: Scatter + Density"
                  :x-label "Eruption Duration (min)"
                  :y-label "Waiting Time (min)"}))
@@ -1508,6 +1534,9 @@
 
 ;; ### 2D density on diamonds (scatter underneath)
 ;; Source: [Python Graph Gallery: 2D Density](https://python-graph-gallery.com/2d-density-plot-with-ggplot2/)
+
+;; Here the points are added first, so the tiles cover most of them and
+;; the points outside the tiles remain visible:
 
 (-> (rdatasets/ggplot2-diamonds)
     (tc/random 3000 {:seed 1 :repeat? false})
@@ -1658,7 +1687,7 @@
     (pj/lay-rule-h {:y-intercept 4.0})
     (pj/lay-rule-v {:x-intercept 5.0})
     (pj/lay-rule-v {:x-intercept 7.0})
-    (pj/options {:title "Iris: Scatter with Grid Lines"
+    (pj/options {:title "Iris: Scatter with Reference Lines"
                  :x-label "Sepal Length"
                  :y-label "Sepal Width"}))
 
@@ -1757,9 +1786,7 @@
 ;; ### Grid of categories: columns by drive, rows by class
 ;; Source: [Vega-Lite: Trellis Grid Multi](https://vega.github.io/vega-lite/examples/trellis_scatter.html)
 ;;
-;; The Vega-Lite original facets by `:cyl`. A Plotje grid
-;; accepts any column type -- distinct values become panel labels --
-;; so this example uses `:class` for visual variety.
+;; A combination with no cars gets a panel reading "no data":
 
 (-> (rdatasets/ggplot2-mpg)
     (pj/pose :displ :hwy)
@@ -1770,6 +1797,14 @@
                  :y-label "Highway MPG"}))
 
 (kind/test-last [(fn [v] (pos? (:panels (pj/svg-summary v))))])
+
+(kind/test-last
+ ;; Of the 3 x 7 combinations, the ones with no rows are labelled.
+ [(fn [v]
+    (= (- 21 (-> (rdatasets/ggplot2-mpg)
+                 (tc/unique-by [:drv :class])
+                 tc/row-count))
+       (count (filter #{"no data"} (:texts (pj/svg-summary v))))))])
 
 ;; ### Facet by rows
 ;; Source: [Vega-Lite: Column Facet](https://vega.github.io/vega-lite/examples/trellis_bar.html)
@@ -1837,6 +1872,7 @@
     pj/lay-bar
     (pj/facet :year)
     (pj/options {:title "Vehicle Class Count by Model Year"
+                 :x-tick-angle -45
                  :x-label "Class"
                  :y-label "Count"}))
 
@@ -1962,8 +1998,8 @@
 
 (kind/test-last [(fn [v] (pos? (:points (pj/svg-summary v))))])
 
-;; ### Log-log scatter
-;; Source: [Python Graph Gallery: Log-Log Scale](https://python-graph-gallery.com/scatter-plot/)
+;; ### Log scale on one axis
+;; Source: [Python Graph Gallery: Log Scale](https://python-graph-gallery.com/scatter-plot/)
 
 (-> msleep
     (pj/lay-point :bodywt :sleep-total {:color :vore})

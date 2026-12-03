@@ -127,8 +127,9 @@
 
 ;; ### Ridgeline with color
 ;;
-;; Compare distribution shapes across categories with overlapping
-;; density curves. Grid lines at each baseline aid comparison.
+;; Compare distribution shapes across categories, with one density
+;; curve per category, each on a baseline of its own. A grid line runs
+;; along each baseline.
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-ridgeline :species :sepal-length {:color :species}))
@@ -136,6 +137,28 @@
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 3 (:polygons s))
                                 (= 3 (:lines s)))))])
+
+(kind/test-last
+ ;; Each density polygon's lowest point is its baseline, and a
+ ;; horizontal grid line is drawn at that height.
+ [(fn [v]
+    (let [shapes (->> (pj/plot v)
+                      (tree-seq coll? seq)
+                      (filter vector?))
+          ys (fn [shape] (->> (:points (second shape))
+                              (re-seq #",([0-9.]+)")
+                              (map (comp parse-double second))))
+          baselines (->> shapes
+                         (filter #(= :polygon (first %)))
+                         (map #(reduce max (ys %))))
+          grid-heights (->> shapes
+                            (filter #(= :polyline (first %)))
+                            (map ys)
+                            (filter #(and (= 2 (count %)) (apply = %)))
+                            (map first))]
+      (and (= 3 (count baselines))
+           (every? (fn [b] (some #(< (abs (- b %)) 0.1) grid-heights))
+                   baselines))))])
 
 ;; ### Stacked bars (proportions)
 ;;
@@ -604,8 +627,9 @@ longest-per-species
 ;;
 ;; The simplest annotations have their own layer types. A rule draws a
 ;; line across the panel at one value; a band shades the region between
-;; two. Both take their `:x` or `:y` as values rather than columns, and
-;; both take `:alpha` -- a band's fill opacity, a rule's line opacity.
+;; two. A rule's intercept and a band's edges are written as values
+;; rather than read from columns, and both layer types take `:alpha` --
+;; a band's fill opacity, a rule's line opacity.
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -891,6 +915,21 @@ longest-per-species
                                 (= 1 (:lines s))
                                 (some #{"Simulated: y = 3x + 5 + noise"} (:texts s)))))])
 
+(kind/test-last
+ ;; The fitted line is close to slope 3 and intercept 5.
+ [(fn [v]
+    (let [{:keys [x1 y1 x2 y2]} (-> v
+                                    pj/plan
+                                    :panels
+                                    first
+                                    :layers
+                                    last
+                                    :groups
+                                    first)]
+      (and (zero? x1)
+           (< (abs (- 5 y1)) 0.2)
+           (< (abs (- 3 (/ (- y2 y1) (- x2 x1)))) 0.1))))])
+
 ;; ## Analytical Walkthroughs
 
 ;; ### Palmer Penguins
@@ -905,7 +944,7 @@ longest-per-species
                            (and (= 1 (:panels s))
                                 (= 342 (:points s)))))])
 
-;; Per-species regression reveals different slopes.
+;; Fitted for each species, bill depth increases with bill length.
 
 (-> (rdatasets/palmerpenguins-penguins)
     (pj/pose :bill-length-mm :bill-depth-mm {:color :species})
@@ -917,8 +956,22 @@ longest-per-species
                            (and (= 342 (:points s))
                                 (= 3 (:lines s)))))])
 
-;; Without grouping, the overall trend appears negative -- an example
-;; of Simpson's paradox. The pose is the same; `:color nil` on the
+(kind/test-last
+ ;; Every species has a positive slope.
+ [(fn [v]
+    (let [slopes (->> (-> v
+                          pj/plan
+                          :panels
+                          first
+                          :layers
+                          last
+                          :groups)
+                      (map (fn [{:keys [x1 y1 x2 y2]}]
+                             (/ (- y2 y1) (- x2 x1)))))]
+      (and (= 3 (count slopes)) (every? pos? slopes))))])
+
+;; Without grouping, the overall trend is negative -- an example of
+;; Simpson's paradox. The pose is the same; `:color nil` on the
 ;; smooth fits one line through all the points.
 
 (-> (rdatasets/palmerpenguins-penguins)
@@ -930,6 +983,20 @@ longest-per-species
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 342 (:points s))
                                 (= 1 (:lines s)))))])
+
+(kind/test-last
+ ;; One line, with a negative slope.
+ [(fn [v]
+    (let [slopes (->> (-> v
+                          pj/plan
+                          :panels
+                          first
+                          :layers
+                          last
+                          :groups)
+                      (map (fn [{:keys [x1 y1 x2 y2]}]
+                             (/ (- y2 y1) (- x2 x1)))))]
+      (and (= 1 (count slopes)) (neg? (first slopes)))))])
 
 ;; Species distribution across islands.
 
@@ -1047,10 +1114,9 @@ longest-per-species
 ;;
 ;; By default Plotje renders to SVG, which produces scalable charts
 ;; that stay sharp at any zoom. But when a plot has tens of thousands
-;; of points, the browser
-;; must parse and lay out a huge SVG DOM. For example, the full
-;; diamonds dataset produces an SVG file of several megabytes, with one
-;; element for each diamond.
+;; of points, the browser must parse and lay out a huge SVG DOM. For
+;; example, the full diamonds dataset produces an SVG file of about 10
+;; megabytes, with one element for each diamond.
 ;;
 ;; Setting `:format :bufimg` renders the plot to a
 ;; `java.awt.image.BufferedImage` via Membrane's Java2D backend instead
@@ -1079,6 +1145,22 @@ longest-per-species
                  :format :bufimg}))
 
 (kind/test-last [(fn [v] (instance? java.awt.image.BufferedImage (pj/plot v)))])
+
+(kind/test-last
+ ;; The sizes the section opening describes: the SVG file is about 10
+ ;; megabytes, with a point per row, and the PNG is far smaller.
+ [(fn [_]
+    (let [pose (-> (rdatasets/ggplot2-diamonds)
+                   (pj/lay-point :carat :price {:color :cut}))
+          size (fn [extension]
+                 (let [file (java.io.File/createTempFile "plotje-size" extension)]
+                   (pj/save pose (str file))
+                   (let [n (.length file)]
+                     (.delete file)
+                     n)))]
+      (and (< 9000000 (size ".svg") 11000000)
+           (< (size ".png") 1000000)
+           (= 53940 (:points (pj/svg-summary pose))))))])
 
 ;; ### Raster text sits where SVG text sits
 ;;
