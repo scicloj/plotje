@@ -573,7 +573,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="layer-types" class="level2">
 <h2 class="anchored" data-anchor-id="layer-types">Layer Types</h2>
-<p>Each row is a registered layer type showing its mark, stat, position, and the layer settings it presets. Two layer types can share a mark and differ only in the stat or the presets: <code>:histogram</code> is the <code>:bar</code> mark with a binning stat, and <code>:label</code> is the <code>:text</code> mark with a background box preset.</p>
+<p>Each row is a registered layer type showing its mark, stat, position, and the layer settings it presets. Two layer types can share a mark and differ only in the stat or the presets: <code>:histogram</code> is the <code>:bar</code> mark with a binning stat, and <code>:label</code> is the <code>:text</code> mark with a background box preset. <code>:bar</code> registers no stat of its own: the columns it is given decide it. A bar drawn from one column counts the categories, which is the <code>:count</code> stat, and a bar given a second column takes its heights as they stand, which is <code>:identity</code>.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Layer type"</span> <span class="st">"Mark"</span> <span class="st">"Stat"</span> <span class="st">"Position"</span> <span class="st">"Columns"</span> <span class="st">"Presets"</span>]</span>
@@ -582,7 +582,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">:let</span> [m (layer-type/lookup k)]]</span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Layer type"</span> (kind/code (<span class="kw">pr-str</span> k))</span>
 <span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Mark"</span> (kind/code (<span class="kw">pr-str</span> (<span class="at">:mark</span> m)))</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Stat"</span> (kind/code (<span class="kw">pr-str</span> (<span class="at">:stat</span> m)))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Stat"</span> (<span class="kw">if-let</span> [st (<span class="at">:stat</span> m)] (kind/code (<span class="kw">pr-str</span> st)) <span class="st">"from the columns"</span>)</span>
 <span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Position"</span> (kind/code (<span class="kw">pr-str</span> (<span class="kw">or</span> (<span class="at">:position</span> m) <span class="at">:identity</span>)))</span>
 <span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Columns"</span> (kind/code (<span class="kw">pr-str</span> (layer-type/column-counts k)))</span>
 <span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Presets"</span> (<span class="kw">if-let</span> [d (<span class="at">:defaults</span> m)] (kind/code (<span class="kw">pr-str</span> d)) <span class="st">""</span>)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -706,9 +706,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:rect</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
-<td><div class="code-copy-outer-scaffold"><div>
-<pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>nil</code></pre>
-</div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
+<td>from the columns</td>
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:identity</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
@@ -1087,10 +1085,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="columns-a-layer-type-draws-from">Columns a layer type draws from</h3>
 <p>The “Columns” entry is the layer type’s <code>:column-counts</code>: the set of numbers of columns it draws from. <code>#{1}</code> draws from an x column alone, as a histogram does; <code>#{2}</code> draws from an x column and a y column, as a scatter does; <code>#{1 2}</code> draws from either, as a bar does – it counts the categories of one column, and takes a second column as the heights of its bars:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb136"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a>(layer-type/column-counts <span class="at">:bar</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb135"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb135-1"><a href="#cb135-1" aria-hidden="true" tabindex="-1"></a>(layer-type/column-counts <span class="at">:bar</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb137"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a>#{<span class="dv">1</span> <span class="dv">2</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb136"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb136-1"><a href="#cb136-1" aria-hidden="true" tabindex="-1"></a>#{<span class="dv">1</span> <span class="dv">2</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Among the places that read it:</p>
 <ul>
@@ -1101,20 +1099,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>A layer type registered without <code>:column-counts</code> draws from two columns, or from one where it is registered <code>:x-only true</code>.</p>
 <p>A layer type carries one more field the table leaves out, because only one built-in layer type has it. <code>:varies</code> names the appearance aesthetics its mark varies from row to row, and the quantity it draws each as. <code>:point</code> is the one that has it: it draws <code>:size</code> as a radius and <code>:alpha</code> as an opacity. The plan reads this to decide whether a column mapped to an aesthetic is drawn at all:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb138"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:varies</span> (layer-type/lookup <span class="at">:point</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb137"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb137-1"><a href="#cb137-1" aria-hidden="true" tabindex="-1"></a>(<span class="at">:varies</span> (layer-type/lookup <span class="at">:point</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb139"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb139-1"><a href="#cb139-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:size</span> <span class="at">:radius</span>, <span class="at">:alpha</span> <span class="at">:opacity</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb138"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb138-1"><a href="#cb138-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:size</span> <span class="at">:radius</span>, <span class="at">:alpha</span> <span class="at">:opacity</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Every other mark draws one size and one opacity for the whole layer, so a column mapped to those aesthetics changes nothing, and Plotje warns. See <a href="./plotje_book.extensibility.html#drawing-an-aesthetic-the-layer-type-declares-it-varies">Extensibility</a> for declaring <code>:varies</code> on a layer type of your own.</p>
 <p><code>:text</code> and <code>:label</code> share a mark, a stat, and a position; the “Presets” column shows that a label starts with its box switched on:</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb140"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">mapv</span> #(<span class="kw">select-keys</span> (layer-type/lookup <span class="va">%</span>) [<span class="at">:mark</span> <span class="at">:stat</span> <span class="at">:defaults</span>])</span>
-<span id="cb140-2"><a href="#cb140-2" aria-hidden="true" tabindex="-1"></a>      [<span class="at">:text</span> <span class="at">:label</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb139"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb139-1"><a href="#cb139-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">mapv</span> #(<span class="kw">select-keys</span> (layer-type/lookup <span class="va">%</span>) [<span class="at">:mark</span> <span class="at">:stat</span> <span class="at">:defaults</span>])</span>
+<span id="cb139-2"><a href="#cb139-2" aria-hidden="true" tabindex="-1"></a>      [<span class="at">:text</span> <span class="at">:label</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="printedClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb141"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb141-1"><a href="#cb141-1" aria-hidden="true" tabindex="-1"></a>[{<span class="at">:mark</span> <span class="at">:text</span>, <span class="at">:stat</span> <span class="at">:identity</span>}</span>
-<span id="cb141-2"><a href="#cb141-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:mark</span> <span class="at">:text</span>, <span class="at">:stat</span> <span class="at">:identity</span>, <span class="at">:defaults</span> {<span class="at">:box</span> <span class="va">true</span>}}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb140"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb140-1"><a href="#cb140-1" aria-hidden="true" tabindex="-1"></a>[{<span class="at">:mark</span> <span class="at">:text</span>, <span class="at">:stat</span> <span class="at">:identity</span>}</span>
+<span id="cb140-2"><a href="#cb140-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:mark</span> <span class="at">:text</span>, <span class="at">:stat</span> <span class="at">:identity</span>, <span class="at">:defaults</span> {<span class="at">:box</span> <span class="va">true</span>}}]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The “Position” column shows each layer-type’s registered default. A few marks (<code>:bar</code>, <code>:lollipop</code>, <code>:boxplot</code>, <code>:violin</code>) carry no registered default and the table therefore lists <code>:identity</code> for them, but they apply <code>:dodge</code> when the plot is planned, if a categorical color or group splits the data into multiple sub-bars per category. So a colored <code>(pj/lay-bar data :cohort {:color :site})</code> produces dodged bars even though the table shows <code>:identity</code> for <code>:bar</code>. To force a different layout, write <code>:position</code> in the layer’s mapping.</p>
 </section>
@@ -1123,13 +1121,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="marks">Marks</h2>
 <p>A <strong>mark</strong> is the visual shape shown for each data point or group. Several layer types may share the same mark – for instance, <code>tile</code> and <code>density-2d</code> both produce tiles, and <code>line</code> and <code>smooth</code> both produce lines.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb142"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb142-1"><a href="#cb142-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
-<span id="cb142-2"><a href="#cb142-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Mark"</span> <span class="st">"Shape"</span> <span class="st">"Used by"</span>]</span>
-<span id="cb142-3"><a href="#cb142-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
-<span id="cb142-4"><a href="#cb142-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [mk (distinct-in-order <span class="at">:mark</span>)]</span>
-<span id="cb142-5"><a href="#cb142-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Mark"</span> (kind/code (<span class="kw">pr-str</span> mk))</span>
-<span id="cb142-6"><a href="#cb142-6" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Shape"</span> (pj/mark-doc mk)</span>
-<span id="cb142-7"><a href="#cb142-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (used-by <span class="at">:mark</span> mk)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb141"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb141-1"><a href="#cb141-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
+<span id="cb141-2"><a href="#cb141-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Mark"</span> <span class="st">"Shape"</span> <span class="st">"Used by"</span>]</span>
+<span id="cb141-3"><a href="#cb141-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
+<span id="cb141-4"><a href="#cb141-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [mk (distinct-in-order <span class="at">:mark</span>)]</span>
+<span id="cb141-5"><a href="#cb141-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Mark"</span> (kind/code (<span class="kw">pr-str</span> mk))</span>
+<span id="cb141-6"><a href="#cb141-6" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Shape"</span> (pj/mark-doc mk)</span>
+<span id="cb141-7"><a href="#cb141-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (used-by <span class="at">:mark</span> mk)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-table">
 <div class="table-responsive">
@@ -1308,15 +1306,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="stats" class="level2">
 <h2 class="anchored" data-anchor-id="stats">Stats</h2>
-<p>A <strong>stat</strong> (statistical transform) processes raw data before rendering. Each stat takes data-space inputs and produces the geometry that its mark will show.</p>
+<p>A <strong>stat</strong> (statistical transform) processes raw data before rendering. Each stat takes data-space inputs and produces the geometry that its mark will show. The table lists the stats the layer types register; <code>:count</code>, which <code>:bar</code> takes for a single column, is the last row.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb165"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb165-1"><a href="#cb165-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
-<span id="cb165-2"><a href="#cb165-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Stat"</span> <span class="st">"What it computes"</span> <span class="st">"Used by"</span>]</span>
-<span id="cb165-3"><a href="#cb165-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
-<span id="cb165-4"><a href="#cb165-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [st (distinct-in-order <span class="at">:stat</span>)]</span>
-<span id="cb165-5"><a href="#cb165-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Stat"</span> (kind/code (<span class="kw">pr-str</span> st))</span>
-<span id="cb165-6"><a href="#cb165-6" aria-hidden="true" tabindex="-1"></a>     <span class="st">"What it computes"</span> (pj/stat-doc st)</span>
-<span id="cb165-7"><a href="#cb165-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (used-by <span class="at">:stat</span> st)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb164"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb164-1"><a href="#cb164-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
+<span id="cb164-2"><a href="#cb164-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Stat"</span> <span class="st">"What it computes"</span> <span class="st">"Used by"</span>]</span>
+<span id="cb164-3"><a href="#cb164-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
+<span id="cb164-4"><a href="#cb164-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [st (<span class="kw">-&gt;</span> (distinct-in-order <span class="at">:stat</span>)</span>
+<span id="cb164-5"><a href="#cb164-5" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">-&gt;&gt;</span> (<span class="kw">filterv</span> some?))</span>
+<span id="cb164-6"><a href="#cb164-6" aria-hidden="true" tabindex="-1"></a>               (<span class="kw">conj</span> <span class="at">:count</span>))]</span>
+<span id="cb164-7"><a href="#cb164-7" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Stat"</span> (kind/code (<span class="kw">pr-str</span> st))</span>
+<span id="cb164-8"><a href="#cb164-8" aria-hidden="true" tabindex="-1"></a>     <span class="st">"What it computes"</span> (pj/stat-doc st)</span>
+<span id="cb164-9"><a href="#cb164-9" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (<span class="kw">if</span> (<span class="kw">=</span> <span class="at">:count</span> st) <span class="st">"bar"</span> (used-by <span class="at">:stat</span> st))})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-table">
 <div class="table-responsive">
@@ -1350,59 +1350,59 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td><div class="code-copy-outer-scaffold"><div>
-<pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>nil</code></pre>
-</div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
-<td>(no description)</td>
-<td></td>
-</tr>
-<tr class="even">
-<td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:loess</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>LOESS (local regression) smoothing</td>
 <td>smooth</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:density</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>Density -- 1D kernel density estimation (KDE)</td>
 <td>density</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:bin2d</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>2D grid binning (heatmap counts)</td>
 <td>tile</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:density-2d</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>Density 2D -- 2D Gaussian kernel density estimation (KDE)</td>
 <td>contour, density-2d</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:boxplot</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>Five-number summary + outliers</td>
 <td>boxplot</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:violin</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>KDE per category (density profile)</td>
 <td>ridgeline, violin</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><div class="code-copy-outer-scaffold"><div>
 <pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:summary</code></pre>
 </div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
 <td>Mean +/- standard error per category</td>
 <td>summary</td>
+</tr>
+<tr class="even">
+<td><div class="code-copy-outer-scaffold"><div>
+<pre class="sourceCode language-clojure source-clojure bg-light code-with-copy"><code>:count</code></pre>
+</div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div></td>
+<td>Count occurrences per category</td>
+<td>bar</td>
 </tr>
 </tbody>
 </table>
@@ -1413,13 +1413,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="positions">Positions</h2>
 <p>A <strong>position</strong> adjustment determines how groups share a categorical axis slot. Position runs between stat computation and rendering.</p>
 <div class="sourceClojure">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb176"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb176-1"><a href="#cb176-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
-<span id="cb176-2"><a href="#cb176-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Position"</span> <span class="st">"What it does"</span> <span class="st">"Used by"</span>]</span>
-<span id="cb176-3"><a href="#cb176-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
-<span id="cb176-4"><a href="#cb176-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [pos [<span class="at">:identity</span> <span class="at">:dodge</span> <span class="at">:stack</span> <span class="at">:fill</span>]]</span>
-<span id="cb176-5"><a href="#cb176-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Position"</span> (kind/code (<span class="kw">pr-str</span> pos))</span>
-<span id="cb176-6"><a href="#cb176-6" aria-hidden="true" tabindex="-1"></a>     <span class="st">"What it does"</span> (pj/position-doc pos)</span>
-<span id="cb176-7"><a href="#cb176-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (used-by <span class="at">:position</span> pos)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb175"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb175-1"><a href="#cb175-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
+<span id="cb175-2"><a href="#cb175-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Position"</span> <span class="st">"What it does"</span> <span class="st">"Used by"</span>]</span>
+<span id="cb175-3"><a href="#cb175-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">:row-maps</span></span>
+<span id="cb175-4"><a href="#cb175-4" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">for</span> [pos [<span class="at">:identity</span> <span class="at">:dodge</span> <span class="at">:stack</span> <span class="at">:fill</span>]]</span>
+<span id="cb175-5"><a href="#cb175-5" aria-hidden="true" tabindex="-1"></a>    {<span class="st">"Position"</span> (kind/code (<span class="kw">pr-str</span> pos))</span>
+<span id="cb175-6"><a href="#cb175-6" aria-hidden="true" tabindex="-1"></a>     <span class="st">"What it does"</span> (pj/position-doc pos)</span>
+<span id="cb175-7"><a href="#cb175-7" aria-hidden="true" tabindex="-1"></a>     <span class="st">"Used by"</span> (used-by <span class="at">:position</span> pos)})})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="clay-table">
 <div class="table-responsive">
@@ -1469,7 +1469,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>You can override the default position by writing <code>:position</code> in the layer’s mapping. When multiple layers share <code>:position :dodge</code>, they are coordinated together – error bars automatically align with bars.</p>
+<p>You can override the default position by writing <code>:position</code> in the layer’s mapping. When multiple layers are drawn with <code>:position :dodge</code>, they are coordinated together. An error bar is not dodged unless its layer says so, so write <code>:position :dodge</code> on the error bars to center each one on its bar:</p>
+<div class="sourceClojure">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb180"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb180-1"><a href="#cb180-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> {<span class="at">:cohort</span> [<span class="st">"a"</span> <span class="st">"a"</span> <span class="st">"b"</span> <span class="st">"b"</span>]</span>
+<span id="cb180-2"><a href="#cb180-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">:site</span> [<span class="st">"north"</span> <span class="st">"south"</span> <span class="st">"north"</span> <span class="st">"south"</span>]</span>
+<span id="cb180-3"><a href="#cb180-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">:score</span> [<span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span>]</span>
+<span id="cb180-4"><a href="#cb180-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">:low</span> [<span class="dv">2</span> <span class="dv">3</span> <span class="dv">4</span> <span class="dv">5</span>]</span>
+<span id="cb180-5"><a href="#cb180-5" aria-hidden="true" tabindex="-1"></a>     <span class="at">:high</span> [<span class="dv">4</span> <span class="dv">5</span> <span class="dv">6</span> <span class="dv">7</span>]}</span>
+<span id="cb180-6"><a href="#cb180-6" aria-hidden="true" tabindex="-1"></a>    (pj/pose <span class="at">:cohort</span> <span class="at">:score</span> {<span class="at">:color</span> <span class="at">:site</span>})</span>
+<span id="cb180-7"><a href="#cb180-7" aria-hidden="true" tabindex="-1"></a>    pj/lay-bar</span>
+<span id="cb180-8"><a href="#cb180-8" aria-hidden="true" tabindex="-1"></a>    (pj/lay-errorbar {<span class="at">:y-min</span> <span class="at">:low</span> <span class="at">:y-max</span> <span class="at">:high</span> <span class="at">:position</span> <span class="at">:dodge</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<svg class="plotje-plot" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" height="400" role="img" viewbox="0 0 600 400" width="600" xmlns="http://www.w3.org/2000/svg"><g><g transform="translate(12.00,181.00)"><g transform="rotate(-90.00)"><g><text dominant-baseline="hanging" fill="rgb(51,51,51)" fill-opacity="1.0" font-size="13" text-anchor="middle">score</text></g></g></g><g transform="translate(269.00,382.00)"><g><text dominant-baseline="hanging" fill="rgb(51,51,51)" fill-opacity="1.0" font-size="13" text-anchor="middle">cohort</text></g></g><g data-legend="true" transform="translate(510.00,2.00)"><g><text dominant-baseline="hanging" fill="rgb(51,51,51)" fill-opacity="1.0" font-size="11">site</text></g></g><g data-legend="true" transform="translate(510.00,20.00)"><g><g transform="translate(0.00,0.00)"><g><g><rect fill="rgb(228,26,28)" fill-opacity="1.0" height="8" rx="4.0" ry="4.0" stroke="none" width="8" x="0" y="0"></rect></g></g></g><g transform="translate(12.00,0.00)"><g><text dominant-baseline="hanging" fill="rgb(51,51,51)" fill-opacity="1.0" font-size="10">north</text></g></g></g></g><g data-legend="true" transform="translate(510.00,36.00)"><g><g transform="translate(0.00,0.00)"><g><g><rect fill="rgb(55,126,184)" fill-opacity="1.0" height="8" rx="4.0" ry="4.0" stroke="none" width="8" x="0" y="0"></rect></g></g></g><g transform="translate(12.00,0.00)"><g><text dominant-baseline="hanging" fill="rgb(51,51,51)" fill-opacity="1.0" font-size="10">south</text></g></g></g></g><g transform="translate(48.00,10.00)"><g><g><rect fill="rgb(232,232,232)" fill-opacity="1.0" height="342.0" shape-rendering="crispEdges" stroke="none" width="442.0" x="0" y="0"></rect></g></g></g><g transform="translate(38.00,0.00)"><g><g><g><g><polyline fill="none" points="10.00,352.00 452.00,352.00" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,305.47 452.00,305.47" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,258.94 452.00,258.94" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,212.41 452.00,212.41" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,165.88 452.00,165.88" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,119.35 452.00,119.35" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,72.82 452.00,72.82" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><g><g><polyline fill="none" points="10.00,26.29 452.00,26.29" stroke="rgb(245,245,245)" stroke-opacity="1.0" stroke-width="0.6"></polyline></g></g></g><g><clippath id="plotje-clip-1ssjo7q"><rect height="342.00" width="442.00" x="10.00" y="10.00"></rect></clippath><g clip-path="url(#plotje-clip-1ssjo7q)"><g><g><g><polygon fill="rgb(228,26,28)" fill-opacity="0.85" points="32.10,352.00 120.50,352.00 120.50,212.41 32.10,212.41 32.10,352.00" shape-rendering="crispEdges" stroke="none"></polygon></g></g><g><g><polygon fill="rgb(228,26,28)" fill-opacity="0.85" points="253.10,352.00 341.50,352.00 341.50,119.35 253.10,119.35 253.10,352.00" shape-rendering="crispEdges" stroke="none"></polygon></g></g><g><g><polygon fill="rgb(55,126,184)" fill-opacity="0.85" points="120.50,352.00 208.90,352.00 208.90,165.88 120.50,165.88 120.50,352.00" shape-rendering="crispEdges" stroke="none"></polygon></g></g><g><g><polygon fill="rgb(55,126,184)" fill-opacity="0.85" points="341.50,352.00 429.90,352.00 429.90,72.82 341.50,72.82 341.50,352.00" shape-rendering="crispEdges" stroke="none"></polygon></g></g><g><g><g><g><polyline fill="none" points="76.30,258.94 76.30,165.88" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="73.30,258.94 79.30,258.94" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="73.30,165.88 79.30,165.88" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g></g></g><g><g><g><g><polyline fill="none" points="297.30,165.88 297.30,72.82" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="294.30,165.88 300.30,165.88" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="294.30,72.82 300.30,72.82" stroke="rgb(228,26,28)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g></g></g><g><g><g><g><polyline fill="none" points="164.70,212.41 164.70,119.35" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="161.70,212.41 167.70,212.41" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="161.70,119.35 167.70,119.35" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g></g></g><g><g><g><g><polyline fill="none" points="385.70,119.35 385.70,26.29" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="382.70,119.35 388.70,119.35" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g><g><g><polyline fill="none" points="382.70,26.29 388.70,26.29" stroke="rgb(55,126,184)" stroke-opacity="1.0" stroke-width="1.5"></polyline></g></g></g></g></g></g></g><g transform="translate(120.50,364.00)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="middle">a</text></g></g><g transform="translate(341.50,364.00)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="middle">b</text></g></g><g transform="translate(7.00,346.50)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">0</text></g></g><g transform="translate(7.00,299.97)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">1</text></g></g><g transform="translate(7.00,253.44)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">2</text></g></g><g transform="translate(7.00,206.91)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">3</text></g></g><g transform="translate(7.00,160.38)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">4</text></g></g><g transform="translate(7.00,113.85)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">5</text></g></g><g transform="translate(7.00,67.32)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">6</text></g></g><g transform="translate(7.00,20.79)"><g><text dominant-baseline="hanging" fill="rgb(102,102,102)" fill-opacity="1.0" font-size="11" text-anchor="end">7</text></g></g></g></g></g></svg>
 </section>
 <section id="a-layers-mapping" class="level2">
 <h2 class="anchored" data-anchor-id="a-layers-mapping">A Layer’s Mapping</h2>
@@ -1601,7 +1612,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="layer-type-specific-keys" class="level3">
 <h3 class="anchored" data-anchor-id="layer-type-specific-keys">Layer-type-specific keys</h3>
-<p>Some layer types accept additional keys beyond the keys every layer type accepts. Layer types not listed here accept only the keys in the table above.</p>
+<p>Each built-in layer type also accepts keys of its own, beyond the keys every layer type accepts:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb198"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb198-1"><a href="#cb198-1" aria-hidden="true" tabindex="-1"></a>(kind/table</span>
 <span id="cb198-2"><a href="#cb198-2" aria-hidden="true" tabindex="-1"></a> {<span class="at">:column-names</span> [<span class="st">"Layer type"</span> <span class="st">"Additional keys"</span>]</span>

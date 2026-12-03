@@ -103,8 +103,8 @@
    :value
    (map
     (fn*
-     [p1__108160#]
-     (+ 100.0 (* 30.0 (Math/sin (* (double p1__108160#) 0.12)))))
+     [p1__134722#]
+     (+ 100.0 (* 30.0 (Math/sin (* (double p1__134722#) 0.12)))))
     (range 52))}))
 
 
@@ -555,7 +555,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__108161#] (= :text (:mark p1__108161#))))
+       (filter (fn* [p1__134723#] (= :text (:mark p1__134723#))))
        first)]
      (= :right (-> text-layer :style :align-x))))
    v75_l394)))
@@ -582,7 +582,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__108162#] (= :text (:mark p1__108162#))))
+      (filter (fn* [p1__134724#] (= :text (:mark p1__134724#))))
       first
       :groups
       first
@@ -614,7 +614,7 @@
        [mark]
        (->>
         layers
-        (filter (fn* [p1__108163#] (= mark (:mark p1__108163#))))
+        (filter (fn* [p1__134725#] (= mark (:mark p1__134725#))))
         first
         :groups
         (mapv (juxt :label :dodge-idx))))]
@@ -676,8 +676,8 @@
  (->
   {:x (range 20),
    :y
-   (map (fn* [p1__108164#] (Math/sin (/ p1__108164# 3.0))) (range 20)),
-   :change (map (fn* [p1__108165#] (- p1__108165# 10)) (range 20))}
+   (map (fn* [p1__134726#] (Math/sin (/ p1__134726# 3.0))) (range 20)),
+   :change (map (fn* [p1__134727#] (- p1__134727# 10)) (range 20))}
   (pj/lay-point :x :y {:color :change})
   (pj/options
    {:color-range :diverging,
@@ -882,9 +882,9 @@
    (rdatasets/gapminder-gapminder)
    (tc/select-rows
     (fn*
-     [p1__108166#]
+     [p1__134728#]
      (#{"Cambodia" "Botswana" "Japan" "Rwanda" "China"}
-      (:country p1__108166#))))
+      (:country p1__134728#))))
    (tc/select-columns [:country :year :life-exp]))))
 
 
@@ -911,7 +911,7 @@
    {:data
     (tc/select-rows
      life-tracks
-     (fn* [p1__108167#] (= 2007 (:year p1__108167#)))),
+     (fn* [p1__134729#] (= 2007 (:year p1__134729#)))),
     :x :year,
     :y :life-exp,
     :text :country,
@@ -944,7 +944,7 @@
  (->
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
-   (fn* [p1__108168#] (= "Rwanda" (:country p1__108168#))))
+   (fn* [p1__134730#] (= "Rwanda" (:country p1__134730#))))
   (pj/lay-line :year :life-exp {:color "#4477aa"})
   (pj/lay-point
    {:data {:year [1992], :life-exp [23.599]},
@@ -1007,7 +1007,7 @@
   ends-highest
   (->
    life-history
-   (tc/select-rows (fn* [p1__108169#] (= 2007 (:year p1__108169#))))
+   (tc/select-rows (fn* [p1__134731#] (= 2007 (:year p1__134731#))))
    (tc/order-by :life-exp :desc)
    (tc/rows :as-maps)
    first
@@ -1076,7 +1076,7 @@
    chosen
    (tc/select-rows
     life-history
-    (fn* [p1__108170#] (named (:country p1__108170#))))]
+    (fn* [p1__134732#] (named (:country p1__134732#))))]
   (->
    life-history
    (pj/lay-line :year :life-exp {:group :country, :color "#d0d0d0"})
@@ -1086,7 +1086,7 @@
     {:data
      (tc/select-rows
       chosen
-      (fn* [p1__108171#] (= 2007 (:year p1__108171#)))),
+      (fn* [p1__134733#] (= 2007 (:year p1__134733#)))),
      :x :year,
      :y :life-exp,
      :text :country,
@@ -1139,11 +1139,11 @@
       (every? (set (:texts s)) ["Japan" "Oman" "Rwanda"])
       (some
        (fn*
-        [p1__108172#]
-        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__108172#))
+        [p1__134734#]
+        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__134734#))
        (:texts s))
       (some
-       (fn* [p1__108173#] (= "142 countries, 1952-2007" p1__108173#))
+       (fn* [p1__134735#] (= "142 countries, 1952-2007" p1__134735#))
        (:texts s)))))
    v135_l840)))
 
@@ -1158,8 +1158,8 @@
    ys
    (map
     (fn*
-     [p1__108174#]
-     (+ (* 3 p1__108174#) 5 (* 2 (- (rng/drandom r) 0.5))))
+     [p1__134736#]
+     (+ (* 3 p1__134736#) 5 (* 2 (- (rng/drandom r) 0.5))))
     xs)]
   (->
    {:x xs, :y ys}
@@ -1520,7 +1520,7 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__108175#] (bit-and p1__108175# 255)) (vec bs))))))
+    (mapv (fn* [p1__134737#] (bit-and p1__134737# 255)) (vec bs))))))
 
 
 (deftest

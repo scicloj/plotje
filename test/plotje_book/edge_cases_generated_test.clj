@@ -223,7 +223,7 @@
    [r (rng/rng :jdk 99)]
    {:category
     (map
-     (fn* [p1__115921#] (keyword (str "cat-" p1__115921#)))
+     (fn* [p1__142632#] (keyword (str "cat-" p1__142632#)))
      (range 12)),
     :value (repeatedly 12 (fn* [] (+ 10 (rng/irandom r 90))))})
   (pj/lay-bar :category :value)))
@@ -265,7 +265,7 @@
  (->
   (rdatasets/datasets-iris)
   (tc/select-rows
-   (fn* [p1__115922#] (= "setosa" (p1__115922# :species))))
+   (fn* [p1__142633#] (= "setosa" (p1__142633# :species))))
   (pj/lay-point :sepal-length :sepal-width)
   (pj/lay-smooth {:stat :linear-model})
   (pj/options {:title "Setosa Only"})))
@@ -425,8 +425,8 @@
  v78_l316
  (->
   {:x (range 20),
-   :y (map (fn* [p1__115923#] (- p1__115923# 10)) (range 20)),
-   :val (map (fn* [p1__115924#] (- p1__115924# 10.0)) (range 20))}
+   :y (map (fn* [p1__142634#] (- p1__142634# 10)) (range 20)),
+   :val (map (fn* [p1__142635#] (- p1__142635# 10.0)) (range 20))}
   (pj/lay-point :x :y {:color :val})
   (pj/options {:color-range :diverging, :color-midpoint 0})))
 
@@ -455,11 +455,11 @@
   {:time
    (dt-dt/plus-temporal-amount
     (dtype/const-reader (jt/local-date-time 2025 3 15 8 0) 24)
-    (map (fn* [p1__115925#] (* (long p1__115925#) 15)) (range 24))
+    (map (fn* [p1__142636#] (* (long p1__142636#) 15)) (range 24))
     :minutes),
    :value
    (map
-    (fn* [p1__115926#] (+ 18.0 (* 4.0 (Math/sin (* p1__115926# 0.3)))))
+    (fn* [p1__142637#] (+ 18.0 (* 4.0 (Math/sin (* p1__142637# 0.3)))))
     (range 24))}
   (pj/lay-line :time :value)
   pj/lay-point))
@@ -476,7 +476,7 @@
       (= 24 (:points s))
       (= 1 (:lines s))
       (some
-       (fn* [p1__115927#] (re-find #"^\d\d:\d\d$" p1__115927#))
+       (fn* [p1__142638#] (re-find #"^\d\d:\d\d$" p1__142638#))
        (:texts s)))))
    v84_l338)))
 
@@ -491,7 +491,7 @@
     :hours),
    :temp
    (map
-    (fn* [p1__115928#] (+ 20.0 (* 5.0 (Math/sin (* p1__115928# 0.5)))))
+    (fn* [p1__142639#] (+ 20.0 (* 5.0 (Math/sin (* p1__142639# 0.5)))))
     (range 12))}
   (pj/lay-line :time :temp)
   pj/lay-point))
@@ -508,7 +508,7 @@
       (= 12 (:points s))
       (= 1 (:lines s))
       (some
-       (fn* [p1__115929#] (re-find #":\d\d" p1__115929#))
+       (fn* [p1__142640#] (re-find #":\d\d" p1__142640#))
        (:texts s)))))
    v87_l356)))
 
@@ -519,11 +519,11 @@
   {:date
    (dt-dt/plus-temporal-amount
     (dtype/const-reader (jt/local-date 2020 1 1) 20)
-    (map (fn* [p1__115930#] (* (long p1__115930#) 120)) (range 20))
+    (map (fn* [p1__142641#] (* (long p1__142641#) 120)) (range 20))
     :days),
    :value
    (map
-    (fn* [p1__115931#] (+ 100 (* 50 (Math/sin (* p1__115931# 0.4)))))
+    (fn* [p1__142642#] (+ 100 (* 50 (Math/sin (* p1__142642# 0.4)))))
     (range 20))}
   (pj/lay-line :date :value)
   pj/lay-point))
@@ -540,7 +540,7 @@
       (= 20 (:points s))
       (= 1 (:lines s))
       (some
-       (fn* [p1__115932#] (re-find #"^20\d\d$" p1__115932#))
+       (fn* [p1__142643#] (re-find #"^20\d\d$" p1__142643#))
        (:texts s)))))
    v90_l372)))
 
@@ -550,7 +550,7 @@
  (->
   (let
    [r (rng/rng :jdk 12)]
-   {:cat (map (fn* [p1__115933#] (str "cat-" p1__115933#)) (range 12)),
+   {:cat (map (fn* [p1__142644#] (str "cat-" p1__142644#)) (range 12)),
     :val (repeatedly 12 (fn* [] (rng/irandom r 100)))})
   (pj/lay-bar :cat :val)
   (pj/coord :polar)))
@@ -705,7 +705,7 @@
       texts
       (:texts s)
       col-label?
-      (fn* [p1__115934#] (re-find #"sepal|petal" p1__115934#))]
+      (fn* [p1__142645#] (re-find #"sepal|petal" p1__142645#))]
      (and
       (= 9 (:panels s))
       (=
@@ -716,12 +716,12 @@
        (count
         (filter
          (fn*
-          [p1__115935#]
+          [p1__142646#]
           (=
            [:bar]
            (mapv
             :mark
-            (:layers (first (:panels (:plan p1__115935#)))))))
+            (:layers (first (:panels (:plan p1__142646#)))))))
          (:sub-plots (pj/plan v))))))))
    v117_l516)))
 

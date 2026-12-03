@@ -583,7 +583,7 @@ graph TD
 <h2 class="anchored" data-anchor-id="running-tests">Running Tests</h2>
 <p>The test suite runs via <a href="https://github.com/cognitect-labs/test-runner">cognitect test-runner</a>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./run_tests.sh</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This is equivalent to:</p>
+<p>The script runs the namespaces that <code>test-namespaces</code> in <code>build.clj</code> names: the two kinds of tests below, and one more generated test. Continuous integration runs every test namespace it finds under <code>test/</code>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">clojure</span> <span class="at">-M:dev:test</span> <span class="at">-m</span> cognitect.test-runner</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>There are two kinds of tests:</p>
 <ul>

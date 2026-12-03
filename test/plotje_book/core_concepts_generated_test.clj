@@ -271,7 +271,7 @@
   setosa
   (tc/select-rows
    (rdatasets/datasets-iris)
-   (fn* [p1__103637#] (= "setosa" (:species p1__103637#))))))
+   (fn* [p1__130048#] (= "setosa" (:species p1__130048#))))))
 
 
 (def
@@ -280,7 +280,7 @@
   versicolor
   (tc/select-rows
    (rdatasets/datasets-iris)
-   (fn* [p1__103638#] (= "versicolor" (:species p1__103638#))))))
+   (fn* [p1__130049#] (= "versicolor" (:species p1__130049#))))))
 
 
 (def

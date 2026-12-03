@@ -114,7 +114,7 @@
          :size-label}
        (set
         (filter
-         (fn* [p1__78652#] (re-find #"-label$" (name p1__78652#)))
+         (fn* [p1__136190#] (re-find #"-label$" (name p1__136190#)))
          (keys (dissoc pj/plot-option-docs :x-label :y-label)))))
       (some #{"Iris Measurements"} (:texts s))
       (some (fn [t] (.contains t "Sepal dimensions")) (:texts s)))))
@@ -278,7 +278,7 @@
  v39_l222
  (->
   {:product
-   (map (fn* [p1__78653#] (str "Product " p1__78653#)) (range 12)),
+   (map (fn* [p1__136191#] (str "Product " p1__136191#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45})))
@@ -299,7 +299,7 @@
  v42_l236
  (->
   {:product
-   (map (fn* [p1__78654#] (str "Product " p1__78654#)) (range 12)),
+   (map (fn* [p1__136192#] (str "Product " p1__136192#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45, :x-tick-label-pad 90})))
@@ -457,7 +457,7 @@
    (pj/options {:thousands-separator ","})
    pj/svg-summary
    :texts)
-  (filter (fn* [p1__78655#] (re-find #"," p1__78655#)))
+  (filter (fn* [p1__136193#] (re-find #"," p1__136193#)))
   distinct
   sort))
 
@@ -818,11 +818,11 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__78656#] (= :text (:mark p1__78656#))))
+        (filter (fn* [p1__136194#] (= :text (:mark p1__136194#))))
         (mapv
          (fn*
-          [p1__78657#]
-          (-> p1__78657# :style :box :corner-radius))))))))
+          [p1__136195#]
+          (-> p1__136195# :style :box :corner-radius))))))))
    v107_l606)))
 
 
@@ -928,7 +928,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__78658#] (= :band-v (:mark p1__78658#))))
+       (filter (fn* [p1__136196#] (= :band-v (:mark p1__136196#))))
        first)]
      (= [(/ 42 255.0) (/ 157 255.0) (/ 143 255.0) 1.0] (:color band))))
    v125_l706)))

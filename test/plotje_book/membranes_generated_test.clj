@@ -202,9 +202,9 @@
   (ui/children clipped-membrane)
   (tree-seq coll? seq)
   (filter
-   (fn* [p1__115288#] (instance? membrane.ui.ScissorView p1__115288#)))
+   (fn* [p1__141981#] (instance? membrane.ui.ScissorView p1__141981#)))
   (mapv
-   (fn* [p1__115289#] (select-keys p1__115289# [:offset :bounds])))))
+   (fn* [p1__141982#] (select-keys p1__141982# [:offset :bounds])))))
 
 
 (deftest
@@ -214,9 +214,9 @@
     [rects]
     (and
      (= 2 (count rects))
-     (some (fn* [p1__115290#] (= [0 0] (:offset p1__115290#))) rects)
+     (some (fn* [p1__141983#] (= [0 0] (:offset p1__141983#))) rects)
      (some
-      (fn* [p1__115291#] (every? pos? (:offset p1__115291#)))
+      (fn* [p1__141984#] (every? pos? (:offset p1__141984#)))
       rects)))
    v51_l293)))
 

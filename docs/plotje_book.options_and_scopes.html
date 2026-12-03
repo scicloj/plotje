@@ -624,7 +624,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="plot-options" class="level2">
 <h2 class="anchored" data-anchor-id="plot-options">Plot Options</h2>
-<p>Plot options describe a plot as a whole: its title, labels, coordinate system, and how its panels share their axes. A single-panel plot has one of each. A composite has a scope for them: every cell is a pose, so each cell can have its own title and its own scales, and the options written on the composite itself apply to every cell that does not set them – except the title, subtitle and caption, which an arrangement draws once, above and below its cells.</p>
+<p>Plot options describe a plot as a whole: its title, labels, coordinate system, and how its panels share their axes. A single-panel plot has one of each. A composite has a scope for them: every cell is a pose, so each cell can have its own title and its own scales, and the options written on the composite itself apply to every cell that does not set them. There are two exceptions. The title, subtitle and caption of an arrangement are drawn once, above and below its cells. The width and height of an arrangement measure all of it, and the cells divide that space.</p>
 <p>Two functions are dedicated to plot options, and write them to the pose’s <code>:opts</code> field:</p>
 <ul>
 <li><p><code>pj/options</code> – plot text (title, subtitle, caption, axis and legend labels) and panel dimensions. It also accepts configuration keys as per-plot overrides (see Configuration below).</p></li>
@@ -677,7 +677,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ol>
 <p>Sources 2-5 sit outside any specific pose and carry across every plot you render. Source 1 lets a specific pose override a configuration key for itself – <code>(pj/options {:color-values :dark2})</code> sets <code>:color-values</code> on one pose, and at render time wins over any palette set through the other four sources.</p>
 <p>The <a href="./plotje_book.configuration.html">Configuration</a> chapter covers each source in depth and lists every configuration key.</p>
-<p><code>pj/config</code> returns the resolved configuration – the merged result of all five sources above.</p>
+<p><code>pj/config</code> returns the resolved configuration – the merged result of sources 2 to 5. It takes no pose, so the plot options of a pose (source 1) are not part of the result.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">select-keys</span> (pj/config) [<span class="at">:width</span> <span class="at">:height</span> <span class="at">:margin</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>

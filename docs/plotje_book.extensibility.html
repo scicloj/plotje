@@ -1111,8 +1111,20 @@ graph LR
 <tr class="odd">
 <td style="text-align: left;"><code>:points</code></td>
 <td style="text-align: left;">a vector of point groups</td>
-<td style="text-align: left;"><code>:identity</code>, <code>:linear-model</code>, <code>:loess</code>, <code>:density</code>, <code>:summary</code>, <code>:count</code></td>
+<td style="text-align: left;"><code>:identity</code>, <code>:loess</code>, <code>:density</code>, <code>:summary</code>, <code>:count</code></td>
 <td style="text-align: left;">the point-reading marks: <code>:point</code>, <code>:line</code>, <code>:step</code>, <code>:area</code>, <code>:text</code>, <code>:rug</code>, <code>:lollipop</code>, <code>:errorbar</code>, <code>:pointrange</code>, <code>:interval-h</code>, <code>:segment</code></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>:lines</code></td>
+<td style="text-align: left;">the two ends of a fitted line, per group</td>
+<td style="text-align: left;"><code>:linear-model</code></td>
+<td style="text-align: left;"><code>:line</code></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>:ribbons</code></td>
+<td style="text-align: left;">a confidence band, per group</td>
+<td style="text-align: left;"><code>:linear-model</code>, <code>:loess</code>, with <code>{:confidence-band true}</code></td>
+<td style="text-align: left;"><code>:line</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:bins</code></td>
@@ -1147,7 +1159,7 @@ graph LR
 </tbody>
 </table>
 <p><code>:rect</code> and <code>:tile</code> each read a second shape as well: both fall back to <code>:points</code> when their own shape is absent. For <code>:rect</code> that is not a special case but the two-stat rule from above – a counting bar gets <code>:count</code> and so reads <code>:bars</code>, while a value bar gets <code>:identity</code> and so reads <code>:points</code>.</p>
-<p>A stat may also return more than one shape, when its result means something to more than one family of marks. Two built-ins do: <code>:linear-model</code> returns <code>:points</code> for the fitted line and <code>:ribbons</code> for its confidence band, and <code>:count</code> returns <code>:bars</code> for the bar marks and <code>:points</code> for the point-reading ones. Some stats return values that are neither domain nor geometry: <code>:bin</code> reports <code>:max-count</code>, and <code>:density-2d</code> reports the <code>:grid</code> it estimated over.</p>
+<p>A stat may also return more than one shape, when its result means something to more than one family of marks: <code>:count</code> returns <code>:bars</code> for the bar marks and <code>:points</code> for the point-reading ones. Given <code>{:confidence-band true}</code>, <code>:linear-model</code> and <code>:loess</code> return <code>:ribbons</code> beside the fitted line or curve. Some stats return values that are neither domain nor geometry: <code>:bin</code> and <code>:count</code> report <code>:max-count</code>, and <code>:density-2d</code> reports the <code>:grid</code> it estimated over.</p>
 <p>The grouped scatter’s stat, computed by hand:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> scatter-stat</span></span>
@@ -1222,7 +1234,7 @@ graph LR
 </tr>
 <tr class="odd">
 <td style="text-align: left;"><code>:ymins</code>, <code>:ymaxs</code></td>
-<td style="text-align: left;"><code>:y-min</code> and <code>:y-max</code> map columns</td>
+<td style="text-align: left;"><code>:y-min</code> and <code>:y-max</code> map columns, or the stat computes them, as <code>:summary</code> does</td>
 <td style="text-align: left;"><code>:errorbar</code>, <code>:pointrange</code></td>
 </tr>
 <tr class="even">
@@ -1243,7 +1255,7 @@ graph LR
 <tr class="odd">
 <td style="text-align: left;"><code>:color-values</code></td>
 <td style="text-align: left;"><code>:color</code> maps a numerical column</td>
-<td style="text-align: left;"><code>:point</code>, <code>:interval-h</code></td>
+<td style="text-align: left;"><code>:point</code>, <code>:text</code>, <code>:rect</code> for value bars, <code>:lollipop</code>, <code>:errorbar</code>, <code>:rug</code>, <code>:interval-h</code>, <code>:segment</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>:x-ends</code></td>

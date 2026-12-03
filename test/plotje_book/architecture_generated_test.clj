@@ -78,13 +78,13 @@
       (and
        (= [:point :line] (mapv :mark layers))
        (every?
-        (fn* [p1__11193#] (= :petal-length (:x p1__11193#)))
+        (fn* [p1__141253#] (= :petal-length (:x p1__141253#)))
         layers)
        (every?
-        (fn* [p1__11194#] (= :petal-width (:y p1__11194#)))
+        (fn* [p1__141254#] (= :petal-width (:y p1__141254#)))
         layers)
        (every?
-        (fn* [p1__11195#] (= :species (:color p1__11195#)))
+        (fn* [p1__141255#] (= :species (:color p1__141255#)))
         layers)))
      (= {} (:opts d))))
    v14_l224)))
@@ -147,7 +147,7 @@
  (->>
   trace-membrane
   :drawables
-  (mapv (fn* [p1__11196#] (.getSimpleName (class p1__11196#))))))
+  (mapv (fn* [p1__141256#] (.getSimpleName (class p1__141256#))))))
 
 
 (deftest
@@ -247,7 +247,7 @@
        2
        (count
         (filter
-         (fn* [p1__11197#] (.startsWith p1__11197# "rgb"))
+         (fn* [p1__141257#] (.startsWith p1__141257# "rgb"))
          (:colors s)))))))
    v46_l559)))
 
@@ -263,7 +263,7 @@
    pj/pose->draft)
   :layers
   (mapv
-   (fn* [p1__11198#] (select-keys p1__11198# [:mark :x :y :color])))))
+   (fn* [p1__141258#] (select-keys p1__141258# [:mark :x :y :color])))))
 
 
 (deftest
@@ -370,7 +370,7 @@
   composite-pose
   pj/membrane
   :drawables
-  (mapv (fn* [p1__11199#] (.getSimpleName (class p1__11199#))))))
+  (mapv (fn* [p1__141259#] (.getSimpleName (class p1__141259#))))))
 
 
 (deftest

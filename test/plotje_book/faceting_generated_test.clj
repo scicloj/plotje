@@ -64,7 +64,7 @@
      (filterv
       #{"4" "f" "r"}
       (drop-while
-       (fn* [p1__110359#] (not= "r" p1__110359#))
+       (fn* [p1__136997#] (not= "r" p1__136997#))
        (:texts (pj/svg-summary v))))))
    v6_l65)))
 
@@ -297,8 +297,8 @@
       [[:line] [:point]]
       (mapv
        (fn*
-        [p1__110360#]
-        (mapv :mark (-> p1__110360# :plan :panels first :layers)))
+        [p1__136998#]
+        (mapv :mark (-> p1__136998# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (= "" (with-out-str (pj/plan v)))))
    v33_l231)))
@@ -374,7 +374,7 @@
          (map
           (juxt
            :path
-           (fn* [p1__110361#] (first (:panels (:plan p1__110361#))))))
+           (fn* [p1__136999#] (first (:panels (:plan p1__136999#))))))
          (:sub-plots (pj/plan v)))]
        (every?
         (fn
@@ -552,7 +552,7 @@
      (=
       [3 1]
       (mapv
-       (fn* [p1__110362#] (count (:panels (:plan p1__110362#))))
+       (fn* [p1__137000#] (count (:panels (:plan p1__137000#))))
        (:sub-plots (pj/plan fr))))))
    v63_l460)))
 
@@ -906,7 +906,7 @@
            (:class
             (tc/select-rows
              mpg
-             (fn* [p1__110363#] (= drv (:drv p1__110363#))))))
+             (fn* [p1__137001#] (= drv (:drv p1__137001#))))))
           (distinct (:drv mpg)))))))))
    v106_l769)))
 
@@ -1030,7 +1030,7 @@
     [drive ["4" "f" "r"]]
     (->
      (rdatasets/ggplot2-mpg)
-     (tc/select-rows (fn* [p1__110364#] (= drive (:drv p1__110364#))))
+     (tc/select-rows (fn* [p1__137002#] (= drive (:drv p1__137002#))))
      (pj/lay-point :displ :hwy)
      (pj/options {:title drive}))))))
 
@@ -1063,7 +1063,7 @@
          (->
           (rdatasets/ggplot2-mpg)
           (tc/select-rows
-           (fn* [p1__110365#] (= drive (:drv p1__110365#))))
+           (fn* [p1__137003#] (= drive (:drv p1__137003#))))
           (pj/lay-point :displ :hwy))))
        {:share-scales #{:y}})]
      (apply

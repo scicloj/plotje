@@ -1673,7 +1673,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="strict-option-checking" class="level2">
 <h2 class="anchored" data-anchor-id="strict-option-checking">Strict Option Checking</h2>
-<p>When you pass an unknown key to <code>pj/options</code>, <code>pj/pose</code>, a <code>pj/lay-*</code> call, or another function that takes a map of options or a mapping, Plotje by default warns and strips it. The <code>:strict</code> configuration flag turns the warning into a thrown exception – useful in tests or pipelines where a typo should fail loudly rather than silently render a default plot.</p>
+<p>When you pass an unknown key to <code>pj/options</code>, <code>pj/pose</code>, a <code>pj/lay-*</code> call, or another function that takes a map of options or a mapping, Plotje by default warns and strips it. The <code>:strict</code> configuration flag turns the warning into a thrown exception – useful in tests or pipelines where a typo should fail loudly rather than silently render a default plot. A key is checked when the function taking it is called, so <code>:strict</code> is set around the calls, with <code>pj/with-config</code>, <code>pj/set-config!</code> or <code>plotje.edn</code>. Written in <code>pj/options</code>, it does not affect the calls that build the pose.</p>
 <p>Default behavior: warn and continue. The plot renders normally, and the unknown key is dropped with a warning:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb182"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb182-1"><a href="#cb182-1" aria-hidden="true" tabindex="-1"></a>(pj/with-config {<span class="at">:strict</span> <span class="va">false</span>}</span>
@@ -1732,9 +1732,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tbody>
 <tr class="odd">
 <td style="text-align: left;">plot options</td>
-<td style="text-align: left;">single call</td>
-<td style="text-align: left;">none</td>
-<td style="text-align: left;"><code>(pj/options {...})</code> or <code>(pj/plot pose {...})</code></td>
+<td style="text-align: left;">one pose, or one call</td>
+<td style="text-align: left;">kept on the pose by <code>pj/options</code>; for that call alone in <code>pj/plot</code> and <code>pj/plan</code></td>
+<td style="text-align: left;"><code>(pj/options pose {...})</code> or <code>(pj/plot pose {...})</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;"><code>with-config</code></td>

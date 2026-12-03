@@ -224,7 +224,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__79144#] (= :text (:mark p1__79144#))))
+      (filter (fn* [p1__138515#] (= :text (:mark p1__138515#))))
       first
       :style
       :align-x)))
@@ -698,8 +698,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__79145#]
-         (mapv :mark (-> p1__79145# :plan :panels first :layers)))
+         [p1__138516#]
+         (mapv :mark (-> p1__138516# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -815,7 +815,7 @@
     [fr]
     (let
      [radii
-      (fn* [p1__79146#] (sort (:sizes (pj/svg-summary p1__79146#))))
+      (fn* [p1__138517#] (sort (:sizes (pj/svg-summary p1__138517#))))
       now
       (radii fr)
       before
@@ -1254,7 +1254,8 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__79147#] (= "rgb(26,26,46)" (:fill p1__79147#))))))
+     (some
+      (fn* [p1__138518#] (= "rgb(26,26,46)" (:fill p1__138518#))))))
    v192_l1325)))
 
 
@@ -1287,8 +1288,8 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__79148#]
-        (mapv :mark (-> p1__79148# :plan :panels first :layers)))
+        [p1__138519#]
+        (mapv :mark (-> p1__138519# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
    v195_l1348)))
 
@@ -1312,8 +1313,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__79149#]
-        (mapv :mark (-> p1__79149# :plan :panels first :layers)))
+        [p1__138520#]
+        (mapv :mark (-> p1__138520# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1331,8 +1332,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__79150#]
-        (mapv :mark (-> p1__79150# :plan :panels first :layers)))
+        [p1__138521#]
+        (mapv :mark (-> p1__138521# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)

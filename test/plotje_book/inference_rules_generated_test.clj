@@ -379,20 +379,20 @@
      [[six-hours three-days nine-years]
       (mapv
        (fn*
-        [p1__77765#]
-        (-> p1__77765# :plan :panels first :x-ticks :labels))
+        [p1__132481#]
+        (-> p1__132481# :plan :panels first :x-ticks :labels))
        (:sub-plots (pj/plan v)))]
      (and
       (every?
-       (fn* [p1__77766#] (re-matches #"\d{2}:\d{2}" p1__77766#))
+       (fn* [p1__132482#] (re-matches #"\d{2}:\d{2}" p1__132482#))
        six-hours)
       (every?
        (fn*
-        [p1__77767#]
-        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__77767#))
+        [p1__132483#]
+        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__132483#))
        three-days)
       (every?
-       (fn* [p1__77768#] (re-matches #"\d{4}" p1__77768#))
+       (fn* [p1__132484#] (re-matches #"\d{4}" p1__132484#))
        nine-years)
       (= 9 (count nine-years))
       (=
@@ -601,10 +601,10 @@
          (color-of :red))
         (every?
          (fn*
-          [p1__77769#]
+          [p1__132485#]
           (re-find
            #"not found in dataset.*not a color either"
-           (message p1__77769#)))
+           (message p1__132485#)))
          ["beef" "fff" "E74C3C"])
         (re-find #"not found in dataset" (message :nosuch))
         (not (re-find #"not a color" (message :nosuch)))
@@ -902,8 +902,8 @@
      [[:bar] [:point] [:point] [:bar]]
      (mapv
       (fn*
-       [p1__77770#]
-       (mapv :mark (-> p1__77770# :plan :panels first :layers)))
+       [p1__132486#]
+       (mapv :mark (-> p1__132486# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
    v113_l961)))
 
@@ -1572,7 +1572,7 @@
         (=
          [:single :single]
          (mapv
-          (fn* [p1__77771#] (get-in p1__77771# [:plan :layout-type]))
+          (fn* [p1__132487#] (get-in p1__132487# [:plan :layout-type]))
           (:sub-plots plan)))))
       (:composite?
        (pj/plan

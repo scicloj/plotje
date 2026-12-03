@@ -720,7 +720,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="position" class="level2">
 <h2 class="anchored" data-anchor-id="position">Position</h2>
-<p>A <strong>position</strong> adjustment determines how overlapping marks are placed: kept at their data values (<code>:identity</code>), dodged side-by-side along a categorical band (<code>:dodge</code>), stacked end-to-end so bar tops sit on the previous bar’s top (<code>:stack</code>), or normalized to fill <code>[0, 1]</code> proportions (<code>:fill</code>). Position runs between stat computation and rendering. <code>:stack</code> and <code>:fill</code> rewrite values in <strong>data space</strong>, before the scales read them; <code>:dodge</code> leaves values untouched and records which slot each mark takes in its band, which becomes an offset in <strong>drawing space</strong> when the mark is drawn. You can override the default position by writing <code>:position</code> in the layer’s mapping. When multiple layers share <code>:position :dodge</code>, they are coordinated together – error bars automatically align with bars.</p>
+<p>A <strong>position</strong> adjustment determines how overlapping marks are placed: kept at their data values (<code>:identity</code>), dodged side-by-side along a categorical band (<code>:dodge</code>), stacked end-to-end so bar tops sit on the previous bar’s top (<code>:stack</code>), or normalized to fill <code>[0, 1]</code> proportions (<code>:fill</code>). Position runs between stat computation and rendering. <code>:stack</code> and <code>:fill</code> rewrite values in <strong>data space</strong>, before the scales read them; <code>:dodge</code> leaves values untouched and records which slot each mark takes in its band, which becomes an offset in <strong>drawing space</strong> when the mark is drawn. You can override the default position by writing <code>:position</code> in the layer’s mapping. When multiple layers are drawn with <code>:position :dodge</code>, they are coordinated together: error bars written with <code>:position :dodge</code> are centered on the dodged bars.</p>
 <p>A position adjustment is one of the <a href="#role">roles</a> a distinction can be given – a slot within a band, or a place in a pile – and the only one written as a <a href="#layer-settings">layer setting</a> rather than as an aesthetic. See the <a href="./plotje_book.layer_types.html#positions">Layer Types</a> chapter for a table of all built-in positions.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> tips </span>{<span class="at">:day</span> [<span class="st">"Mon"</span> <span class="st">"Mon"</span> <span class="st">"Tue"</span> <span class="st">"Tue"</span>]</span>
@@ -1182,7 +1182,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>A <strong>place</strong> is where a mark is drawn: a location in data space that an axis can name. What a place is made of depends on what the axis holds.</p>
 <p>On a numerical or temporal axis a place is a data value – a sepal length of 6.5, a year of 2007 – and the axis widens to reach one that falls outside the data. A number naming no location the axis could reach is not a place: an infinity is a number, and a row carrying one is dropped before anything is drawn.</p>
 <p>On a categorical axis the categories carry no numbers of their own, so a place is counted among them from one: <code>1</code> is the first category, <code>2</code> the second, and <code>1.5</code> the point halfway between the two. Such an axis carries bands rather than a range of values, so it cannot widen to reach a number the way a numerical axis widens to reach a value. It runs from <code>0.5</code> to half a place past the last category, and a number outside that reports an error naming the value, the categories and where the axis ends.</p>
-<p>Every number written for a categorical axis is read as a place: a value in an <code>:x</code> or <code>:y</code> slot, a rule’s <code>:x-intercept</code>, a band’s <code>:x-min</code> and <code>:x-max</code>, the amount a <a href="#shift">Shift</a> moves a mark by, and the coordinate <code>pj/to-drawing</code> is asked about. To name a category rather than count places to it, write the value in full as <code>{:value ...}</code> – which matters where the categories are themselves numbers, since <code>{:value "2021"}</code> is a band and <code>2021</code> a place far past the last one.</p>
+<p>Every number written for a categorical axis is read as a place: a value in an <code>:x</code> or <code>:y</code> slot, a rule’s <code>:x-intercept</code>, a band’s <code>:x-min</code> and <code>:x-max</code>, the amount a <a href="#shift">Shift</a> moves a mark by, and the coordinate <code>pj/to-drawing</code> is asked about. To name a category on <code>:x</code> or <code>:y</code> rather than count places to it, write the value in full as <code>{:value ...}</code> – which matters where the categories are themselves numbers, since <code>{:value "2021"}</code> is a band and <code>2021</code> a place far past the last one. A rule and a band take a number only, so on a categorical axis the place is counted.</p>
 <p>A place adds no category to the axis. The note below sits between the first band and the second, and the axis still carries three:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> {<span class="at">:team</span> [<span class="st">"red"</span> <span class="st">"green"</span> <span class="st">"blue"</span>] <span class="at">:score</span> [<span class="dv">3</span> <span class="dv">5</span> <span class="dv">4</span>]}</span>
@@ -1215,7 +1215,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="jitter" class="level2">
 <h2 class="anchored" data-anchor-id="jitter">Jitter</h2>
-<p><strong>Jitter</strong> adds random offsets in drawing units to reduce overplotting. Unlike <code>:position</code> and a <code>:dx</code> shift, jitter operates after scaling (not in data space) and is deterministic – seeded by a hash of the group’s color so repeated renders produce identical output.</p>
+<p><strong>Jitter</strong> adds random offsets in drawing units to reduce overplotting. A <code>:dx</code> shift and the <code>:stack</code> and <code>:fill</code> positions change values in data space; jitter moves the marks after the scales have run. Jitter is deterministic – seeded by a hash of the group’s color, so repeated renders produce identical output.</p>
 <p>On categorical x-axes, jitter is applied along the band axis only.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
@@ -1570,8 +1570,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><p><code>{:color {:value "Model A" :scale true}}</code> sends a written value through the scale as though it were a column of one distinct value, which is how a whole layer is given a name in the legend.</p></li>
 </ul>
 <p>Omitting <code>:scale</code> leaves the choice to the conventions: a column is read through its scale, and a written value is drawn as it stands on the appearance aesthetics and read through the scale on <code>:x</code> and <code>:y</code>.</p>
-<p>The same key says <em>which</em> scale, as a type or a whole spec: <code>{:size {:column :weight :scale :log}}</code> reads that one mapping logarithmically, whatever <code>pj/scale</code> says on the pose around it. <code>pj/scale</code> and a mapping’s <code>:scale</code> take the same spec. On <code>:x</code> and <code>:y</code> a panel carries one scale per axis, so two layers naming different scales for one axis report an error.</p>
-<p>Two aesthetics have no scale at all – <code>:text</code>, which draws a label as it stands, and <code>:group</code>, which draws nothing of its own – so a <code>:scale</code> written on either reports an error.</p>
+<p>The same key says <em>which</em> scale, as a type or a whole spec: <code>{:size {:column :weight :scale :log}}</code> reads <code>:size</code> logarithmically, whatever <code>pj/scale</code> says on the pose around it. <code>pj/scale</code> and a mapping’s <code>:scale</code> take the same spec. On <code>:x</code> and <code>:y</code> a panel carries one scale per axis, so two layers naming different scales for one axis report an error.</p>
+<p>Three aesthetics have no scale at all – <code>:text</code> and <code>:tooltip</code>, which draw a label as it stands, and <code>:group</code>, which draws nothing of its own – so a <code>:scale</code> written on any of them reports an error.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -4488,7 +4488,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: left;">Pose</td>
 <td style="text-align: left;">Composable value: data + mapping + layers (+ inner poses)</td>
-<td style="text-align: left;">All <code>pj/</code> functions return poses</td>
+<td style="text-align: left;"><code>pj/pose</code>, <code>pj/lay-*</code>, <code>pj/facet</code>, <code>pj/arrange</code>, <code>pj/options</code>, <code>pj/scale</code>, <code>pj/coord</code> return poses</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Leaf pose</td>
@@ -4697,12 +4697,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Annotation</td>
-<td style="text-align: left;">Reference marks (rules, bands); where they draw is a written value in <code>:mapping</code> today, data-driven planned</td>
-<td style="text-align: left;"><code>pj/lay-rule-*</code>, <code>pj/lay-band-*</code></td>
+<td style="text-align: left;">A mark that explains the plot rather than showing data: a rule, a band, a note</td>
+<td style="text-align: left;"><code>pj/lay-rule-*</code>, <code>pj/lay-band-*</code>, <code>pj/lay-text</code>, <code>pj/lay-label</code></td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">Legend</td>
-<td style="text-align: left;">Color/size/alpha key from aesthetic mappings</td>
+<td style="text-align: left;">The key that explains a scale: which color, size, opacity or shape stands for which value</td>
 <td style="text-align: left;">Automatic in plan</td>
 </tr>
 <tr class="odd">

@@ -530,7 +530,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>a note that belongs at an <code>:x</code> and <code>:y</code> that no row of the data holds</li>
 <li>code that needs to know where a value was drawn, so that it can draw something else beside it</li>
 </ul>
-<p>Most of what follows works on any layer type. Two things here are text-only, and both are marked where they appear: the anchor options <code>:align-x</code> and <code>:align-y</code>, and the <code>:fit-text-domain</code> setting that makes room for a label at the end of an axis. Text runs into placement problems first, because a label is drawn at the coordinates of another mark and takes up room of its own.</p>
+<p>Most of what follows works on any layer type. The exceptions are marked where they appear: <code>:dx</code> and <code>:dy</code> are accepted by seven layer types, and two things here are text-only, the anchor options <code>:align-x</code> and <code>:align-y</code>, and the <code>:fit-text-domain</code> setting that makes room for a label at the end of an axis. Text runs into placement problems first, because a label is drawn at the coordinates of another mark and takes up room of its own.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">ns</span> plotje-book.placing-marks</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  (<span class="at">:require</span></span>
@@ -590,7 +590,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="shifting-a-mark-by-a-distance-on-the-page" class="level2">
 <h2 class="anchored" data-anchor-id="shifting-a-mark-by-a-distance-on-the-page">Shifting a mark by a distance on the page</h2>
 <p>Anchoring places one edge of the label exactly on the point, so a point drawn with a radius still overlaps it. Two layer settings move a mark off the coordinates it was given.</p>
-<p><code>:dx</code> and <code>:dy</code> shift a mark in the axis’s own units. The amount is added to the data value before the scales run, so on an axis of weights in thousands of pounds, <code>{:dx 0.08}</code> moves the mark along by 0.08 of a thousand pounds.</p>
+<p><code>:dx</code> and <code>:dy</code> shift a mark in the axis’s own units. The amount is added to the data value before the scales run, so on an axis of weights in thousands of pounds, <code>{:dx 0.08}</code> moves the mark along by 0.08 of a thousand pounds. The layer types that accept <code>:dx</code> and <code>:dy</code> are point, line, segment, smooth, errorbar, text and label.</p>
 <p><code>:offset-x</code> and <code>:offset-y</code> shift a mark by a distance on the page, measured in drawing units after the scales have run, so <code>{:offset-x 10}</code> moves the mark ten drawing units to the right on any axis.</p>
 <p>Clearing a label of its own marker is a job for <code>:offset-x</code>. The gap has to be about as wide as the marker is drawn, which is a length on the page rather than a quantity the data holds. The examples below put <code>:dx</code> to that job first, on two axes, and then <code>:offset-x</code>.</p>
 <p>They use six cars from <code>mtcars</code>, with their weights in thousands of pounds and their displacements in cubic inches:</p>
@@ -1109,7 +1109,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="what-this-chapter-does-not-cover" class="level2">
 <h2 class="anchored" data-anchor-id="what-this-chapter-does-not-cover">What this chapter does not cover</h2>
-<p>Sometimes marks overlap because of what the data says, rather than because of how a label is drawn – two bars in the same category, for example. Those are separated by a <strong>position adjustment</strong>: <code>:dodge</code>, <code>:stack</code>, <code>:fill</code>, and the related <code>:jitter</code>. A position adjustment moves marks relative to each other by a rule, before the scales run, and the <a href="./plotje_book.layer_types.html#positions">Layer Types</a> and <a href="./plotje_book.core_concepts.html#mark-stat-and-position">Core Concepts</a> chapters cover them. An offset is different: it moves a whole layer by one fixed distance on the page.</p>
+<p>Sometimes marks overlap because of what the data says, rather than because of how a label is drawn – two bars in the same category, for example. Those are separated by a <strong>position adjustment</strong>: <code>:dodge</code>, <code>:stack</code>, <code>:fill</code>, and the related <code>:jitter</code>. A position adjustment moves marks relative to each other by a rule, and the <a href="./plotje_book.layer_types.html#positions">Layer Types</a> and <a href="./plotje_book.core_concepts.html#mark-stat-and-position">Core Concepts</a> chapters cover them. An offset is different: it moves a whole layer by one fixed distance on the page.</p>
 </section>
 <section id="see-also" class="level2">
 <h2 class="anchored" data-anchor-id="see-also">See Also</h2>

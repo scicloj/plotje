@@ -96,9 +96,9 @@
    (rdatasets/ggplot2-economics)
    (tc/select-rows
     (fn*
-     [p1__107681#]
+     [p1__134243#]
      (let
-      [d (:date p1__107681#)]
+      [d (:date p1__134243#)]
       (and (>= (.getYear d) 2000) (<= (.getYear d) 2014))))))))
 
 
@@ -617,7 +617,7 @@
        (mapv :y-domain panels))
       (apply = (mapv :x-domain panels))
       (every?
-       (fn* [p1__107682#] (= 5 (count (:y-domain p1__107682#))))
+       (fn* [p1__134244#] (= 5 (count (:y-domain p1__134244#))))
        shared))))
    v46_l472)))
 
