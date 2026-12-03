@@ -811,11 +811,13 @@ composite-pose
                              (with-out-str (pj/plan pose)))))))])
 
 ;; Where a cell would then draw only that layer -- the cell holds no
-;; layer of its own, and no other layer at the root fits it -- and on
-;; `:x` or `:y` every cell draws another column than the layer names,
-;; the cell's own columns would be drawn by no layer. That reports an
-;; error naming the columns, as it does on a facet over columns. A
-;; cell's own columns are those its mapping or its own layers name:
+;; layer of its own, and no other layer at the root fits it -- the
+;; cell's own columns would be drawn by no layer. That reports an error
+;; naming the columns, as it does on a facet over columns. The error is
+;; reported for a column that no cell draws, as `:petal-length` on `:y`
+;; below, and also for two columns that no cell draws together, as
+;; `:sepal-length` and `:petal-width` would be. A cell's own columns are
+;; those its mapping or its own layers name:
 
 (try
   (pj/plan (-> iris
@@ -827,6 +829,14 @@ composite-pose
 (kind/test-last
  [(fn [msg]
     (and (re-find #"pj/lay-point names :petal-length on :y, and no panel draws it" msg)
+         ;; Each column is drawn by one of the cells, and not together.
+         (re-find #"names :sepal-length on :x and :petal-width on :y, and no panel draws the two together"
+                  (try (pj/plan (-> iris
+                                    (pj/arrange [{:x :sepal-length :y :sepal-width}
+                                                 {:x :petal-length :y :petal-width}])
+                                    (pj/lay-point :sepal-length :petal-width)))
+                       ""
+                       (catch clojure.lang.ExceptionInfo e (ex-message e))))
          ;; The same where the first cell's columns are written on its
          ;; own layer rather than its mapping.
          (re-find #"no panel draws it"

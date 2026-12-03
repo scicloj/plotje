@@ -332,14 +332,29 @@
                            (and (= 1 (:panels s))
                                 (= 150 (:points s)))))])
 
-;; Pass a number to control the jitter amount in drawing units.
+;; The offsets reach a third of the band to each side of its middle, and
+;; a number written for `:jitter` does not change that width.
+;;
+;; Where `:x` is numeric, jitter moves each point along both axes, by up
+;; to 5 drawing units each way. A number replaces the 5. Miles per
+;; gallon are whole numbers in the mpg data, so many cars share a place,
+;; and a small jitter draws them apart:
 
-(-> (rdatasets/datasets-iris)
-    (pj/lay-point :species :sepal-width {:jitter 10 :alpha 0.5}))
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
 
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= 1 (:panels s))
-                                (= 150 (:points s)))))])
+(kind/test-last
+ [(fn [v]
+    (let [cars (fn [jitter]
+                 (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))
+          strips (fn [jitter]
+                   (pj/plot (pj/lay-point (rdatasets/datasets-iris)
+                                          :species :sepal-width {:jitter jitter})))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           (= (cars true) (cars 5))
+           (not= (cars 5) (cars 3))
+           ;; on a categorical :x the number is not read
+           (= (strips true) (strips 10)))))])
 
 ;; ## Boxplot
 ;;

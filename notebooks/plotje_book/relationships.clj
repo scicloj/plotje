@@ -326,7 +326,7 @@
 ;; with no column on that axis, so that panel draws the distribution of
 ;; the other column, and the corner, `nil` on both axes, is left empty.
 ;; The marginals are histograms, where `pj/marginal` draws a density by
-;; default, and the weights draw them a third the size of the scatter:
+;; default, and the weights draw them about a third the size of the scatter:
 
 (pj/matrix (rdatasets/datasets-iris)
            [:sepal-length nil]

@@ -31,8 +31,8 @@
 ;; ## Polar Scatter
 ;;
 ;; The same scatter plot, wrapped onto a polar plane. x maps to angle
-;; (clockwise from 12 o'clock), y maps to radius (center = minimum,
-;; edge = maximum). Iris's `:sepal-length`, 4.3 to 7.9, is wrapped
+;; (clockwise from 12 o'clock), y maps to radius (center = low end of
+;; the y axis, edge = high end). Iris's `:sepal-length`, 4.3 to 7.9, is wrapped
 ;; round the whole circle, so the three species, which differ in sepal
 ;; length, sit in different directions from the center.
 

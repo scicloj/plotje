@@ -60,7 +60,17 @@
                            (and (= 1 (:panels s))
                                 (= 150 (:points s)))))])
 
-;; Map form -- include aesthetics on the pose so every layer inherits them:
+;; Map form -- the same columns under explicit keys:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose {:x :sepal-length :y :sepal-width})
+    pj/lay-point)
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 1 (:panels s))
+                                (= 150 (:points s)))))])
+
+;; Include aesthetics on the pose so every layer inherits them:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width {:color :species})
@@ -95,16 +105,6 @@
     (pj/with-data tiny))
 
 (kind/test-last [(fn [v] (= 5 (:points (pj/svg-summary v))))])
-
-;; Map form -- explicit keys on a pose:
-
-(-> (rdatasets/datasets-iris)
-    (pj/pose {:x :sepal-length :y :sepal-width})
-    pj/lay-point)
-
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= 1 (:panels s))
-                                (= 150 (:points s)))))])
 
 ;; ## Layer Functions
 
@@ -899,23 +899,39 @@
 
 (kind/doc #'pj/leaf-plan?)
 
-;; Check whether a plan is a leaf (single-panel resolved geometry).
-;; A non-composite plan from a leaf pose is a leaf plan:
+;; Check whether a plan is a leaf plan, the resolved geometry of one
+;; pose. The plan holds one panel, or one panel per category where the
+;; pose is faceted by a column:
 
 (pj/leaf-plan? (pj/plan (pj/lay-point tiny :x :y)))
 
-(kind/test-last [true?])
+(kind/test-last
+ [(fn [v]
+    (let [faceted (pj/plan (pj/facet (pj/lay-point tiny :x :y) :group))]
+      (and (true? v)
+           (pj/leaf-plan? faceted)
+           (= 2 (count (:panels faceted))))))])
 
 (kind/doc #'pj/composite-plan?)
 
 ;; Check whether a plan is a composite (a tree of sub-plots, returned
-;; by `pj/plan` on a composite pose like one from `pj/arrange`):
+;; by `pj/plan` on a composite pose like one from `pj/arrange`, and on a
+;; pose with a facet over columns):
 
 (pj/composite-plan?
  (pj/plan (pj/arrange [(pj/lay-point tiny :x :y)
                        (pj/lay-point tiny :x :y)])))
 
-(kind/test-last [true?])
+(kind/test-last
+ [(fn [v]
+    (let [over-columns (-> (rdatasets/datasets-iris)
+                           (pj/pose {:x :sepal-length})
+                           (pj/facet {:y [:sepal-width :petal-width]}))]
+      (and (true? v)
+           (pj/composite-plan? (pj/plan over-columns))
+           ;; the draft of such a pose is composite as well
+           (pj/composite-draft? (pj/draft over-columns))
+           (pj/composite-draft? (pj/pose->draft over-columns)))))])
 
 (kind/doc #'pj/draft?)
 
@@ -938,7 +954,8 @@
 (kind/doc #'pj/composite-draft?)
 
 ;; Check whether a draft is a composite (a tree of sub-drafts,
-;; returned by `pj/draft` on a composite pose):
+;; returned by `pj/draft` on a composite pose, and on a pose with a
+;; facet over columns):
 
 (pj/composite-draft?
  (pj/draft (pj/arrange [(pj/lay-point tiny :x :y)
@@ -1227,15 +1244,28 @@ plan1
 (kind/test-last [(fn [m] (= {:x :height :y :weight} m))])
 
 ;; It returns the pose unchanged where the pose's mapping names an `:x`
-;; or a `:y` column, or where a layer names every column it draws, so
-;; it is safe anywhere in a pipeline. Here the layer names both
-;; columns, and the pose's mapping is empty before and after:
+;; column, or where the first layer does, so it is safe anywhere in a
+;; pipeline. Here the layer names both columns, and the pose's mapping
+;; is empty before and after:
 
 (let [built (pj/lay-point tiny :x :y)]
   [(:mapping built)
    (:mapping (pj/infer-mapping built))])
 
-(kind/test-last [(fn [v] (= [nil nil] v))])
+(kind/test-last
+ [(fn [v]
+    (and (= [nil nil] v)
+         (= {:x :y} (:mapping (pj/infer-mapping (pj/pose tiny {:x :y}))))))])
+
+;; Where only a `:y` column is named, and the layer draws from two
+;; columns, the first column that nothing names becomes `:x`:
+
+(-> tiny
+    (pj/lay-point {:y :y})
+    pj/infer-mapping
+    :mapping)
+
+(kind/test-last [(fn [m] (= {:x :x} m))])
 
 ;; A mapping that names neither `:x` nor `:y`, such as
 ;; `{:color :group}`, is filled in:
@@ -1250,8 +1280,8 @@ plan1
 (kind/doc #'pj/pose->draft)
 
 ;; Single-step transition: pose to draft. Dispatches on shape --
-;; leaf poses produce `LeafDraft` records, composite poses produce
-;; `CompositeDraft` records.
+;; leaf poses produce `LeafDraft` records. Composite poses, and leaf
+;; poses with a facet over columns, produce `CompositeDraft` records.
 
 (pj/leaf-draft?
  (pj/pose->draft (pj/lay-point tiny :x :y)))

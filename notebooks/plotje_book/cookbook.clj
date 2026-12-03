@@ -250,7 +250,7 @@
 ;; The `summary` layer type computes mean and SE (standard error) per category.
 
 (-> (rdatasets/datasets-iris)
-    (pj/lay-point :species :sepal-length {:alpha 0.3 :jitter 5})
+    (pj/lay-point :species :sepal-length {:alpha 0.3 :jitter true})
     (pj/lay-summary {:color :species}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]

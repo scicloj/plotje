@@ -808,7 +808,11 @@ my-pose
 ;; have run. Jitter is deterministic -- seeded by a hash of the group's
 ;; color, so repeated renders produce identical output.
 ;;
-;; On categorical x-axes, jitter is applied along the band axis only.
+;; Where `:x` is categorical and the axes are not flipped, jitter moves
+;; the marks along the band axis only, by up to a third of the band each
+;; way. Elsewhere it moves them
+;; along both axes, by up to 5 drawing units each way, or by the number
+;; written for `:jitter`.
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :species :sepal-length {:jitter true}))

@@ -169,25 +169,31 @@
                            (and (= 1 (:panels s))
                                 (= 5 (:polygons s)))))])
 
-;; A real-world Gantt: every US president's term since 1953,
+;; A real-world Gantt: the terms of US presidents from 1953 to 2021,
 ;; from
 ;; [`ggplot2::presidential`](https://github.com/tidyverse/ggplot2/blob/main/data-raw/presidential.R).
 ;; Color encodes party.
 
 (-> (rdatasets/ggplot2-presidential)
     (pj/lay-interval-h :start :name {:x-end :end :color :party})
-    (pj/options {:title "US presidential terms since 1953"
+    (pj/options {:title "US presidential terms, 1953 to 2021"
                  :y-label ""
                  :x-label "year"
                  :height 420
-                 :color-values ["#3498db" "#e74c3c"]}))
+                 :color-values {"Democratic" "#3498db"
+                                "Republican" "#e74c3c"}}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 1 (:panels s))
-                                (= 12 (:polygons s)))))])
+                                (= 12 (:polygons s))
+                                (= {"Democratic" :blue "Republican" :red}
+                                   (into {} (for [{:keys [label color]} (:entries (:legend (pj/plan v)))
+                                                  :let [[r _ b] color]]
+                                              [label (if (< r b) :blue :red)]))))))])
 
-;; The blue-and-red palette mirrors the conventional US party
-;; colors (Democratic / Republican). Each bar's length is the
+;; `:color-values` given as a map names the color of each category,
+;; whatever order the data holds them in. The blue and the red here are
+;; the conventional US party colors, Democratic and Republican. Each bar's length is the
 ;; literal duration of the term -- tight bars (Kennedy, Ford)
 ;; stand out next to long ones (Reagan, Obama).
 
@@ -429,11 +435,18 @@
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 1 (:panels s))
-                                (= 15 (:polygons s)))))])
+                                (= 15 (:polygons s))
+                                ;; the longest deep-work block
+                                (= ["Mon" 13.0 17.0]
+                                   (->> (map vector (:day activity) (:start activity)
+                                             (:end activity) (:kind activity))
+                                        (filter #(= "deep work" (last %)))
+                                        (apply max-key (fn [[_ start end]] (- end start)))
+                                        (take 3))))))])
 
-;; Wednesday's afternoon block is the longest
-;; uninterrupted deep-work stretch; Mondays start with a
-;; meeting, Fridays with deep work. The trade-off is that you
+;; Monday's afternoon block is the longest
+;; uninterrupted deep-work stretch. Monday starts with a
+;; meeting, Friday with deep work. The trade-off is that you
 ;; lose absolute time -- "Monday 10am" no longer reads as a
 ;; specific point on a calendar.
 
@@ -508,7 +521,8 @@
     (pj/options {:title "Hover for term details"
                  :tooltip true
                  :height 420
-                 :color-values ["#3498db" "#e74c3c"]}))
+                 :color-values {"Democratic" "#3498db"
+                                "Republican" "#e74c3c"}}))
 
 (kind/test-last [(fn [pose] (let [s (str (pj/plot pose))]
                               (and (re-find #":data-tooltip" s)

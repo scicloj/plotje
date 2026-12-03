@@ -96,9 +96,9 @@
    (rdatasets/ggplot2-economics)
    (tc/select-rows
     (fn*
-     [p1__134243#]
+     [p1__79946#]
      (let
-      [d (:date p1__134243#)]
+      [d (:date p1__79946#)]
       (and (>= (.getYear d) 2000) (<= (.getYear d) 2014))))))))
 
 
@@ -180,26 +180,38 @@
   (rdatasets/ggplot2-presidential)
   (pj/lay-interval-h :start :name {:x-end :end, :color :party})
   (pj/options
-   {:title "US presidential terms since 1953",
+   {:title "US presidential terms, 1953 to 2021",
     :y-label "",
     :x-label "year",
     :height 420,
-    :color-values ["#3498db" "#e74c3c"]})))
+    :color-values {"Democratic" "#3498db", "Republican" "#e74c3c"}})))
 
 
 (deftest
- t20_l185
+ t20_l186
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (= 1 (:panels s)) (= 12 (:polygons s)))))
+     (and
+      (= 1 (:panels s))
+      (= 12 (:polygons s))
+      (=
+       {"Democratic" :blue, "Republican" :red}
+       (into
+        {}
+        (for
+         [{:keys [label color]}
+          (:entries (:legend (pj/plan v)))
+          :let
+          [[r _ b] color]]
+         [label (if (< r b) :blue :red)]))))))
    v19_l177)))
 
 
 (def
- v22_l201
+ v22_l207
  (->
   project
   (pj/lay-interval-h
@@ -214,7 +226,7 @@
 
 
 (deftest
- t23_l209
+ t23_l215
  (is
   ((fn
     [_]
@@ -244,11 +256,11 @@
      (and
       (== 0.7 (:interval-thickness default-style))
       (== 0.4 (:interval-thickness custom-style)))))
-   v22_l201)))
+   v22_l207)))
 
 
 (def
- v25_l239
+ v25_l245
  (->
   {:start
    [#inst "2024-01-01T00:00:00.000-00:00"
@@ -273,18 +285,18 @@
 
 
 (deftest
- t26_l251
+ t26_l257
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v25_l239)))
+   v25_l245)))
 
 
 (def
- v28_l263
+ v28_l269
  (->
   project
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
@@ -294,18 +306,18 @@
 
 
 (deftest
- t29_l269
+ t29_l275
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v28_l263)))
+   v28_l269)))
 
 
 (def
- v31_l292
+ v31_l298
  (def
   trains
   (let
@@ -334,7 +346,7 @@
 
 
 (def
- v32_l313
+ v32_l319
  (->
   trains
   (pj/lay-line :time :station {:color :train, :size 1.5})
@@ -350,7 +362,7 @@
 
 
 (deftest
- t33_l322
+ t33_l328
  (is
   ((fn
     [v]
@@ -363,11 +375,11 @@
       (=
        ["Marseille" "Avignon" "Lyon" "Dijon" "Paris"]
        (-> v pj/plan :panels first :y-domain)))))
-   v32_l313)))
+   v32_l319)))
 
 
 (def
- v35_l354
+ v35_l360
  (def
   activity-datetime
   {:start
@@ -437,7 +449,7 @@
 
 
 (def
- v36_l375
+ v36_l381
  (->
   activity-datetime
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -449,18 +461,18 @@
 
 
 (deftest
- t37_l382
+ t37_l388
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 15 (:polygons s)))))
-   v36_l375)))
+   v36_l381)))
 
 
 (def
- v39_l399
+ v39_l405
  (def
   activity
   {:start
@@ -530,7 +542,7 @@
 
 
 (def
- v40_l423
+ v40_l429
  (->
   activity
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -542,18 +554,32 @@
 
 
 (deftest
- t41_l430
+ t41_l436
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (= 1 (:panels s)) (= 15 (:polygons s)))))
-   v40_l423)))
+     (and
+      (= 1 (:panels s))
+      (= 15 (:polygons s))
+      (=
+       ["Mon" 13.0 17.0]
+       (->>
+        (map
+         vector
+         (:day activity)
+         (:start activity)
+         (:end activity)
+         (:kind activity))
+        (filter (fn* [p1__79947#] (= "deep work" (last p1__79947#))))
+        (apply max-key (fn [[_ start end]] (- end start)))
+        (take 3))))))
+   v40_l429)))
 
 
 (def
- v43_l448
+ v43_l461
  (->
   activity
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -566,7 +592,7 @@
 
 
 (deftest
- t44_l456
+ t44_l469
  (is
   ((fn
     [v]
@@ -578,11 +604,11 @@
       (=
        [[0 0] [1 0]]
        (mapv (juxt :row :col) (:panels (pj/frames v)))))))
-   v43_l448)))
+   v43_l461)))
 
 
 (def
- v46_l472
+ v46_l485
  (->
   project
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
@@ -595,7 +621,7 @@
 
 
 (deftest
- t47_l480
+ t47_l493
  (is
   ((fn
     [v]
@@ -617,13 +643,13 @@
        (mapv :y-domain panels))
       (apply = (mapv :x-domain panels))
       (every?
-       (fn* [p1__134244#] (= 5 (count (:y-domain p1__134244#))))
+       (fn* [p1__79948#] (= 5 (count (:y-domain p1__79948#))))
        shared))))
-   v46_l472)))
+   v46_l485)))
 
 
 (def
- v49_l506
+ v49_l519
  (->
   (rdatasets/ggplot2-presidential)
   (pj/lay-interval-h :start :name {:x-end :end, :color :party})
@@ -631,15 +657,15 @@
    {:title "Hover for term details",
     :tooltip true,
     :height 420,
-    :color-values ["#3498db" "#e74c3c"]})))
+    :color-values {"Democratic" "#3498db", "Republican" "#e74c3c"}})))
 
 
 (deftest
- t50_l513
+ t50_l527
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #":data-tooltip" s) (re-find #" → " s))))
-   v49_l506)))
+   v49_l519)))
