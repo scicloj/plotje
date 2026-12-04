@@ -536,7 +536,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <section id="polar-scatter" class="level2">
 <h2 class="anchored" data-anchor-id="polar-scatter">Polar Scatter</h2>
-<p>The same scatter plot, wrapped onto a polar plane. x maps to angle (clockwise from 12 o’clock), y maps to radius (center = minimum, edge = maximum). Iris’s <code>:sepal-length</code>, 4.3 to 7.9, is wrapped round the whole circle, so the three species, which differ in sepal length, sit in different directions from the center.</p>
+<p>The same scatter plot, wrapped onto a polar plane. x maps to angle (clockwise from 12 o’clock), y maps to radius (center = low end of the y axis, edge = high end). Iris’s <code>:sepal-length</code>, 4.3 to 7.9, is wrapped round the whole circle, so the three species, which differ in sepal length, sit in different directions from the center.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-point <span class="at">:sepal-length</span> <span class="at">:sepal-width</span> {<span class="at">:color</span> <span class="at">:species</span>})</span>

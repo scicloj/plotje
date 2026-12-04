@@ -1216,7 +1216,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="jitter" class="level2">
 <h2 class="anchored" data-anchor-id="jitter">Jitter</h2>
 <p><strong>Jitter</strong> adds random offsets in drawing units to reduce overplotting. A <code>:dx</code> shift and the <code>:stack</code> and <code>:fill</code> positions change values in data space; jitter moves the marks after the scales have run. Jitter is deterministic – seeded by a hash of the group’s color, so repeated renders produce identical output.</p>
-<p>On categorical x-axes, jitter is applied along the band axis only.</p>
+<p>Where <code>:x</code> is categorical and the axes are not flipped, jitter moves the marks along the band axis only, by up to a third of the band each way. Elsewhere it moves them along both axes, by up to 5 drawing units each way, or by the number written for <code>:jitter</code>.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-point <span class="at">:species</span> <span class="at">:sepal-length</span> {<span class="at">:jitter</span> <span class="va">true</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

@@ -989,7 +989,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Otherwise, error. For a string the error names both readings, since a hex code written without its <code>#</code> arrives that way. For a keyword the error names only the missing column: a keyword naming a color would have been drawn at step 3, so the only reading left to name is the column.</li>
 </ol>
 <p>A keyword and a string go through the same two checks, in the same order. Matching is strict: <code>:species</code> finds a keyword-named column and <code>"species"</code> finds a string-named one. The errors for the two differ in how much they say.</p>
-<p>Hex without its <code>#</code> is <strong>not</strong> a color. Clojure2D reads a bare <code>abc</code> as <code>#aabbcc</code>, which would make <code>"beef"</code> and <code>"fff"</code> colors – far likelier mistyped column names. Write the <code>#</code>.</p>
+<p>Hex without its <code>#</code> is <strong>not</strong> a color. Clojure2D reads a bare <code>abc</code> as <code>#aabbcc</code>, which would make <code>"face"</code> and <code>"fff"</code> colors – far likelier mistyped column names. Write the <code>#</code>.</p>
 <p>In practice, ambiguity is rare. Column names like <code>"species"</code> or <code>"temperature"</code> are not valid CSS colors, and color names like <code>"red"</code> are unlikely column names. When true ambiguity exists, say which you mean: <code>{:color {:column "red"}}</code> reads the column and <code>{:color {:value "red"}}</code> draws the color.</p>
 <p><code>"red"</code> is a fixed color when the dataset has no <code>red</code> column:</p>
 <div class="sourceClojure">
