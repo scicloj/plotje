@@ -146,9 +146,8 @@
 ;;
 ;; The layer type itself is chosen per layer -- you pick which
 ;; `pj/lay-*` to call. [Core Concepts](./plotje_book.core_concepts.html#scope)
-;; teaches where layers go and how values combine at each scope;
-;; [Pose Rules](./plotje_book.pose_rules.html#scope) S1 to S6 state the
-;; rules.
+;; teaches where layers go; [How values combine](#how-values-combine),
+;; below, states how values written at different scopes combine.
 
 ;; ## Plot Options
 ;;
@@ -333,6 +332,35 @@
            (pj/with-config {:width 502}
              (and (= 503 (:width (pj/plan wide)))
                   (= 502 (:width (pj/config))))))))])
+
+;; ## How values combine
+;;
+;; A value can be written at more than one level: on a layer and on its
+;; pose, on a cell and on the arrangement holding it, or by two calls on
+;; the same pose, such as two `pj/options` calls. Where two values for
+;; one key meet, they combine the same way at every level. A key holds
+;; either one value, which the later or inner value replaces, or a map
+;; of independent settings, which combines key by key:
+;;
+;; - **Mappings**: the innermost wins, and an explicit `nil` erases a
+;;   mapping inherited from above. A mapping's `:scale` -- the scale
+;;   written inside a mapping, as in `{:x {:column :year :scale :log}}`
+;;   -- combines key by key with a scale set higher up, whichever
+;;   function wrote it; see
+;;   [Scales](./plotje_book.scales.html#a-scale-set-higher-up-combines-with-one-set-below).
+;; - **Row filters**: `:where` is a map from a column to the value, or
+;;   set of values, whose rows are kept, written in `pj/pose` or as a
+;;   cell of `pj/arrange` -- see
+;;   [Panels](./plotje_book.panels.html#cells-that-filter-the-data). Two
+;;   `:where` maps combine column by column; a column named in both
+;;   takes the later or inner value.
+;; - **Plot options**: the later or inner value wins, except `:theme`
+;;   and `:config`, whose settings combine key by key.
+;; - **Data**: the nearest dataset wins -- a layer's own `:data`, then
+;;   its pose's, then that of the arrangement holding the pose.
+;;
+;; [Pose Rules](./plotje_book.pose_rules.html#scope) S1 to S6 state each
+;; rule with tested examples.
 
 ;; ## A Worked Example
 ;;

@@ -137,7 +137,8 @@
                            (and (= 150 (:points s))
                                 (pos? (:lines s)))))])
 
-;; One mapping, two layers: points and a regression line.
+;; One mapping, two layers: points and a regression line -- a smooth
+;; layer with its stat set to `:linear-model`, a straight-line fit.
 ;;
 ;; When `pj/lay-*` is called **with columns**, it creates a pose and
 ;; attaches a layer in one step:
@@ -241,32 +242,17 @@
 
 ;; ### How scope is applied
 ;;
-;; The same scoping principle governs mappings, layers, data, row
-;; filters and plot options. Where two values for one key meet -- a
-;; later `pj/pose` on the same pose, a layer under its pose, a cell
-;; under its composite -- they combine the same way at every level. A
-;; key holds either one value, which the later or inner value
-;; replaces, or a map of independent settings, which combines key by
-;; key:
+;; Where a pose and one of its layers both give a value, the two
+;; combine as the examples above show:
 ;;
-;; - **Mappings**: pose and layer mappings merge; the innermost
-;;   wins on conflict, and an explicit `nil` erases a mapping
-;;   inherited from above. The one part that combines rather than
-;;   being replaced is a mapping's `:scale`: a scale set on a pose and
-;;   a scale set on one of its layers combine key by key, and so do
-;;   two scales that `pj/pose` writes into a pose that already has a
-;;   mapping -- see
-;;   [Scales](./plotje_book.scales.html#a-scale-set-higher-up-combines-with-one-set-below).
-;; - **Row filters**: two `:where` maps combine column by column; a
-;;   column named in both takes the later or inner value. See
-;;   [Pose Rules](./plotje_book.pose_rules.html#rule-s5-a-row-filter-combines-column-by-column-at-every-level).
-;; - **Plot options**: the later or inner value wins, except `:theme`
-;;   and `:config`, whose settings combine key by key.
-;; - **Layers**: every `pj/lay-*` adds a new layer; layers do not
+;; - **Mappings**: the pose's mapping and the layer's mapping merge.
+;;   Where both name the same aesthetic, the layer's wins, and an
+;;   explicit `nil` on the layer erases the pose's.
+;; - **Layers**: every `pj/lay-*` call adds a new layer; layers do not
 ;;   override one another.
-;; - **Data**: the first argument to `pj/pose`/`pj/lay-*` sets the
-;;   pose-level dataset; writing `:data` in a layer's mapping
-;;   overrides it for that layer alone (innermost non-nil wins).
+;; - **Data**: the first argument to `pj/pose` or `pj/lay-*` sets the
+;;   pose's dataset. Writing `:data` in a layer's mapping overrides it
+;;   for that layer alone, as the next section shows.
 ;;
 ;; A series is the one mapping that reaches past its layer. A vector of
 ;; columns written where one column goes, as in
@@ -274,6 +260,10 @@
 ;; pose's dataset into one row per column and value, and every layer of
 ;; the pose reads the reshaped rows -- see
 ;; [Series](./plotje_book.series.html#other-layers-beside-a-series).
+;;
+;; The same rule covers scales, row filters, plot options and
+;; arranged poses -- see
+;; [How values combine](./plotje_book.options_and_scopes.html#how-values-combine).
 
 ;; ### Layer-level data
 ;;
@@ -356,7 +346,7 @@
 ;; | Field | Contains | Set by |
 ;; |:------|:---------|:-------|
 ;; | `:data` | the dataset | `pj/pose`, `pj/lay-*`, or `pj/with-data` |
-;; | `:mapping` | pose-level mappings, and their scales, and a facet's categories under `:col` and `:row` | `pj/pose`, `pj/scale`, `pj/facet` |
+;; | `:mapping` | pose-level mappings, and their scales, and a facet's categories under `:col` and `:row` ([Faceting](./plotje_book.faceting.html#a-grid-of-two-categories-with-col-and-row)) | `pj/pose`, `pj/scale`, `pj/facet` |
 ;; | `:layers` | layers attached to the pose | `pj/lay-*` |
 ;; | `:facet` | a facet over columns, when `pj/facet` is given them | `pj/facet` |
 ;; | `:opts` | title, width, theme, coordinate system | `pj/options`, `pj/coord` |
@@ -487,7 +477,7 @@
                            (and (= 150 (:points s))
                                 (= 1 (:lines s)))))])
 
-;; Or a LOESS smoother instead:
+;; Or the default smoother, LOESS (a locally weighted curve), instead:
 
 (-> scatter-base pj/lay-smooth)
 
@@ -709,7 +699,8 @@ scatter-with-regression
 ;; for the full picture.
 ;;
 ;; `pj/options` sets plot-level settings -- title, axis labels, size,
-;; theme overrides:
+;; theme overrides, and the palette, here with `:color-values` (see
+;; [Scales](./plotje_book.scales.html#the-colors-a-scale-spans)):
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width {:color :species})
