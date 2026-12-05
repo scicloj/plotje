@@ -480,6 +480,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </ul></li>
   <li><a href="#plot-options" id="toc-plot-options" class="nav-link" data-scroll-target="#plot-options">Plot Options</a></li>
   <li><a href="#configuration" id="toc-configuration" class="nav-link" data-scroll-target="#configuration">Configuration</a></li>
+  <li><a href="#how-values-combine" id="toc-how-values-combine" class="nav-link" data-scroll-target="#how-values-combine">How values combine</a></li>
   <li><a href="#a-worked-example" id="toc-a-worked-example" class="nav-link" data-scroll-target="#a-worked-example">A Worked Example</a></li>
   <li><a href="#coming-from-ggplot2" id="toc-coming-from-ggplot2" class="nav-link" data-scroll-target="#coming-from-ggplot2">Coming from ggplot2</a></li>
   <li><a href="#see-also" id="toc-see-also" class="nav-link" data-scroll-target="#see-also">See Also</a></li>
@@ -619,7 +620,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 <p>When the same key is set at both scopes, the narrower one wins.</p>
 <p>Composite poses introduce a third level: an outer pose’s mapping flows into each of its descendant leaves, where it combines with the leaf’s own mapping. See <a href="./plotje_book.pose_rules.html#rule-s1-mapping-scope-is-a-tree-walk-merge-narrower-wins">Pose Rule S1</a> for an example.</p>
-<p>The layer type itself is chosen per layer – you pick which <code>pj/lay-*</code> to call. <a href="./plotje_book.core_concepts.html#scope">Core Concepts</a> teaches where layers go and how values combine at each scope; <a href="./plotje_book.pose_rules.html#scope">Pose Rules</a> S1 to S6 state the rules.</p>
+<p>The layer type itself is chosen per layer – you pick which <code>pj/lay-*</code> to call. <a href="./plotje_book.core_concepts.html#scope">Core Concepts</a> teaches where layers go; <a href="#how-values-combine">How values combine</a>, below, states how values written at different scopes combine.</p>
 </section>
 </section>
 <section id="plot-options" class="level2">
@@ -684,6 +685,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="printedClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>{<span class="at">:width</span> <span class="dv">600</span>, <span class="at">:height</span> <span class="dv">400</span>, <span class="at">:margin</span> <span class="dv">10</span>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="how-values-combine" class="level2">
+<h2 class="anchored" data-anchor-id="how-values-combine">How values combine</h2>
+<p>A value can be written at more than one level: on a layer and on its pose, on a cell and on the arrangement holding it, or by two calls on the same pose, such as two <code>pj/options</code> calls. Where two values for one key meet, they combine the same way at every level. A key holds either one value, which the later or inner value replaces, or a map of independent settings, which combines key by key:</p>
+<ul>
+<li><p><strong>Mappings</strong>: the innermost wins, and an explicit <code>nil</code> erases a mapping inherited from above. A mapping’s <code>:scale</code> – the scale written inside a mapping, as in <code>{:x {:column :year :scale :log}}</code> – combines key by key with a scale set higher up, whichever function wrote it; see <a href="./plotje_book.scales.html#a-scale-set-higher-up-combines-with-one-set-below">Scales</a>.</p></li>
+<li><p><strong>Row filters</strong>: <code>:where</code> is a map from a column to the value, or set of values, whose rows are kept, written in <code>pj/pose</code> or as a cell of <code>pj/arrange</code> – see <a href="./plotje_book.panels.html#cells-that-filter-the-data">Panels</a>. Two <code>:where</code> maps combine column by column; a column named in both takes the later or inner value.</p></li>
+<li><p><strong>Plot options</strong>: the later or inner value wins, except <code>:theme</code> and <code>:config</code>, whose settings combine key by key.</p></li>
+<li><p><strong>Data</strong>: the nearest dataset wins – a layer’s own <code>:data</code>, then its pose’s, then that of the arrangement holding the pose.</p></li>
+</ul>
+<p><a href="./plotje_book.pose_rules.html#scope">Pose Rules</a> S1 to S6 state each rule with tested examples.</p>
 </section>
 <section id="a-worked-example" class="level2">
 <h2 class="anchored" data-anchor-id="a-worked-example">A Worked Example</h2>
