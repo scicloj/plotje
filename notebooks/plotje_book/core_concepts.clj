@@ -23,9 +23,9 @@
 ;; ## Data
 ;;
 ;; Plotje accepts plain Clojure data -- maps, vectors of maps --
-;; or columnar datasets. No wrapping needed for simple cases.
-;; The [Datasets](./plotje_book.datasets.html#creating-datasets) chapter covers
-;; data formats and loading in detail.
+;; or columnar datasets. The section Input formats, below, shows each
+;; shape. For background on what a dataset is, see the
+;; [Datasets](./plotje_book.datasets.html#what-is-a-dataset) chapter.
 ;;
 ;; We use the classic iris flower dataset throughout these examples.
 ;; Each column has a name (a keyword like `:sepal-length`) and holds
