@@ -11,7 +11,7 @@
 ;; column-to-aesthetic mapping in
 ;; [Core Concepts](./plotje_book.core_concepts.html#mappings-and-layers), reference
 ;; lines and bands in
-;; [Core Concepts](./plotje_book.core_concepts.html#plot-options-and-reference-lines) (at
+;; [Core Concepts](./plotje_book.core_concepts.html#reference-lines-and-bands) (at
 ;; written values) and
 ;; [Timelines](./plotje_book.timelines.html#annotated-time-series) (temporal intercepts),
 ;; and tooltips/brushing in
@@ -649,7 +649,7 @@
 ;; ## Reference Line and Band Appearance
 ;;
 ;; Reference lines and bands are introduced in
-;; [Core Concepts](./plotje_book.core_concepts.html#plot-options-and-reference-lines); on temporal
+;; [Core Concepts](./plotje_book.core_concepts.html#reference-lines-and-bands); on temporal
 ;; axes, intercepts can be `LocalDate` / `Instant` values -- see
 ;; [Timelines](./plotje_book.timelines.html#annotated-time-series). This section covers
 ;; the appearance defaults you can override.

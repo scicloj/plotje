@@ -97,27 +97,22 @@
 (-> [[1 2] [3 4] [5 7]]
     pj/lay-point)
 
-(kind/test-last [(fn [v] (= 3 (:points (pj/svg-summary v))))])
-
-;; Those integer names are what the axes are titled with, and they can
-;; be mapped like any other column name. `(tc/rename-columns ds [:height :weight])`
-;; gives them words.
-
-;; When the dataset has 1, 2, or 3 columns, you can omit the column
-;; names entirely -- they are inferred from the order of the columns:
-;; the first column becomes x, the second becomes y, the third becomes
-;; color. Here the first column is `:weight`, so `:weight` is on the x
-;; axis:
-
-(-> {:weight [1 2 3 4 5] :height [2 4 3 5 4]}
-    pj/lay-point)
-
-(kind/test-last [(fn [v] (and (= 5 (:points (pj/svg-summary v)))
-                              (= ["weight" "height"]
+(kind/test-last [(fn [v] (and (= 3 (:points (pj/svg-summary v)))
+                              (= ["0" "1"]
                                  ((juxt :x-label :y-label) (pj/plan v)))))])
 
-;; With four or more columns no column is read by default: name the
-;; columns, in the `pj/lay-*` call or in `pj/pose`.
+;; The axes are titled with those names, 0 and 1. To name the columns
+;; in words, make a dataset yourself first, with `tc/dataset` and its
+;; `:column-names` option:
+
+(-> [[1 2] [3 4] [5 7]]
+    (tc/dataset {:column-names [:height :weight]})
+    (pj/lay-point :height :weight))
+
+(kind/test-last [(fn [v] (and (= 3 (:points (pj/svg-summary v)))
+                              (= ["height" "weight"]
+                                 ((juxt :x-label :y-label) (pj/plan v)))))])
+
 ;; See the [Datasets](./plotje_book.datasets.html#from-a-csv-or-url) chapter for
 ;; loading from CSV, URLs, and other file formats.
 
@@ -129,8 +124,9 @@
 ;; the split plays out across multi-layer plots, and in explicit and
 ;; shorthand calls.
 ;;
-;; Declare a mapping once with `pj/pose`, then add layers with
-;; `pj/lay-*` -- both layers share the same axes:
+;; Declare a mapping once with `pj/pose`, then add layers with the
+;; `pj/lay-*` functions -- `pj/lay-point`, `pj/lay-smooth`, and one
+;; for each other layer type. Both layers share the same axes:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -153,23 +149,6 @@
 
 ;; We will revisit where mappings flow (to all layers or to a single
 ;; one) in the Scope section below.
-
-;; With multiple poses arranged side by side, use `pj/arrange`:
-
-(def two-panel
-  (pj/arrange
-   [(-> (rdatasets/datasets-iris)
-        (pj/lay-point :sepal-length :sepal-width))
-    (-> (rdatasets/datasets-iris)
-        (pj/lay-point :petal-length :petal-width))]))
-
-two-panel
-
-(kind/test-last [(fn [v] (= 2 (:panels (pj/svg-summary v))))])
-
-;; Each sub-pose has its own data and layers, and here each layer
-;; names its own columns. `pj/arrange` produces a composite pose that
-;; contains the two sub-poses as siblings.
 
 ;; ## Scope
 ;;
@@ -334,54 +313,17 @@ two-panel
 
 ;; Points from setosa (50 rows), regression from versicolor.
 ;; Same pose, different data per layer.
-;;
-;; Faceting splits the pose's dataset into panels automatically:
-
-(-> (rdatasets/datasets-iris)
-    (pj/lay-point :sepal-length :sepal-width)
-    (pj/facet :species))
-
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= 3 (:panels s))
-                                (= 150 (:points s)))))])
-
-;; Three panels, each with its own data subset.
-;;
-;; The facet divides the pose's data only. A layer that carries `:data`
-;; of its own is drawn whole in every panel -- in ggplot2 the facet
-;; divides a layer's own data too. Here the regression fitted to the
-;; setosa rows is drawn in all three panels:
-
-(-> (rdatasets/datasets-iris)
-    (pj/pose :sepal-length :sepal-width)
-    pj/lay-point
-    (pj/lay-smooth {:stat :linear-model :data setosa})
-    (pj/facet :species))
-
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= 3 (:panels s))
-                                (= 150 (:points s))
-                                ;; one setosa line in each panel
-                                (= 3 (:lines s)))))])
-
-;; For layer data that differs per panel, build the panels with
-;; `pj/arrange`, so each cell is a pose with its own layer data -- see
-;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented).
 
 ;; ## Layer Placement
 ;;
-;; Scope determines which mappings each pose and layer reads. But how do
-;; layers find their pose? The rule depends on whether the pose is a
-;; leaf or a composite.
+;; Scope determines which mappings each layer reads. Placement
+;; determines which panel each layer is drawn in. A **panel** is a part
+;; of the drawing: one set of axes and the marks drawn against them. A
+;; pose without a facet draws one panel.
 ;;
-;; A **panel** is a part of the drawing: one set of axes and the marks
-;; drawn against them. A **cell** is a part of the pose: one of the
-;; sub-poses `pj/arrange` is given, or the part of a facet over columns
-;; that draws one column. A pose without a facet draws one panel, and an
-;; arrangement draws a panel for each of its cells.
-;;
-;; On a leaf, `pj/lay-*` **adds the layer to that leaf**. A leaf draws
-;; one panel, and its layers share it, whatever columns they name:
+;; On a leaf pose -- a pose with no sub-poses -- `pj/lay-*` **adds the
+;; layer to that leaf**. The leaf's layers share its panel, whatever
+;; columns they name:
 
 (-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
     (pj/lay-bar :growth :cohort)
@@ -402,12 +344,7 @@ two-panel
 ;; two layers' bars are drawn side by side in each band, and the axis
 ;; title names both columns.
 ;; Separate panels come from `pj/facet` and `pj/arrange` -- see
-;; [Panels](./plotje_book.panels.html).
-;;
-;; On a composite -- several panels arranged together -- the layer a
-;; `pj/lay-*` call adds is drawn in the cells it fits;
-;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side)
-;; shows this once it has shown arrangements.
+;; [Panels](#panels) below.
 
 ;; ## The Pose
 ;;
@@ -481,8 +418,9 @@ two-panel
 ;; picks something sensible.
 ;;
 ;; **Column inference** applies when a dataset has up to three
-;; columns and you call `pj/pose` (or a `pj/lay-*`) without
-;; naming any column. Plotje pairs the columns with
+;; columns and you name no column in the call to `pj/pose` or
+;; `pj/lay-*` -- `(pj/lay-point data)` rather than
+;; `(pj/lay-point data :height :weight)`. Plotje pairs the columns with
 ;; aesthetics in dataset order:
 ;;
 ;; | Columns in data | Inferred mapping |
@@ -495,11 +433,15 @@ two-panel
 ;; have to name the columns you want, and a layer that names none
 ;; reports an error. Column inference is most useful for quick
 ;; sketches of small, focused datasets.
+;;
+;; Here the first column is `:weight`, so `:weight` is on the x axis:
 
-(-> {:height [170 180 165 175] :weight [70 80 65 75]}
+(-> {:weight [1 2 3 4 5] :height [2 4 3 5 4]}
     pj/lay-point)
 
-(kind/test-last [(fn [v] (= 4 (:points (pj/svg-summary v))))])
+(kind/test-last [(fn [v] (and (= 5 (:points (pj/svg-summary v)))
+                              (= ["weight" "height"]
+                                 ((juxt :x-label :y-label) (pj/plan v)))))])
 
 ;; **Layer type inference** happens when a pose has no explicit
 ;; layer. The library inspects the types of the columns the
@@ -756,7 +698,7 @@ scatter-with-regression
 
 ;; Three regression lines but all the same color.
 
-;; ## Plot Options and Reference Lines
+;; ## Plot Options
 ;;
 ;; The functions in this section set **plot-level options**: values
 ;; that describe a plot rather than a layer. They are written on a
@@ -776,7 +718,9 @@ scatter-with-regression
 
 (kind/test-last [(fn [v] (some #{"Iris Measurements"} (:texts (pj/svg-summary v))))])
 
-;; Reference lines and shaded bands are themselves layers, added with
+;; ## Reference Lines and Bands
+;;
+;; Reference lines and shaded bands are layers, added with
 ;; `pj/lay-rule-h`, `pj/lay-rule-v`, `pj/lay-band-h`, `pj/lay-band-v`.
 ;; Where each one draws comes from its mapping (`:y-intercept` /
 ;; `:x-intercept` for rules; `:y-min`/`:y-max` or `:x-min`/`:x-max` for
@@ -867,7 +811,8 @@ scatter-with-regression
 
 ;; ## Panels
 ;;
-;; **Faceting** splits a pose into panels by a column's values:
+;; **Faceting** splits a pose into panels by a column's values, each
+;; panel drawing its own subset of the data:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -892,10 +837,53 @@ scatter-with-regression
 
 (kind/test-last [(fn [v] (= :species (get-in v [:mapping :col])))])
 
+;; The facet divides the pose's data only. A layer that carries `:data`
+;; of its own is drawn whole in every panel -- in ggplot2 the facet
+;; divides a layer's own data too. Here the regression fitted to the
+;; setosa rows is drawn in all three panels:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/lay-point
+    (pj/lay-smooth {:stat :linear-model :data setosa})
+    (pj/facet :species))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 3 (:panels s))
+                                (= 150 (:points s))
+                                ;; one setosa line in each panel
+                                (= 3 (:lines s)))))])
+
+;; For layer data that differs per panel, build the panels with
+;; `pj/arrange`, so each cell is a pose with its own layer data -- see
+;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented).
+
+;; `pj/arrange` places whole poses side by side. Each pose is a **cell**
+;; of the arrangement -- a part of the pose, as a panel is a part of
+;; the drawing -- and the arrangement draws a panel for each of its
+;; cells:
+
+(def two-panel
+  (pj/arrange
+   [(-> (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width))
+    (-> (rdatasets/datasets-iris)
+        (pj/lay-point :petal-length :petal-width))]))
+
+two-panel
+
+(kind/test-last [(fn [v] (= 2 (:panels (pj/svg-summary v))))])
+
+;; Each sub-pose has its own data and layers, and here each layer
+;; names its own columns. `pj/arrange` produces a composite pose that
+;; contains the two sub-poses as siblings. On a composite, the layer a
+;; `pj/lay-*` call adds is drawn in the cells it fits;
+;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side)
+;; shows this.
+;;
 ;; A facet over columns, `(pj/facet pose {:x [:sepal-length :sepal-width]})`,
-;; draws a panel per column, and is kept under the pose's `:facet` key
-;; rather than in its mapping. `pj/arrange` places whole poses side by
-;; side, each pose a cell of one composite.
+;; draws a panel per column, and each column is a cell. It is kept under
+;; the pose's `:facet` key rather than in its mapping.
 ;; [Panels](./plotje_book.panels.html) shows each form, which form draws
 ;; two columns or two categories inside one panel or across panels, and
 ;; how the forms combine.
