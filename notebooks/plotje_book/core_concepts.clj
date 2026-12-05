@@ -101,11 +101,7 @@
 
 ;; Those integer names are what the axes are titled with, and they can
 ;; be mapped like any other column name. `(tc/rename-columns ds [:height :weight])`
-;; gives them words. A vector of vectors given to `pj/arrange` means
-;; something else -- rows of cells, each cell a column, a mapping or a
-;; pose. Where the vector is written decides which it is: given as the
-;; data, it is rows of values, and in `pj/arrange`'s list of cells, it
-;; is rows of cells. What the vector holds does not decide it.
+;; gives them words.
 
 ;; When the dataset has 1, 2, or 3 columns, you can omit the column
 ;; names entirely -- they are inferred from the order of the columns:
