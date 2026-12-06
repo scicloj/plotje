@@ -1426,6 +1426,65 @@
                  pairs)
          (vec (sort-by first pairs))]))))
 
+(defn renamed-key-message
+  "The message for an old key read under the name it carries now, the
+   same from every caller that reads one."
+  [caller from to]
+  (str caller ": " from " was renamed to " to
+       ", and is read as " to " for now. Write " to "."))
+
+(defn unknown-keys-message
+  "The one message for keys a caller does not read, whether plot
+   options, configuration or a `:theme`: the keys, a near spelling of
+   an accepted key, a line per renamed or retired key, a line per other
+   home the keys belong in, and the accepted keys.
+
+   `noun` goes before the keys (\"configuration key(s): \"), or is nil.
+   `home-of` names where a key belongs, as a phrase, or nil; renamed
+   and retired keys are named here, from `renamed-options` and
+   `retired-keys`, so every caller names them alike.
+
+   Before this there were two builders, one for options and one for
+   configuration, which agreed about the facts and differed in wording
+   and layout: a rename read \"Renamed to :x: [:k]\" from `pj/options`
+   and \":k was renamed to :x\" from `pj/with-config`."
+  [caller noun unknown accepted home-of]
+  (let [unknown (vec (sort-by str unknown))
+        ;; `:xend` for `:x-end`, as ggplot2 spells it: a key that
+        ;; differs from an accepted one only by hyphens, underscores and
+        ;; case is named, so it need not be found in the list below.
+        squash #(str/lower-case (str/replace (name %) #"[-_]" ""))
+        by-squash (group-by squash (filter keyword? accepted))
+        own-line (fn [k]
+                   (if-let [to (renamed-to k)]
+                     (str k " was renamed to " to)
+                     (when-let [hint (retired-keys k)]
+                       (str k " is retired: " hint))))
+        near (for [k unknown
+                   :when (and (keyword? k) (not (own-line k)))
+                   :let [m (first (get by-squash (squash k)))]
+                   :when m]
+               (str "\n  Did you mean " m " for " k "?"))
+        homes (->> unknown
+                   (remove own-line)
+                   (group-by #(when home-of (home-of %)))
+                   (keep (fn [[home ks]] (when home (str home ": " (vec ks))))))
+        lines (sort (concat (keep own-line unknown) homes))]
+    (str caller " does not recognize " noun unknown "."
+         (apply str near)
+         (apply str (map #(str "\n  " %) lines))
+         "\n  Accepted: " (vec (sort-by str accepted)))))
+
+(defn report-unknown-keys!
+  "Throw `msg` under `:strict`, otherwise print it as a warning."
+  [msg data strict?]
+  (if strict?
+    (throw (ex-info (str msg
+                         "\n  (Set :strict false in plotje.edn or via"
+                         " with-config to downgrade to a warning.)")
+                    data))
+    (println (str "Warning: " msg))))
+
 (defn validate-theme-keys!
   "Report keys in a `:theme` map that no part of Plotje reads, naming
    `where` the map was written. Warns, or throws when `strict?`. The
@@ -1436,11 +1495,9 @@
     (let [accepted (set (keys (:theme @library-defaults)))
           unknown (vec (sort (remove accepted (keys theme))))]
       (when (seq unknown)
-        (let [msg (str where " :theme does not recognize " unknown
-                       ". Accepted: " (vec (sort accepted)) ".")]
-          (if strict?
-            (throw (ex-info msg {:caller where :unknown unknown :accepted accepted}))
-            (println (str "Warning: " msg)))))))
+        (report-unknown-keys! (unknown-keys-message (str where " :theme") nil unknown accepted nil)
+                              {:caller where :unknown unknown :accepted accepted}
+                              strict?))))
   theme)
 
 (defn validate-config-keys!
@@ -1466,30 +1523,20 @@
   [where m]
   (let [[m accepted-renames] (apply-renames m)]
     (doseq [[from to] accepted-renames]
-      (let [msg (str where ": " from " was renamed to " to
-                     ", and is read as " to " for now. Write " to ".")]
+      (let [msg (renamed-key-message where from to)]
         (if (config-strict? m)
           (throw (ex-info msg {:caller where :renamed from :to to}))
           (println (str "Warning: " msg)))))
     (when (map? m)
       (let [accepted (set (keys config-key-docs))
-            unknown (remove accepted (keys m))
-            renamed (keep (fn [k] (if-let [to (renamed-to k)]
-                                    (str "  " k " was renamed to " to)
-                                    (when-let [hint (retired-keys k)]
-                                      (str "  " k " is retired: " hint))))
-                          unknown)]
+            unknown (remove accepted (keys m))]
         (when (seq unknown)
-          (let [msg (str where " does not recognize configuration key(s): "
-                         (vec (sort unknown)) "."
-                         (when (seq renamed)
-                           (str "\n" (str/join "\n" (sort renamed))))
-                         "\n  Accepted: " (vec (sort accepted)))]
-            (if (config-strict? m)
-              (throw (ex-info msg {:caller where
-                                   :unknown (vec (sort unknown))
-                                   :accepted accepted}))
-              (println (str "Warning: " msg)))))
+          (report-unknown-keys! (unknown-keys-message where "configuration key(s): "
+                                                      unknown accepted nil)
+                                {:caller where
+                                 :unknown (vec (sort unknown))
+                                 :accepted accepted}
+                                (config-strict? m)))
         (validate-theme-keys! where (:theme m) (config-strict? m))))
     m))
 

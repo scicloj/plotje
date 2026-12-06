@@ -137,3 +137,35 @@
     (testing "a compound key holding a missing value comes last"
       (is (= ["b / u" "b / v" "a / v" "NA / u" "a / NA"]
              (mapv first (labels (pj/facet base {:col [:k :r]}))))))))
+
+(deftest panels-sharing-an-axis-agree-on-its-ticks-test
+  (let [y-labels (fn [panels] (mapv #(-> % :y-ticks :labels) panels))]
+    (testing "the panels of a facet, one of them holding fractional values"
+      (let [d {:part ["s" "s" "s" "s" "p" "p"] :dimension ["l" "l" "w" "w" "l" "l"]
+               :t [1 2 1 2 1 2] :v [1.0 2.0 1.5 2.5 2.0 3.0]}
+            labels (y-labels (:panels (-> d
+                                          (pj/lay-point :t :v)
+                                          (pj/facet [:part :dimension])
+                                          pj/plan)))]
+        (is (= 1 (count (distinct labels))))
+        (is (every? #(str/includes? % ".") (first labels))))
+      (testing "and each panel its own, where the axis is not shared"
+        (is (= ["1" "2"]
+               (-> {:g ["a" "a" "b" "b"] :t [1 2 1 2] :v [1 2 1.5 2.5]}
+                   (pj/lay-point :t :v)
+                   (pj/facet :g)
+                   (pj/options {:share-scales #{:x}})
+                   pj/plan
+                   :panels
+                   first
+                   :y-ticks
+                   :labels)))))
+    (testing "the cells of an arrangement"
+      (let [a (pj/lay-point {:t [1 2] :v [1.0 3.0]} :t :v)
+            b (pj/lay-point {:t [1 2] :v [1.5 2.5]} :t :v)
+            labels (y-labels (map (comp first :panels :plan)
+                                  (:sub-plots (pj/plan (pj/arrange [[a] [b]]
+                                                                   {:share-scales #{:y}
+                                                                    :height 1200})))))]
+        (is (= 1 (count (distinct labels))))
+        (is (every? #(str/includes? % ".") (first labels)))))))

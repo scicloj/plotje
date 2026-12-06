@@ -14,6 +14,8 @@ All notable changes to this project will be documented in this file. This change
 
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
+- **Panels of a facet, or cells of an arrangement, sharing an axis where some hold whole numbers and some do not.** Every panel sharing the axis is ticked alike, at whole numbers only where every one of them holds whole numbers.
+
 ### Warnings and errors
 
 - **`pj/save` to a path ending in another extension than `.svg` or `.png`**, such as `.jpg` or `.pdf`, warns that the file holds SVG or PNG.
@@ -26,7 +28,13 @@ All notable changes to this project will be documented in this file. This change
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
+- **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, a near spelling of an accepted key, the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get the near-spelling line too.
+
 ### Fixed
+
+- **`pj/save` with `:tooltip` or `:brush`** writes the `<svg>` element alone, so the file opens as SVG, and warns that the file carries no hover script. Reported in [#64](https://github.com/scicloj/plotje/issues/64) - thanks, @cdhf.
+
+- **Tooltips on a cell of `pj/arrange`** show on hover, as on the pose alone. Reported in [#63](https://github.com/scicloj/plotje/issues/63) - thanks, @cdhf.
 
 - **Value bars on a log axis** are drawn from the bottom of the panel, just below the smallest value, as counting bars and histograms are.
 

@@ -1005,13 +1005,9 @@
   [caller k]
   (let [lay? (str/starts-with? caller "pj/lay-")
         elsewhere (layer-types-accepting k)]
+    ;; A renamed or retired key is named by
+    ;; `defaults/unknown-keys-message` itself, for every caller.
     (cond
-      (defaults/renamed-to k)
-      (str "Renamed to " (defaults/renamed-to k))
-
-      (defaults/retired-keys k)
-      (str "Retired: " (defaults/retired-keys k))
-
       ;; `:where` is a key of the pose itself, which `pj/pose` and a
       ;; cell of `pj/arrange` write.
       (= :where k)
@@ -1043,18 +1039,6 @@
 
       (and lay? (seq elsewhere))
       (str "Layer settings of " elsewhere " belong in that layer's mapping"))))
-
-(defn- option-home-lines
-  "One line per destination, naming the unknown keys that belong there.
-   Keys with no known home are left out, so a plain typo still gets the
-   accepted-key list and nothing more."
-  [caller unknown]
-  (->> unknown
-       (group-by (partial option-home caller))
-       (keep (fn [[home ks]] (when home (str home ": " (vec ks)))))
-       sort
-       (map (partial str "\n  "))
-       str/join))
 
 (defn- warn-and-strip-unknown-opts
   "Validate `opts` against `accepted`. `caller` is used in the message
@@ -1094,37 +1078,19 @@
                              " is now an error.")
                         {:value strict-val})))
       (doseq [[from to] accepted-renames]
-        (let [msg (str caller ": " from " was renamed to " to
-                       ", and is read as " to " for now. Write " to ".")]
+        (let [msg (defaults/renamed-key-message caller from to)]
           (if strict-val
             (throw (ex-info msg {:caller caller :renamed from :to to}))
             (println (str "Warning: " msg)))))
       (if (seq unknown)
-        (let [;; `:xend` for `:x-end`, as ggplot2 spells it: a key that
-              ;; differs from an accepted one only by hyphens,
-              ;; underscores and case is named, so it need not be found
-              ;; in the list below.
-              squash #(str/lower-case (str/replace (name %) #"[-_]" ""))
-              by-squash (group-by squash (filter keyword? accepted))
-              near (for [k unknown
-                         :when (keyword? k)
-                         :let [m (first (get by-squash (squash k)))]
-                         :when m]
-                     (str "\n  Did you mean " m " for " k "?"))
-              msg (str caller " does not recognize " (vec unknown) "."
-                       (apply str near)
-                       (option-home-lines caller unknown)
-                       "\n  Accepted: " (vec (sort accepted)))]
-          (if strict-val
-            (throw (ex-info (str msg
-                                 "\n  (Set :strict false in plotje.edn or"
-                                 " via with-config to downgrade to a"
-                                 " warning.)")
-                            {:caller caller
-                             :unknown (vec unknown)
-                             :accepted (set accepted)}))
-            (do (println (str "Warning: " msg))
-                (select-keys opts (filter accepted (keys opts))))))
+        (do (defaults/report-unknown-keys!
+             (defaults/unknown-keys-message caller nil unknown accepted
+                                            (partial option-home caller))
+             {:caller caller
+              :unknown (vec unknown)
+              :accepted (set accepted)}
+             strict-val)
+            (select-keys opts (filter accepted (keys opts))))
         opts))))
 
 (def ^:private pose-keys
@@ -5640,7 +5606,9 @@
    - `opts` -- same options as plot, but `:format` accepts only `:svg`
      or `:png`.
 
-   Tooltip and brush interactivity are not included in saved files.
+   Tooltip and brush interactivity are not included in saved files:
+   an SVG file holds the `<svg>` element alone, and a warning is
+   printed where either was asked for.
 
    Returns the written file as a `java.io.File` carrying `:kind/image`
    metadata, so evaluating a `pj/save` call in a notebook also shows
@@ -5690,7 +5658,17 @@
                               " an existing directory.")
                          {:path path-str :parent (.getPath parent)}))))
      (case resolved-fmt
-       :svg (let [out (render-impl/plan->plot the-plan :svg (:opts fr {}))]
+       :svg (let [out (render-impl/plan->plot the-plan :svg
+                                              (assoc (:opts fr {}) :plotje/standalone true))]
+              (when-let [asked (seq (cond-> []
+                                      (or (:tooltip (:opts fr))
+                                          (:tooltip the-plan)
+                                          (some (comp :tooltip :plan) (:sub-plots the-plan)))
+                                      (conj ":tooltip")
+                                      (:brush (:opts fr)) (conj ":brush")))]
+                (println (str "Warning: " (str/join " and " asked) " asked for, and a"
+                              " saved SVG file carries no hover script. The request"
+                              " is accepted and draws nothing in the file.")))
               (spit path (str "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                               (svg/hiccup->svg-str out))))
        ;; The renderer dispatches on :bufimg; the caller asked for a

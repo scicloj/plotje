@@ -255,8 +255,12 @@
                 "the renderer's own name does not appear")
             (is (re-find #"The formats that do: :svg" w))
             (is (.exists png) "and the file is still written"))
-          (testing "while saving the format that draws them says nothing"
-            (is (= "" (said svg))))
+          (testing "an SVG file says it carries no hover script (issue #64)"
+            ;; The format draws interaction in a page, and the file holds
+            ;; the <svg> element alone, so the script is not in it.
+            (let [w (said svg)]
+              (is (re-find #"saved SVG file carries no hover script" w))
+              (is (not (re-find #"format draws no interaction" w)))))
           (finally (.delete png) (.delete svg)))))
 
     (testing "the binding is unset outside pj/save, so pj/plot names the renderer"

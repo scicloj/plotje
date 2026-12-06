@@ -461,7 +461,12 @@
         brush (:brush opts)
         svg-body (membrane->svg membrane-tree)
         svg (wrap-svg total-width total-height svg-body title)
-        interactive? (or tooltip brush)]
+        ;; `:plotje/standalone` is set by `pj/save`: a file holds one
+        ;; `<svg>` element, and the wrapper below -- a `div` with a
+        ;; stylesheet, and script siblings -- is a page fragment, which
+        ;; written to a `.svg` file made it fail to parse (issue #64).
+        interactive? (and (or tooltip brush)
+                          (not (:plotje/standalone opts)))]
     (if interactive?
       (let [div-id (str "nsk-" (hash [total-width total-height title (count svg-body)]))
             css-parts (cond-> []

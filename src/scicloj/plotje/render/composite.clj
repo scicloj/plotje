@@ -342,4 +342,10 @@
                                                                      cfg))
                    title             (conj (title-drawable title width cfg)))]
     (cond-> (mem/->PlotjeMembrane (vec composed) (long width) (long height))
-      title (assoc :plotje/title title))))
+      title (assoc :plotje/title title)
+      ;; The writer reads this flag on the root to emit the hover
+      ;; script, as `membrane/plan->membrane` sets it on a leaf. The
+      ;; cells' trees carry their own flags, but only the root reaches
+      ;; the writer, so a cell's tooltips drew no hover text once it was
+      ;; arranged (issue #63).
+      (some (comp :tooltip :plan) sub-plots) (assoc :plotje/tooltip true))))

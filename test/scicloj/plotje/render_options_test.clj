@@ -228,5 +228,7 @@
               pr-str)]
       (is (str/includes? one-interactive "data-tooltip")
           "the cell that asked for tooltips has them")
-      (is (= 3 (count (re-seq #"data-tooltip" one-interactive)))
+      ;; The attribute, `:data-tooltip "..."`, and not the hover
+      ;; script beside the plot, which names the attribute it reads.
+      (is (= 3 (count (re-seq #":data-tooltip " one-interactive)))
           "and only that cell's three points, not all six"))))

@@ -135,3 +135,25 @@
   (let [d {:x [1 2 3 4] :y [4 3 2 1] :g ["a" "b" "a" "b"]}
         ids (row-ids (pj/arrange (pj/lay-point d :x :y) [{:where {:g "a"}} {:where {:g "b"}}]))]
     (is (= [0 1 2 3] (sort ids)))))
+
+(deftest a-tooltip-script-reaches-the-page-from-an-arrangement
+  (testing "a cell's tooltips keep their script once arranged (issue #63)"
+    (let [html (->html (pj/plot (pj/arrange [(scatter {:tooltip true})
+                                             (scatter {})])))]
+      (is (= 1 (count (scripts html))))
+      (is (str/includes? html "data-tooltip"))))
+  (testing "an arrangement asking for no tooltips carries no script"
+    (is (empty? (scripts (->html (pj/plot (pj/arrange [(scatter {}) (scatter {})]))))))))
+
+(deftest a-saved-svg-with-tooltips-is-one-svg-element
+  (testing "the file parses as XML and its root is the svg (issue #64)"
+    (let [file (java.io.File/createTempFile "plotje-tooltip" ".svg")]
+      (doseq [pose [(scatter {:tooltip true})
+                    (scatter {:brush true})
+                    (pj/arrange [(scatter {:tooltip true}) (scatter {})])]]
+        (let [printed (with-out-str (pj/save pose (str file)))
+              doc (-> (javax.xml.parsers.DocumentBuilderFactory/newInstance)
+                      .newDocumentBuilder
+                      (.parse file))]
+          (is (= "svg" (.getTagName (.getDocumentElement doc))))
+          (is (str/includes? printed "saved SVG file carries no hover script")))))))

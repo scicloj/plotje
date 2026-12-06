@@ -185,8 +185,15 @@
                             (if exact
                               (assoc-in m [path (if (= axis :x) :x-shared-domain :y-shared-domain)]
                                         exact)
-                              (cond-> (assoc-in m [path (if (= axis :x) :x-scale-domain :y-scale-domain)]
-                                                pooled)
+                              (cond-> (-> m
+                                          (assoc-in [path (if (= axis :x) :x-scale-domain :y-scale-domain)]
+                                                    pooled)
+                                          ;; Ticked at whole numbers only where
+                                          ;; every member reads whole numbers, so
+                                          ;; the cells of one domain agree.
+                                          (assoc-in [path (if (= axis :x) :x-shared-whole? :y-shared-whole?)]
+                                                    (every? #(get-in measured [(:path %) (if (= axis :x) :x-whole? :y-whole?)] true)
+                                                            ms)))
                                 anchors (assoc-in [path (if (= axis :x) :x-shared-anchors :y-shared-anchors)]
                                                   anchors))))
                           m ms)

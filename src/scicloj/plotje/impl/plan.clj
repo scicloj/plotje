@@ -2971,13 +2971,29 @@
                                (map (fn [[column pds]] [column (agg dom-k pds)]))
                                (group-by var-k panel-domains)))
         x-aggs (when share-x? (aggs-by-column :x-dom :x-var))
-        y-aggs (when share-y? (aggs-by-column :y-dom :y-var))]
+        y-aggs (when share-y? (aggs-by-column :y-dom :y-var))
+        ;; Whether a shared axis reads whole numbers is decided once,
+        ;; over every panel that votes on its domain, as the domain is.
+        ;; Decided per panel, one axis range was ticked 1 2 3 on the
+        ;; panels holding whole numbers and 1.0 1.2 ... 3.0 on a panel
+        ;; holding 1.5 and 2.5, so the gridlines of panels sharing the
+        ;; axis disagreed.
+        wholes-by-column (fn [whole-k votes-k var-k]
+                           (into {}
+                                 (map (fn [[column pds]]
+                                        [column (every? #(get % whole-k)
+                                                        (filter #(get % votes-k true) pds))]))
+                                 (group-by var-k panel-domains)))
+        x-wholes (when share-x? (wholes-by-column :x-whole? :x-votes? :x-var))
+        y-wholes (when share-y? (wholes-by-column :y-whole? :y-votes? :y-var))]
     (mapv (fn [pd]
             (let [x-agg (get x-aggs (:x-var pd))
                   y-agg (get y-aggs (:y-var pd))]
               (cond-> pd
-                x-agg (assoc :x-dom x-agg)
-                y-agg (assoc :y-dom y-agg))))
+                x-agg (assoc :x-dom x-agg
+                             :x-whole? (get x-wholes (:x-var pd)))
+                y-agg (assoc :y-dom y-agg
+                             :y-whole? (get y-wholes (:y-var pd))))))
           panel-domains)))
 
 ;; ---- Fitting text marks into the panel ----
@@ -3240,9 +3256,15 @@
         ;; nothing about them. A fill axis ticked at whole numbers reads
         ;; 0 and 1 with nothing between.
         fills? (boolean (some #(= :fill (:position %)) local-plan-layers))
+        ;; A share group decides it over all its members, as it pools
+        ;; their extents: decided per cell, two cells sharing one
+        ;; domain were ticked at whole numbers on one and in tenths on
+        ;; the other.
         x-whole? (and (not fills?)
+                      (get shared-domains :x-whole? true)
                       (whole-axis-values? whole-srs :x-domain :xs x-scale-spec))
         y-whole? (and (not fills?)
+                      (get shared-domains :y-whole? true)
                       (whole-axis-values? whole-srs-y :y-domain :ys y-scale-spec))
         ;; Nil where nothing on the panel gives the axis a domain -- a
         ;; facet cell with no rows -- which then falls back to `[0 1]`.
@@ -3558,8 +3580,15 @@
                                       ay (when (:y-votes? u true) (ends (:y-dom u) (:y-dom q)))]]
                             (if (swap? u) [ay ax] [ax ay]))
         x-anchors (not-empty (vec (distinct (mapcat first per-panel-anchors))))
-        y-anchors (not-empty (vec (distinct (mapcat second per-panel-anchors))))]
-    (cond-> {}
+        y-anchors (not-empty (vec (distinct (mapcat second per-panel-anchors))))
+        ;; Whether each axis reads whole numbers (`whole-axis-values?`),
+        ;; so a share group can decide it once, as it pools the extent.
+        per-panel-whole (for [p fitted
+                              :let [x (when (:x-votes? p true) (:x-whole? p))
+                                    y (when (:y-votes? p true) (:y-whole? p))]]
+                          (if (swap? p) [y x] [x y]))]
+    (cond-> {:x-whole? (every? #(not (false? %)) (map first per-panel-whole))
+             :y-whole? (every? #(not (false? %)) (map second per-panel-whole))}
       x (assoc :x x)
       y (assoc :y y)
       x-anchors (assoc :x-anchors x-anchors)
@@ -3693,7 +3722,11 @@
                                     ;; member keeps unpadded, kept so by
                                     ;; every member.
                                     (:x-shared-anchors opts) (assoc :x-anchors (:x-shared-anchors opts))
-                                    (:y-shared-anchors opts) (assoc :y-anchors (:y-shared-anchors opts)))))
+                                    (:y-shared-anchors opts) (assoc :y-anchors (:y-shared-anchors opts))
+                                    ;; Whether the share group reads whole
+                                    ;; numbers, decided over every member.
+                                    (contains? opts :x-shared-whole?) (assoc :x-whole? (:x-shared-whole? opts))
+                                    (contains? opts :y-shared-whole?) (assoc :y-whole? (:y-shared-whole? opts)))))
          ;; A `:domain` one member of a share group specified is the
          ;; domain of every member (`compositor/shared-extents`), read
          ;; here as though this cell had specified it: exact, unpadded,

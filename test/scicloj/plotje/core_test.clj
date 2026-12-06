@@ -3366,7 +3366,7 @@
       ;; because the setting exists under another name.
       (let [out (with-out-str (-> data (pj/lay-point :x :y)
                                   (pj/options {:annotation-stroke "#0000ff"})))]
-        (is (re-find #"Renamed to :rule-color" out))
+        (is (re-find #":annotation-stroke was renamed to :rule-color" out))
         (is (re-find #":annotation-stroke" out))))
 
     (testing "valid options stay quiet"

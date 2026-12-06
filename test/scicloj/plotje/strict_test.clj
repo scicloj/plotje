@@ -94,8 +94,8 @@
               (str what " still reports the key"))
           (is (re-find #":annotation-stroke was renamed to :rule-color" msg)
               (str what " names what replaced it")))))
-    (testing "the options path still does, in its own wording"
-      (is (re-find #"Renamed to :rule-color"
+    (testing "the options path does, in the same wording"
+      (is (re-find #":annotation-stroke was renamed to :rule-color"
                    (said #(pj/plot (-> tiny (pj/lay-point :x :y)
                                        (pj/options {:annotation-stroke "red"})))))))
     (testing "a key that was never renamed gets no pointer"
