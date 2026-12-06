@@ -96,8 +96,8 @@
 
 (deftest a-facet-on-the-colour-column-keeps-its-legend-test
   ;; The facet's panel for a missing category holds the colour column
-  ;; with every value missing. It is still a column of strings, so it is
-  ;; read as categories like the other panels', and the legend stays.
+  ;; with every value missing. Those values are the NA category, drawn
+  ;; in grey in that panel and listed last in the legend.
   (let [rows {:temp [1 2 3 4 5 6]
               :site ["a" "b" nil "a" "b" nil]}
         out (java.io.StringWriter.)
@@ -105,5 +105,10 @@
                (pj/plan (-> rows
                             (pj/lay-histogram :temp {:color :site})
                             (pj/facet :site))))]
-    (is (= ["a" "b"] (mapv :label (:entries (:legend plan)))))
+    (is (= ["a" "b" "NA"] (mapv :label (:entries (:legend plan)))))
+    (is (contains? (:colors (binding [*out* out]
+                              (pj/svg-summary (-> rows
+                                                  (pj/lay-histogram :temp {:color :site})
+                                                  (pj/facet :site)))))
+                   "rgb(127,127,127)"))
     (is (not (re-find #"numeric :color" (str out))))))

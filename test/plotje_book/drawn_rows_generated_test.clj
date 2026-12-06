@@ -63,11 +63,7 @@
    v12_l63)))
 
 
-(def
- v15_l79
- (->
-  {:height [1 2 3 4], :weight [1 2 3 4], :species ["a" nil "b" "a"]}
-  (pj/lay-point :height :weight {:color :species})))
+(def v15_l79 (-> {:species ["a" nil "b" "a"]} (pj/lay-bar :species)))
 
 
 (deftest
@@ -75,28 +71,64 @@
  (is
   ((fn
     [v]
-    (let
-     [s (pj/svg-summary v)]
-     (and
-      (= 3 (:points s))
-      (= ["a" "b"] (filterv #{"a" "b"} (:texts s))))))
+    (and
+     (= 2 (:polygons (pj/svg-summary v)))
+     (=
+      3
+      (->>
+       v
+       pj/plan
+       :panels
+       first
+       :layers
+       first
+       :groups
+       first
+       :counts
+       (map :count)
+       (reduce +)))
+     (re-find
+      #"Removed 1 row with a missing category in :species"
+      (with-out-str (pj/plan v)))))
    v15_l79)))
 
 
 (def
- v18_l104
+ v18_l109
+ (->
+  {:height [1 2 3 4], :weight [1 2 3 4], :species ["a" nil "b" "a"]}
+  (pj/lay-point :height :weight {:color :species})))
+
+
+(deftest
+ t19_l112
+ (is
+  ((fn
+    [v]
+    (let
+     [s (pj/svg-summary v)]
+     (and
+      (= 4 (:points s))
+      (contains? (:colors s) "rgb(127,127,127)")
+      (= ["a" "b" "NA"] (->> v pj/plan :legend :entries (mapv :label)))
+      (not (re-find #"Removed" (with-out-str (pj/plan v)))))))
+   v18_l109)))
+
+
+(def
+ v21_l135
  (->
   {:step [1 2 3], :height [1 nil 3], :weight [4 5 6]}
   (pj/lay-point :step [:height :weight])))
 
 
 (deftest
- t19_l107
- (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v18_l104)))
+ t22_l138
+ (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v21_l135)))
 
 
 (def
- v21_l126
+ v24_l157
  (->
   {:height [1 2 3 4], :weight [1 2 3 40]}
   (pj/lay-point :height :weight)
@@ -104,11 +136,11 @@
 
 
 (deftest
- t22_l130
+ t25_l161
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 1 (:clips s)))))
-   v21_l126)))
+   v24_l157)))

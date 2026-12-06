@@ -582,6 +582,37 @@ gapminder-2007
                        :legend
                        :scale-type)))])
 
+;; ### A stat on a log axis
+;;
+;; A histogram, a smooth, a density, a boxplot or a summary drawn on a
+;; log axis is computed from the base-10 logarithms of the values on
+;; that axis, as ggplot2 computes it, so the stat agrees with what the
+;; axis shows. The histogram below has bins of equal width on the axis,
+;; and each bin covers the same factor of income:
+
+(-> gapminder-2007
+    (pj/lay-histogram :gdp-percap {:bins 8})
+    (pj/scale :x :log))
+
+(kind/test-last
+ [(fn [fr]
+    (let [bars (-> fr
+                   pj/plan
+                   :panels
+                   first
+                   :layers
+                   first
+                   :groups
+                   first
+                   :bars)
+          ratios (map #(/ (:hi %) (:lo %)) bars)]
+      ;; Every bin's upper edge is the same multiple of its lower edge.
+      (and (= 8 (count bars))
+           (every? #(< (Math/abs (- % (first ratios))) 1e-9) ratios))))])
+
+;; A `:binwidth` there is a width in log units, and so is a density's
+;; bandwidth.
+
 ;; ### What settles continuous or categorical
 ;;
 ;; Nothing above asked for a continuous scale or a categorical one. The

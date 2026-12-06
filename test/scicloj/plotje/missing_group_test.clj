@@ -1,7 +1,7 @@
 (ns scicloj.plotje.missing-group-test
-  "A row with a missing value in a grouping column -- a categorical
-   `:color`, or `:group` -- is removed and reported by every layer type,
-   whatever its stat."
+  "A row with a missing value in a categorical `:color` column is drawn
+   as one more category, grey and labelled NA, by every layer type; one
+   with a missing `:group` is removed and reported. Whatever the stat."
   (:require [clojure.test :refer [deftest testing is]]
             [clojure.string :as str]
             [scicloj.plotje.api :as pj]))
@@ -21,7 +21,9 @@
 
 (def default-colour "rgb(51,51,51)")
 
-(deftest a-missing-colour-is-removed-by-every-stat
+(def na-grey "rgb(127,127,127)")
+
+(deftest a-missing-colour-is-a-grey-category-for-every-stat
   (doseq [[nm pose] [["bin" (pj/lay-histogram rows :v {:color :g})]
                      ["density" (pj/lay-density rows :v {:color :g})]
                      ["loess" (pj/lay-smooth rows :v :w {:color :g})]
@@ -33,7 +35,10 @@
       (let [{:keys [colors printed]} (drawn pose)]
         (is (not (contains? (set colors) default-colour))
             "no group is drawn in the default colour")
-        (is (str/includes? printed "Removed 4 rows with a missing category in :g"))))))
+        (is (contains? (set colors) na-grey)
+            "the rows with no colour are drawn in grey")
+        (is (not (str/includes? printed "Removed")))
+        (is (= ["a" "b" "NA"] (mapv :label (:entries (:legend (pj/plan pose))))))))))
 
 (deftest a-missing-group-is-removed-by-every-stat
   (doseq [[nm pose] [["bin" (pj/lay-histogram rows :v {:group :g})]

@@ -1067,7 +1067,12 @@
   (let [{:keys [grid fill-range]} stat]
     (if (nil? grid)
       {:mark :contour :levels [] :style {:stroke-width 1.5 :opacity 0.8}}
-      (let [{:keys [densities n-grid x-lo x-hi y-lo y-hi x-step y-step max-d]} grid
+      (let [{:keys [densities n-grid x-lo x-hi y-lo y-hi x-step y-step max-d log-x? log-y?]} grid
+            ;; A grid on a log axis is in base-10 logarithms
+            ;; (`stat/compute-stat :density-2d`); the contour points and
+            ;; the domains are read back as data values.
+            back-x (if log-x? #(Math/pow 10.0 (double %)) identity)
+            back-y (if log-y? #(Math/pow 10.0 (double %)) identity)
             n-levels (or (:levels draft-layer) 5)
             max-d (if (and max-d (Double/isFinite max-d) (pos? max-d)) max-d 1.0)
             ;; Threshold levels evenly spaced from 5% to 95% of max density.
@@ -1094,7 +1099,9 @@
                                     segments (marching-squares-segments
                                               densities n-grid threshold
                                               x-lo y-lo x-step y-step)
-                                    polylines (join-segments segments)]
+                                    polylines (cond->> (join-segments segments)
+                                                (or log-x? log-y?)
+                                                (mapv (fn [pl] (mapv (fn [[px py]] [(back-x px) (back-y py)]) pl))))]
                               :when (seq polylines)]
                           {:threshold threshold
                            :t t
@@ -1105,8 +1112,8 @@
          :levels levels
          :style {:stroke-width (or (:fixed-size draft-layer) 1.5)
                  :opacity (or (:fixed-alpha draft-layer) 0.8)}
-         :x-domain [x-lo x-hi]
-         :y-domain [y-lo y-hi]}))))
+         :x-domain [(back-x x-lo) (back-x x-hi)]
+         :y-domain [(back-y y-lo) (back-y y-hi)]}))))
 
 (defmethod extract-layer :ridgeline [draft-layer stat all-colors cfg]
   (check-stat stat :violins :ridgeline)

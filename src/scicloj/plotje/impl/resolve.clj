@@ -750,6 +750,32 @@
                 (tc/dataset? ds)
                 (zero? (tc/row-count ds)))))
 
+(defn- missing-colors-as-category
+  "The resolved draft layer `v` with each missing value of its
+   categorical colour column replaced by `defaults/missing-category`, so
+   those rows are drawn as one more category -- grey, labelled NA, last
+   in the legend -- rather than removed, as ggplot2 draws them.
+
+   A colour column also named on `:x` or `:y` is left as it is: there a
+   missing value is a missing place on the axis, and the row is removed
+   and reported, as on an axis alone. A column drawn as it stands holds
+   colours rather than categories, and a numerical one is a quantity;
+   neither is touched."
+  [v]
+  (let [ds (:data v)
+        col (:color v)]
+    (if (and (= :categorical (:color-type v))
+             (not (:color-drawn? v))
+             (some? col)
+             (tc/dataset? ds)
+             (contains? (set (tc/column-names ds)) col)
+             (not= col (:x v))
+             (not= col (:y v))
+             (some nil? (ds col)))
+      (assoc v :data (tc/add-or-replace-column
+                      ds col (mapv #(if (nil? %) defaults/missing-category %) (ds col))))
+      v)))
+
 (defn resolve-draft-layer
   "Resolve a single draft layer: infer column types, aesthetics, grouping, and layer type.
    Delegates to `infer-column-types`, `resolve-aesthetics`, `infer-grouping`,
@@ -925,6 +951,7 @@
                      y-temporal? (assoc :y-temporal? true)
                      x-temporal-extent (assoc :x-temporal-extent x-temporal-extent)
                      y-temporal-extent (assoc :y-temporal-extent y-temporal-extent))
+          resolved (missing-colors-as-category resolved)
           ;; Normalize :bandwidth shorthand to the stat-specific cfg key.
           ;; :loess -> :loess-bandwidth; :density-2d -> :kde2d-bandwidth;
           ;; :density and :violin read :kde-bandwidth.

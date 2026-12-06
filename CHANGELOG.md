@@ -12,11 +12,13 @@ All notable changes to this project will be documented in this file. This change
 
 - **A facet over a column with missing values.** The rows with a missing value are drawn in a panel labelled "NA", after the other panels, also where a `:domain` orders the panels.
 
+- **A categorical colour column with missing values.** The rows with a missing value are drawn in grey and listed last in the legend as NA, by every layer type, as ggplot2 draws them. Where the colour column is also on `:x` or `:y`, those rows are removed with a warning, as on the axis alone.
+
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
 - **Value labels on bars**, as in `(-> data (pj/lay-bar :c :v) (pj/lay-text {:text :v}))`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
 
-- **A `:linear-model` smooth on a log axis** is fitted to the logarithms of the values on that axis, and is drawn as the straight line it is there. Rows with a value of zero or less on a log axis are left out of the fit.
+- **Stats on a log axis**: smooths, histograms, densities, boxplots, violins, ridgelines, summaries, 2D bins, 2D densities and contours. Each is computed from the base-10 logarithms of the values on that axis, as ggplot2 computes them. A `:linear-model` smooth is drawn as a straight line, histogram bins are equal in width on the axis, and a summary is the geometric mean. A `:binwidth` or a bandwidth on a log axis is read in log units.
 
 - **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high, where the columns take at most a third of the plot's width.
 

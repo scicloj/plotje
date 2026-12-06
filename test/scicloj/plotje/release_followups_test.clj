@@ -103,6 +103,99 @@
       (is (< (Math/abs (- 10.0 (:y1 g))) 1e-6))
       (is (< (Math/abs (- 100000.0 (:y2 g))) 1e-3)))))
 
+(def ^:private spread
+  "Values spread over three decades, with their base-10 logarithms."
+  (let [xs [1.0 1.5 2.0 3.0 5.0 7.0 10.0 15.0 20.0 40.0 60.0 100.0 300.0 700.0 1000.0]
+        ys [2.0 3.0 2.5 4.0 6.0 5.0 9.0 12.0 11.0 20.0 30.0 50.0 90.0 200.0 400.0]]
+    {:x xs :y ys :g (take 15 (cycle ["p" "q"]))
+     :lx (mapv #(Math/log10 %) xs) :ly (mapv #(Math/log10 %) ys)}))
+
+(defn- close-all? [as bs]
+  (and (= (count as) (count bs))
+       (every? #(< (Math/abs (- (double (first %)) (double (second %)))) 1e-9)
+               (map vector as bs))))
+
+(deftest every-stat-on-a-log-axis-computes-in-log-units-test
+  (testing "histogram bins are equal in log units"
+    (let [bars (-> spread
+                   (pj/lay-histogram :x {:bins 3})
+                   (pj/scale :x {:type :log})
+                   first-layer
+                   :groups
+                   first
+                   :bars)]
+      (is (close-all? [1.0 10.0 100.0 1000.0]
+                      (conj (mapv :lo bars) (:hi (last bars)))))
+      (is (= [6 5 4] (mapv :count bars)))))
+  (testing "a density is the density of the logarithms, on a grid read back as data values"
+    (let [on-log (-> spread
+                     (pj/lay-density :x)
+                     (pj/scale :x {:type :log})
+                     first-layer
+                     :groups
+                     first)
+          of-logs (-> spread
+                      (pj/lay-density :lx)
+                      first-layer
+                      :groups
+                      first)]
+      (is (close-all? (map #(Math/log10 %) (:xs on-log)) (:xs of-logs)))
+      (is (close-all? (:ys on-log) (:ys of-logs)))))
+  (testing "a LOESS curve is the curve through the logarithms"
+    (let [on-log (-> spread
+                     (pj/lay-smooth :x :y)
+                     (pj/scale :x {:type :log})
+                     (pj/scale :y {:type :log})
+                     first-layer
+                     :groups
+                     first)
+          of-logs (-> spread
+                      (pj/lay-smooth :lx :ly)
+                      first-layer
+                      :groups
+                      first)]
+      (is (close-all? (map #(Math/log10 %) (:xs on-log)) (:xs of-logs)))
+      (is (close-all? (map #(Math/log10 %) (:ys on-log)) (:ys of-logs)))))
+  (testing "a summary on a log axis is the geometric mean, as ggplot2's mean_se is there"
+    (let [g (-> spread
+                (pj/lay-summary :g :y)
+                (pj/scale :y {:type :log})
+                first-layer
+                :groups
+                first)
+          ps (take-nth 2 (:ly spread))
+          geo (Math/pow 10.0 (/ (reduce + ps) (count ps)))]
+      (is (< (Math/abs (- geo (first (:ys g)))) 1e-9))))
+  (testing "a boxplot's quartiles interpolate between logarithms"
+    (let [box (-> {:g (repeat 4 "a") :v [1.0 10.0 100.0 1000.0]}
+                  (pj/lay-boxplot :g :v)
+                  (pj/scale :y {:type :log})
+                  first-layer
+                  :boxes
+                  first)]
+      ;; Type-7 median of the logarithms 0 1 2 3 is 1.5.
+      (is (< (Math/abs (- (Math/pow 10.0 1.5) (:median box))) 1e-9))))
+  (testing "2D bins are equal in log units on both axes"
+    (let [panel (-> spread
+                    (pj/lay-tile :x :y)
+                    (pj/scale :x {:type :log})
+                    (pj/scale :y {:type :log})
+                    pj/plan
+                    :panels
+                    first)]
+      (is (= :log (-> panel :x-scale :type)))
+      (is (< (first (:x-domain panel)) 1.0 1000.0 (second (:x-domain panel))))))
+  (testing "contour lines on log axes are drawn in data values"
+    (let [levels (-> spread
+                     (pj/lay-contour :x :y)
+                     (pj/scale :x {:type :log})
+                     (pj/scale :y {:type :log})
+                     first-layer
+                     :levels)
+          xs (for [l levels pl (:polylines l) [px _] pl] px)]
+      (is (seq xs))
+      (is (every? pos? xs)))))
+
 (deftest value-labels-keep-bars-on-their-baseline-test
   (let [b [{:c :a :v 1} {:c :b :v 22222}]]
     (testing "the axis starts at zero with the labels as without them"

@@ -643,6 +643,43 @@
   [a b]
   (or (= a b) (= (fmt-category-label a) (fmt-category-label b))))
 
+(deftype MissingCategory []
+  Object
+  (toString [_] "NA")
+  (equals [_ o] (instance? MissingCategory o))
+  (hashCode [_] (hash "plotje/missing-category")))
+
+(defmethod print-method MissingCategory [_ ^java.io.Writer w]
+  (.write w "NA"))
+
+(def missing-category
+  "The category a missing value in a categorical colour column is read
+   as. `resolve/resolve-draft-layer` writes it in place of each missing
+   value, so the rows are grouped, counted and drawn as every other
+   category's are: grey50 (`color-for`), labelled \"NA\" (it prints as
+   NA, and `fmt-name` formats through `str`), and last in the legend
+   (`plan/collect-colors`), as ggplot2 draws a missing colour. A value
+   of its own rather than the string \"NA\", so a column holding that
+   string keeps it apart from the missing values."
+  (MissingCategory.))
+
+(defn missing-category?
+  "Whether `v` is `missing-category`."
+  [v]
+  (instance? MissingCategory v))
+
+(def missing-category-rgba
+  "What `missing-category` is drawn in: ggplot2's grey50."
+  [(/ 127.0 255.0) (/ 127.0 255.0) (/ 127.0 255.0) 1.0])
+
+(defn sort-categories
+  "`categories` sorted, with `missing-category` last. It compares with
+   no other value, so it is set aside before the rest are sorted."
+  [categories]
+  (let [present (remove missing-category? categories)]
+    (cond-> (vec (sort present))
+      (not= (count present) (count categories)) (conj missing-category))))
+
 (defn color-for
   "Look up the color for a categorical value from the palette.
    Returns [r g b a] in 0-1 range.
@@ -662,47 +699,49 @@
   ([categories val]
    (color-for categories val nil))
   ([categories val palette]
-   (let [;; Match on the value as written first, and on the display form
-         ;; second, as the map-palette branch below does. A categorical
-         ;; axis column is rewritten to display strings before it reaches
-         ;; here, while the category list keeps the raw values, so a
-         ;; keyword column mapped to both the axis and to :color missed
-         ;; on every lookup and every mark took the first palette entry.
-         raw-idx (if categories
-                   (let [i (.indexOf ^java.util.List categories val)]
-                     (if (neg? i)
-                       (or (first (keep-indexed
-                                   (fn [idx cat] (when (same-category? cat val) idx))
-                                   categories))
-                           -1)
-                       i))
-                   -1)
-         idx (if (neg? raw-idx) 0 raw-idx)]
-     (if (map? palette)
-       ;; Explicit mapping: look up value, try alternate string/keyword form,
-       ;; fall back to index in default palette
-       (let [cv (or (get palette val)
-                    (cond
-                      (keyword? val) (get palette (name val))
-                      (string? val) (get palette (keyword val))
-                      :else nil)
-                    ;; A key written as the column holds it, against a
-                    ;; value the axis has already put in display form.
-                    (some (fn [[k c]] (when (same-category? k val) c)) palette))]
-         (if cv
-           (hex->rgba cv)
+   (if (missing-category? val)
+     missing-category-rgba
+     (let [;; Match on the value as written first, and on the display form
+           ;; second, as the map-palette branch below does. A categorical
+           ;; axis column is rewritten to display strings before it reaches
+           ;; here, while the category list keeps the raw values, so a
+           ;; keyword column mapped to both the axis and to :color missed
+           ;; on every lookup and every mark took the first palette entry.
+           raw-idx (if categories
+                     (let [i (.indexOf ^java.util.List categories val)]
+                       (if (neg? i)
+                         (or (first (keep-indexed
+                                     (fn [idx cat] (when (same-category? cat val) idx))
+                                     categories))
+                             -1)
+                         i))
+                     -1)
+           idx (if (neg? raw-idx) 0 raw-idx)]
+       (if (map? palette)
+         ;; Explicit mapping: look up value, try alternate string/keyword form,
+         ;; fall back to index in default palette
+         (let [cv (or (get palette val)
+                      (cond
+                        (keyword? val) (get palette (name val))
+                        (string? val) (get palette (keyword val))
+                        :else nil)
+                      ;; A key written as the column holds it, against a
+                      ;; value the axis has already put in display form.
+                      (some (fn [[k c]] (when (same-category? k val) c)) palette))]
+           (if cv
+             (hex->rgba cv)
+             (let [pal (resolve-palette default-palette-name)]
+               (c2d->rgba (nth pal (mod idx (count pal)))))))
+         ;; Index-based: keyword -> c/palette, vector -> use directly, nil -> default
+         (cond
+           (keyword? palette)
+           (let [pal (resolve-palette palette)]
+             (c2d->rgba (nth pal (mod idx (count pal)))))
+           (sequential? palette)
+           (hex->rgba (nth palette (mod idx (count palette))))
+           :else
            (let [pal (resolve-palette default-palette-name)]
-             (c2d->rgba (nth pal (mod idx (count pal)))))))
-       ;; Index-based: keyword -> c/palette, vector -> use directly, nil -> default
-       (cond
-         (keyword? palette)
-         (let [pal (resolve-palette palette)]
-           (c2d->rgba (nth pal (mod idx (count pal)))))
-         (sequential? palette)
-         (hex->rgba (nth palette (mod idx (count palette))))
-         :else
-         (let [pal (resolve-palette default-palette-name)]
-           (c2d->rgba (nth pal (mod idx (count pal))))))))))
+             (c2d->rgba (nth pal (mod idx (count pal)))))))))))
 
 ;; ---- Continuous Color ----
 

@@ -68,27 +68,58 @@
                               (re-find #"Removed 1 row containing non-positive values \(log scale on :weight\)"
                                        (with-out-str (pj/plan v)))))])
 
-;; ## Dropped: a category with no value
+;; ## Dropped: a category with no value on an axis
 
-;; A `nil` among the values of a **categorical** column leaves its row
-;; with no category to belong to, so the row is dropped like any other
-;; unplaceable one:
+;; A `nil` among the values of a **categorical** column on `:x` or `:y`
+;; leaves its row with no place on the axis, so the row is dropped like
+;; any other unplaceable one:
 ;; `Warning: Removed 1 row with a missing category in :species`. Four
-;; rows, three marks, and a legend naming only the two real categories:
+;; rows give two bars, counting three of them:
 
-(-> {:height [1 2 3 4] :weight [1 2 3 4] :species ["a" nil "b" "a"]}
-    (pj/lay-point :height :weight {:color :species}))
+(-> {:species ["a" nil "b" "a"]}
+    (pj/lay-bar :species))
 
 (kind/test-last
- [(fn [v] (let [s (pj/svg-summary v)]
-            (and (= 3 (:points s))
-                 (= ["a" "b"] (filterv #{"a" "b"} (:texts s))))))])
+ [(fn [v] (and (= 2 (:polygons (pj/svg-summary v)))
+               (= 3 (->> v
+                         pj/plan
+                         :panels
+                         first
+                         :layers
+                         first
+                         :groups
+                         first
+                         :counts
+                         (map :count)
+                         (reduce +)))
+               (re-find #"Removed 1 row with a missing category in :species"
+                        (with-out-str (pj/plan v)))))])
 
 ;; The message names the column rather than the aesthetic it was mapped
 ;; to, because the column is the thing to go and look at. Filling or
 ;; filtering it before plotting makes the choice yours --
 ;; `(tc/replace-missing ds :species :value "unknown")` keeps those rows
 ;; and names them.
+
+;; Mapped to `:color` instead, the same column keeps the row. The rows
+;; with no value form a category of their own, drawn in grey and listed
+;; last in the legend as NA, as ggplot2 draws them. Four rows, four
+;; marks:
+
+(-> {:height [1 2 3 4] :weight [1 2 3 4] :species ["a" nil "b" "a"]}
+    (pj/lay-point :height :weight {:color :species}))
+
+(kind/test-last
+ [(fn [v] (let [s (pj/svg-summary v)]
+            (and (= 4 (:points s))
+                 (contains? (:colors s) "rgb(127,127,127)")
+                 (= ["a" "b" "NA"]
+                    (->> v
+                         pj/plan
+                         :legend
+                         :entries
+                         (mapv :label)))
+                 (not (re-find #"Removed" (with-out-str (pj/plan v)))))))])
 
 ;; ## Dropped: a measure with no value to read as a series
 

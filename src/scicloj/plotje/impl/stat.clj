@@ -112,8 +112,13 @@
    column of `cols` and in every grouping column of the layer (`:group`,
    and a categorical `:color`). The rows removed are reported.
 
-   One reader for every stat. A row whose colour or group is missing has
-   no group to be computed with, so it is removed here whatever the stat
+   A missing value of a categorical colour column does not reach here:
+   `resolve/resolve-draft-layer` reads it as `defaults/missing-category`,
+   a category drawn grey like any other. Removed here are the rows whose
+   colour column is also an axis column, and the rows with no `:group`.
+
+   One reader for every stat. A row whose group is missing has no group
+   to be computed with, so it is removed here whatever the stat
    -- the rule `prepare-points`, `:count` and the per-category stats
    already followed, and `:bin`, `:density`, `:linear-model`, `:loess`
    and `:summary` did not: those computed a group of their own for the
@@ -594,6 +599,37 @@
 
 ;; ---- Binning ----
 
+(defn- log-axis?
+  "Whether the layer's `k` axis -- `:x-scale` or `:y-scale` -- is a log
+   scale, on which a stat computes in base-10 logarithms."
+  [draft-layer k]
+  (= :log (get-in draft-layer [k :type])))
+
+(defn- in-log10
+  "`ds` with `col` replaced by its base-10 logarithm. The rows reach a
+   stat already holding positive values there: `plan/filter-log-nonpositive`
+   removes the others, and reports them, before any stat runs."
+  [ds col]
+  (tc/add-or-replace-column ds col (dtype/clone (dfn/log10 (ds col)))))
+
+(defn- from-log10
+  "A value, a vector or a buffer of values in base-10 logarithms, read
+   back as data values, in the same kind of collection."
+  [v]
+  (cond
+    (number? v) (Math/pow 10.0 (double v))
+    (vector? v) (mapv #(Math/pow 10.0 (double %)) v)
+    :else (dtype/clone (dfn/pow 10.0 v))))
+
+(defn- tiles-from-log10
+  "A tile dataset whose `:x-lo`/`:x-hi` (where `log-x?`) and
+   `:y-lo`/`:y-hi` (where `log-y?`) are in base-10 logarithms, read back
+   as data values."
+  [tiles log-x? log-y?]
+  (cond-> tiles
+    log-x? (tc/update-columns [:x-lo :x-hi] from-log10)
+    log-y? (tc/update-columns [:y-lo :y-hi] from-log10)))
+
 (defn- widen-degenerate-bins
   "Give a bin of zero width a real one, so a histogram of a column
    holding a single distinct value draws a bar a reader can see.
@@ -679,8 +715,13 @@
     (when-not (and (number? bw) (pos? bw))
       (throw (ex-info (str ":binwidth must be a positive number, got: " (pr-str bw))
                       {:binwidth bw}))))
-  (let [clean (cond-> (drawable-rows draft-layer data [x])
-                (= x-type :categorical) (format-category-column x))
+  (let [log-x? (log-axis? draft-layer :x-scale)
+        ;; On a log axis the bins are equal in log units, as the axis
+        ;; draws them, and a `:binwidth` is read in log units; the edges
+        ;; are read back as data values at the end.
+        clean (cond-> (drawable-rows draft-layer data [x])
+                (= x-type :categorical) (format-category-column x)
+                log-x? (in-log10 x))
         xs-col (clean x)
         user-binwidth (:binwidth draft-layer)
         ;; Compute a shared anchor when :binwidth is supplied, so every
@@ -751,18 +792,27 @@
             ;; a mark concern, applied at the global-domain stage.
             positive-counts (filter pos? all-counts)
             min-y (if (seq positive-counts) (reduce min positive-counts) floor)]
-        {:bins all-bin-data
-         :max-count max-count
-         ;; A group of one value is drawn as a bin widened around it
-         ;; (`widen-degenerate-bins`), past the values, and an axis
-         ;; shared with other panels has to reach it.
-         :x-domain (let [[lo hi] (numeric-extent xs-col)
-                         reach (mapcat :reach all-bin-data)]
-                     (if (seq reach)
-                       [(reduce min (double lo) reach)
-                        (reduce max (double hi) reach)]
-                       [lo hi]))
-         :y-domain [min-y max-count]}))))
+        (cond-> {:bins all-bin-data
+                 :max-count max-count
+                 ;; A group of one value is drawn as a bin widened around it
+                 ;; (`widen-degenerate-bins`), past the values, and an axis
+                 ;; shared with other panels has to reach it.
+                 :x-domain (let [[lo hi] (numeric-extent xs-col)
+                                 reach (mapcat :reach all-bin-data)]
+                             (if (seq reach)
+                               [(reduce min (double lo) reach)
+                                (reduce max (double hi) reach)]
+                               [lo hi]))
+                 :y-domain [min-y max-count]}
+          log-x? (-> (update :x-domain #(mapv from-log10 %))
+                     (update :bins (fn [bds]
+                                     (mapv (fn [bd]
+                                             (update bd :bin-maps
+                                                     (fn [ms] (mapv #(-> %
+                                                                         (update :min from-log10)
+                                                                         (update :max from-log10))
+                                                                    ms))))
+                                           bds)))))))))
 
 ;; ---- Counting ----
 
@@ -823,7 +873,7 @@
       (let [color-col (first group-cols)
             has-color? (seq group-cols)
             clean-c (if has-color? (drawable-rows draft-layer clean []) clean)
-            color-cats (when has-color? (sort (distinct (clean-c color-col))))
+            color-cats (when has-color? (defaults/sort-categories (distinct (clean-c color-col))))
             ;; Single tc/group-by handles both colored and uncolored cases
             grouped (tc/group-by clean-c
                                  (if has-color? [x color-col] [x])
@@ -928,30 +978,23 @@
      :x2 x-max :y2 (regr/predict model [x-max])}))
 
 (defn- in-axis-units
-  "`fit` -- `fit-lm` or `fit-lm-with-se` -- run in the units each axis
-   draws: on a log axis the column is fitted as its base-10 logarithm,
-   and what the fit returns is read back as data values. The renderer
-   draws the line straight between its ends, and on a log axis only a
-   line fitted in log units is straight there; fitted in data units it
-   was drawn as a segment that was the model at its two ends alone.
-   ggplot2 fits a smooth after the scale's transformation too."
+  "`fit` -- a function of the x and y columns returning the keys below --
+   run in the units each axis draws: on a log axis the column is fitted
+   as its base-10 logarithm, and what the fit returns is read back as
+   data values. The renderer draws a line straight between its ends and
+   a curve straight between its grid points, and on a log axis those are
+   straight in log units. ggplot2 computes every stat after the scale's
+   transformation too; `:bin` and `:density` follow the same rule."
   [fit log-x? log-y?]
   (if-not (or log-x? log-y?)
     fit
     (fn [xs ys & args]
       (let [to-log #(dtype/clone (dfn/log10 %))
-            back-1 #(Math/pow 10.0 (double %))
-            back #(dtype/clone (dfn/pow 10.0 %))
-            r (apply fit (if log-x? (to-log xs) xs) (if log-y? (to-log ys) ys) args)]
+            r (apply fit (if log-x? (to-log xs) xs) (if log-y? (to-log ys) ys) args)
+            back (fn [m ks] (reduce (fn [m k] (cond-> m (some? (m k)) (update k from-log10))) m ks))]
         (cond-> r
-          log-x? (-> (update :x1 back-1)
-                     (update :x2 back-1)
-                     (cond-> (:xs r) (update :xs back)))
-          log-y? (-> (update :y1 back-1)
-                     (update :y2 back-1)
-                     (cond-> (:ys r) (update :ys back))
-                     (cond-> (:ymins r) (update :ymins back))
-                     (cond-> (:ymaxs r) (update :ymaxs back))))))))
+          log-x? (back [:x1 :x2 :xs])
+          log-y? (back [:y1 :y2 :ys :ymins :ymaxs]))))))
 
 (defmethod compute-stat :linear-model [{:keys [data x y group cfg] :as draft-layer}]
   (validate-numeric-column draft-layer :x :linear-model)
@@ -959,16 +1002,9 @@
   (let [se (:confidence-band draft-layer)
         level (or (:level draft-layer) 0.95)
         n-grid (or (:se-n-grid (or cfg defaults/defaults)) 80)
-        log-x? (= :log (get-in draft-layer [:x-scale :type]))
-        log-y? (= :log (get-in draft-layer [:y-scale :type]))
-        fit-lm (in-axis-units fit-lm log-x? log-y?)
-        fit-lm-with-se (in-axis-units fit-lm-with-se log-x? log-y?)
+        fit-lm (in-axis-units fit-lm (log-axis? draft-layer :x-scale) (log-axis? draft-layer :y-scale))
+        fit-lm-with-se (in-axis-units fit-lm-with-se (log-axis? draft-layer :x-scale) (log-axis? draft-layer :y-scale))
         clean (drawable-rows draft-layer data [x y])
-        ;; A row with no logarithm is not drawn on a log axis, and it
-        ;; is not fitted either.
-        clean (cond-> clean
-                log-x? (tc/select-rows (dfn/> (clean x) 0.0))
-                log-y? (as-> c (tc/select-rows c (dfn/> (c y) 0.0))))
         n (tc/row-count clean)
         dropped (too-few-rows :linear-model clean group 3)]
     (cond->
@@ -1189,6 +1225,8 @@
                      :else         30))
         n-grid (or (:loess-n-grid (or cfg defaults/defaults)) 80)
         bandwidth (or (:loess-bandwidth (or cfg defaults/defaults)) 0.75)
+        fit-loess (in-axis-units fit-loess (log-axis? draft-layer :x-scale) (log-axis? draft-layer :y-scale))
+        fit-loess-with-se (in-axis-units fit-loess-with-se (log-axis? draft-layer :x-scale) (log-axis? draft-layer :y-scale))
         dropped (too-few-rows :loess clean group 4)]
     (cond->
      (if (or (< n 4)
@@ -1313,7 +1351,12 @@
 (defmethod compute-stat :density [draft-layer]
   (validate-numeric-column draft-layer :x :kde)
   (let [{:keys [data x group cfg]} draft-layer
-        clean (drawable-rows draft-layer data [x])
+        log-x? (log-axis? draft-layer :x-scale)
+        ;; On a log axis the kernel is applied to the base-10 logarithm,
+        ;; on a grid even in log units, so the curve is a density per
+        ;; log unit; the grid is read back as data values at the end.
+        clean (cond-> (drawable-rows draft-layer data [x])
+                log-x? (in-log10 x))
         n (tc/row-count clean)
         ;; 512 grid points, matching ggplot2. 100 looked identical at a
         ;; default 600px plot but drew a visibly faceted peak once the
@@ -1327,37 +1370,42 @@
         ;; instead of being cut off at its own group's extremes. `:trim
         ;; true` estimates each group over its own values, which ends the
         ;; curves abruptly but shows where each group's data lies.
-        trim? (get draft-layer :trim false)]
-    (if (or (< n 2)
-            (near-constant? (clean x)))
-      (cond-> {:points []
-               :x-domain (if (pos? n) (numeric-extent (clean x)) [0 1])
-               :y-domain [0 1]}
-        (zero? n) (assoc :no-rows true))
-      (let [layer-interval (numeric-extent (clean x))
-            curves (group-by-columns
-                    clean (or group [])
-                    (fn [ds gv]
-                      (when (>= (tc/row-count ds) 2)
-                        (cond-> (fit-kde (ds x) n-grid bandwidth
-                                         (when-not trim? {:interval layer-interval}))
-                          (some? (group-color draft-layer gv)) (assoc :color (group-color draft-layer gv))))))
-            curves (remove nil? curves)
-            ys-bufs (seq (map :ys curves))
-            y-max (if ys-bufs (dfn/reduce-max (dtype/concat-buffers ys-bufs)) 1)
-            xs-bufs (seq (map :xs curves))
-            ;; The curve is estimated over exactly the interval the axis
-            ;; reports, so the reported domain is the curve's own extent.
-            ;; Either way that comes to the observed range -- untrimmed
-            ;; every group already spans it, trimmed the per-group extents
-            ;; union to it -- which is why the curve ends where the data
-            ;; ends instead of running off the panel.
-            curve-domain (when xs-bufs
-                           (let [all-xs (dtype/concat-buffers xs-bufs)]
-                             [(dfn/reduce-min all-xs) (dfn/reduce-max all-xs)]))]
-        {:points curves
-         :x-domain (or curve-domain (numeric-extent (clean x)))
-         :y-domain [0 y-max]}))))
+        trim? (get draft-layer :trim false)
+        back (fn [r]
+               (cond-> r
+                 log-x? (-> (update :x-domain #(mapv from-log10 %))
+                            (update :points (fn [cs] (mapv #(update % :xs from-log10) cs))))))]
+    (back
+     (if (or (< n 2)
+             (near-constant? (clean x)))
+       (cond-> {:points []
+                :x-domain (if (pos? n) (numeric-extent (clean x)) [0 1])
+                :y-domain [0 1]}
+         (zero? n) (assoc :no-rows true))
+       (let [layer-interval (numeric-extent (clean x))
+             curves (group-by-columns
+                     clean (or group [])
+                     (fn [ds gv]
+                       (when (>= (tc/row-count ds) 2)
+                         (cond-> (fit-kde (ds x) n-grid bandwidth
+                                          (when-not trim? {:interval layer-interval}))
+                           (some? (group-color draft-layer gv)) (assoc :color (group-color draft-layer gv))))))
+             curves (remove nil? curves)
+             ys-bufs (seq (map :ys curves))
+             y-max (if ys-bufs (dfn/reduce-max (dtype/concat-buffers ys-bufs)) 1)
+             xs-bufs (seq (map :xs curves))
+             ;; The curve is estimated over exactly the interval the axis
+             ;; reports, so the reported domain is the curve's own extent.
+             ;; Either way that comes to the observed range -- untrimmed
+             ;; every group already spans it, trimmed the per-group extents
+             ;; union to it -- which is why the curve ends where the data
+             ;; ends instead of running off the panel.
+             curve-domain (when xs-bufs
+                            (let [all-xs (dtype/concat-buffers xs-bufs)]
+                              [(dfn/reduce-min all-xs) (dfn/reduce-max all-xs)]))]
+         {:points curves
+          :x-domain (or curve-domain (numeric-extent (clean x)))
+          :y-domain [0 y-max]})))))
 
 ;; ---- Boxplot ----
 
@@ -1369,8 +1417,11 @@
    The returned :x-domain / :y-domain are swapped accordingly so the
    downstream panel layout picks the right scale type on each axis.
    per-group-fn: (fn [num-col category color-or-nil]) -> map
-   min-n: minimum row count to include a group."
-  [draft-layer min-n per-group-fn]
+   min-n: minimum row count to include a group.
+   back-keys: the keys of per-group-fn's map holding values on the
+   numeric axis. On a log axis per-group-fn receives the base-10
+   logarithms, and these keys are read back as data values."
+  [draft-layer min-n back-keys per-group-fn]
   (let [{:keys [data x y x-type y-type group]} draft-layer
         ;; Pick the categorical axis. When y is categorical (and x isn't),
         ;; the plot is horizontal; otherwise default to x as the cat axis.
@@ -1379,6 +1430,15 @@
         num-col (if flipped? x y)
         clean (-> (drop-missing-reported data [x y])
                   (format-category-column cat-col))
+        all-nums (clean num-col)
+        log-num? (log-axis? draft-layer (if flipped? :x-scale :y-scale))
+        clean (cond-> clean log-num? (in-log10 num-col))
+        per-group-fn (if log-num?
+                       (fn [col cat cc]
+                         (reduce (fn [m k] (cond-> m (some? (m k)) (update k from-log10)))
+                                 (per-group-fn col cat cc)
+                                 back-keys))
+                       per-group-fn)
         categories (distinct (clean cat-col))]
     (if (empty? categories)
       {:items [] :categories [] :color-categories nil
@@ -1389,7 +1449,7 @@
             color-col (first group-cols)
             has-color? (and (seq group-cols) color-col)
             clean-c (if has-color? (drawable-rows draft-layer clean []) clean)
-            color-cats (when has-color? (vec (sort (distinct (clean-c color-col)))))
+            color-cats (when has-color? (defaults/sort-categories (distinct (clean-c color-col))))
             ;; Single tc/group-by replaces O(cats x colors) select-rows calls
             group-keys (if has-color? [cat-col color-col] [cat-col])
             grouped (tc/group-by clean-c group-keys {:result-type :as-map})
@@ -1419,7 +1479,6 @@
                                  ds (get grouped gk)]
                            :when (and ds (>= (tc/row-count ds) min-n))]
                        (per-group-fn (ds num-col) cat nil))))
-            all-nums (clean num-col)
             num-min (dfn/reduce-min all-nums)
             num-max (dfn/reduce-max all-nums)]
         {:items items
@@ -1465,6 +1524,7 @@
                    :x :y)]
     (validate-numeric-column draft-layer num-axis :boxplot))
   (let [result (per-category-stat draft-layer 1
+                                  [:median :q1 :q3 :whisker-lo :whisker-hi :outliers]
                                   (fn [y-col cat cc]
                                     (cond-> (merge (five-number-summary y-col)
                                                    {:category cat})
@@ -1499,6 +1559,7 @@
         ;; where ggplot2 widens to the whole scale instead.
         trim? (get draft-layer :trim true)
         result (per-category-stat draft-layer 2
+                                  [:ys]
                                   (fn [y-col cat cc]
                                     (let [kde (fit-kde y-col n-grid bandwidth
                                                        (when-not trim? {:pad-bandwidths 3}))]
@@ -1535,8 +1596,12 @@
 
 (defmethod compute-stat :summary [{:keys [data x y x-type group] :as draft-layer}]
   (validate-numeric-column draft-layer :y :summary)
-  (let [clean (cond-> (drawable-rows draft-layer data [x y])
-                (= x-type :categorical) (format-category-column x))
+  (let [log-y? (log-axis? draft-layer :y-scale)
+        ;; On a log axis the mean and its standard error are taken of the
+        ;; base-10 logarithms, and read back as data values below.
+        clean (cond-> (drawable-rows draft-layer data [x y])
+                (= x-type :categorical) (format-category-column x)
+                log-y? (in-log10 y))
         categories (distinct (clean x))]
     (if (empty? categories)
       {:points [] :x-domain [] :y-domain [0 1] :no-rows true}
@@ -1560,6 +1625,9 @@
                                      :ys (mapv :mean per-cat)
                                      :ymins (mapv #(- (:mean %) (:se %)) per-cat)
                                      :ymaxs (mapv #(+ (:mean %) (:se %)) per-cat)}
+                              log-y? (-> (update :ys from-log10)
+                                         (update :ymins from-log10)
+                                         (update :ymaxs from-log10))
                               (some? (group-color draft-layer gv)) (assoc :color (group-color draft-layer gv))))))
             all-ys (mapcat (fn [g] (concat (:ymins g) (:ymaxs g))) all-groups)
             y-min (if (seq all-ys) (reduce min all-ys) 0)
@@ -1572,7 +1640,13 @@
   (validate-numeric-column draft-layer :x :bin2d)
   (validate-numeric-column draft-layer :y :bin2d)
   (let [cfg (or cfg defaults/defaults)
-        clean (drop-missing-reported data [x y])
+        log-x? (log-axis? draft-layer :x-scale)
+        log-y? (log-axis? draft-layer :y-scale)
+        ;; On a log axis the bins are equal in log units, and their
+        ;; edges are read back as data values below.
+        clean (cond-> (drop-missing-reported data [x y])
+                log-x? (in-log10 x)
+                log-y? (in-log10 y))
         n (tc/row-count clean)]
     (if (zero? n)
       {:tiles [] :x-domain [0 1] :y-domain [0 1] :fill-range [0 1] :no-rows true}
@@ -1612,16 +1686,23 @@
                               {:x-lo [] :x-hi [] :y-lo [] :y-hi [] :fill []}
                               (for [yi (range n-bins) xi (range n-bins)] [xi yi]))
             tiles (tc/dataset tile-data)]
-        {:tiles tiles
-         :x-domain [x-min x-max]
-         :y-domain [y-min y-max]
+        {:tiles (tiles-from-log10 tiles log-x? log-y?)
+         :x-domain (cond->> [x-min x-max] log-x? (mapv from-log10))
+         :y-domain (cond->> [y-min y-max] log-y? (mapv from-log10))
          :fill-range [0 max-count]}))))
 
 (defmethod compute-stat :density-2d [{:keys [data x y cfg] :as draft-layer}]
   (validate-numeric-column draft-layer :x :kde2d)
   (validate-numeric-column draft-layer :y :kde2d)
   (let [cfg (or cfg defaults/defaults)
-        clean (drop-missing-reported data [x y])
+        log-x? (log-axis? draft-layer :x-scale)
+        log-y? (log-axis? draft-layer :y-scale)
+        ;; On a log axis the kernel is applied to the base-10 logarithm.
+        ;; The tiles and the domains are read back as data values below;
+        ;; the grid stays in log units, marked for the contour lines.
+        clean (cond-> (drop-missing-reported data [x y])
+                log-x? (in-log10 x)
+                log-y? (in-log10 y))
         n (tc/row-count clean)]
     (if (< n 2)
       ;; Empty-data branch: return :grid nil explicitly so downstream
@@ -1687,9 +1768,9 @@
                               {:x-lo [] :x-hi [] :y-lo [] :y-hi [] :fill []}
                               (for [gi (range n-grid) gj (range n-grid)] [gi gj]))
             tiles (tc/dataset tile-data)]
-        {:tiles tiles
-         :x-domain [x-lo x-hi]
-         :y-domain [y-lo y-hi]
+        {:tiles (tiles-from-log10 tiles log-x? log-y?)
+         :x-domain (cond->> [x-lo x-hi] log-x? (mapv from-log10))
+         :y-domain (cond->> [y-lo y-hi] log-y? (mapv from-log10))
          :fill-range [0 max-d]
          ;; Raw grid data for contour extraction
          :grid {:densities densities
@@ -1697,4 +1778,5 @@
                 :x-lo x-lo :x-hi x-hi
                 :y-lo y-lo :y-hi y-hi
                 :x-step x-step :y-step y-step
-                :max-d max-d}}))))
+                :max-d max-d
+                :log-x? log-x? :log-y? log-y?}}))))

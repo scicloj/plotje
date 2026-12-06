@@ -113,8 +113,9 @@
 ;;
 ;; Some penguins in the Palmer data have no recorded sex. Faceting by
 ;; `:sex` keeps those rows, in a panel labelled "NA" drawn after the
-;; others, as ggplot2 draws it. An axis or a legend reading the same
-;; column drops such rows instead, with a warning.
+;; others, as ggplot2 draws it. A colour reading the same column keeps
+;; them too, drawn in grey and listed as NA last in the legend, while an
+;; axis reading it drops them, with a warning.
 
 (-> (rdatasets/palmerpenguins-penguins)
     (pj/lay-point :bill-length-mm :bill-depth-mm)
@@ -128,7 +129,15 @@
                  :panels
                  (mapv :col-label)))
          ;; The rows the "NA" panel draws are the ones with no sex.
-         (= 11 (count (filter nil? (:sex (rdatasets/palmerpenguins-penguins)))))))])
+         (= 11 (count (filter nil? (:sex (rdatasets/palmerpenguins-penguins)))))
+         ;; A colour on the same column lists NA last.
+         (= ["male" "female" "NA"]
+            (->> (pj/lay-point (rdatasets/palmerpenguins-penguins)
+                               :bill-length-mm :bill-depth-mm {:color :sex})
+                 pj/plan
+                 :legend
+                 :entries
+                 (mapv :label)))))])
 
 ;; ### Wrapping the panels into rows
 ;;

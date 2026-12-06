@@ -1403,6 +1403,12 @@
                        (when (seq color-draft-layers)
                          (let [observed (vec (distinct (remove nil? (mapcat #(aesthetic-col % :color)
                                                                             color-draft-layers))))
+                               ;; The missing values' category
+                               ;; (`defaults/missing-category`) comes
+                               ;; last whatever orders the others, and
+                               ;; no `:domain` is expected to name it.
+                               missing? (some defaults/missing-category? observed)
+                               observed (vec (remove defaults/missing-category? observed))
                                ;; The panels of a facet each hold some of
                                ;; the rows, so pooled panel by panel the
                                ;; categories come in the order of the
@@ -1415,9 +1421,10 @@
                                             (some :color-scale color-draft-layers)))]
                            (when (and domain (seq observed))
                              (scale/warn-category-domain-mismatch! :color observed domain))
-                           (if domain
-                             (order-by-domain observed domain)
-                             observed)))))
+                           (cond-> (if domain
+                                     (order-by-domain observed domain)
+                                     observed)
+                             missing? (conj defaults/missing-category))))))
         ;; The columns that title the legend. A column made from a
         ;; value read through the scale (`pose/mark-value-columns`)
         ;; adds a category and no name, so it titles the legend only
