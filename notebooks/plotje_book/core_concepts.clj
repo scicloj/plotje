@@ -309,10 +309,10 @@
 ;; Scope determines which mappings each layer reads. Placement
 ;; determines which panel each layer is drawn in. A **panel** is a part
 ;; of the drawing: one set of axes and the marks drawn against them. A
-;; pose without a facet draws one panel.
+;; leaf pose -- a pose with no sub-poses -- draws one panel, unless it
+;; is faceted.
 ;;
-;; On a leaf pose -- a pose with no sub-poses -- `pj/lay-*` **adds the
-;; layer to that leaf**. The leaf's layers share its panel, whatever
+;; On a leaf pose, `pj/lay-*` **adds the layer to that leaf**. The leaf's layers share its panel, whatever
 ;; columns they name:
 
 (-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
