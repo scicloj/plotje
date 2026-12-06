@@ -427,8 +427,10 @@
 ;; interaction. A tooltip and a brush are drawn by a browser reading
 ;; the figure, so SVG is the only format that draws them;
 ;; `{:format :bufimg}` and `pj/save` to a PNG print a warning that the
-;; request draws nothing, naming the formats that do. Read the message the plot printed before
-;; looking at the viewer.
+;; request draws nothing, naming the formats that do. An SVG file
+;; written by `pj/save` holds the figure without the hover script, and
+;; saving it prints a warning too. Read the message the plot printed
+;; before looking at the viewer.
 
 (with-out-str
   (-> (rdatasets/datasets-iris)
@@ -439,7 +441,13 @@
 (kind/test-last
  [(fn [out] (and (re-find #":tooltip asked for" out)
                  (re-find #":bufimg format draws no interaction" out)
-                 (re-find #"The formats that do: :svg" out)))])
+                 (re-find #"The formats that do: :svg" out)
+                 ;; Saving an SVG file warns too.
+                 (re-find #"a saved SVG file carries no hover script"
+                          (with-out-str
+                            (pj/save (pj/options (pj/lay-point {:a [1 2] :b [1 2]} :a :b)
+                                                 {:tooltip true})
+                                     (str (java.io.File/createTempFile "plotje-trouble" ".svg")))))))])
 
 ;; The figure still renders -- the request is dropped, not the plot.
 ;; **Fix**: render to SVG, which is what a notebook shows by default:

@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file. This change
 ### Fixed
 
 - **Cells of `pj/arrange` that filter with `:where` on a string column name**, as in `{:where {"g" "p"}}`, draw as they do for a keyword column name. Reported in [#plotje > pj/facet and string column names?](https://clojurians.zulipchat.com/#narrow/channel/610149-plotje/topic/pj.2Ffacet.20and.20string.20column.20names.3F) - thanks, @otfrom
+
 - **`:position :dodge` on `pj/lay-summary`, and on `pj/lay-text` or `pj/lay-label` alone,** dodges their groups, as it does for error bars.
 
 - **`pj/save` with `:tooltip` or `:brush`** writes the `<svg>` element alone, so the file opens as SVG, and warns that the file carries no hover script. Reported in [#64](https://github.com/scicloj/plotje/issues/64) - thanks, @cdhf.

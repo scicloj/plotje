@@ -275,15 +275,15 @@
 ;;   as in `(pj/facet my-pose :species)`, so that each panel draws the
 ;;   density of one group.
 ;;
-;; - **Interaction reaches a reader only through SVG.** A tooltip and a
-;;   brush are behaviours a browser runs over the figure, so a plot
-;;   rendered to `:bufimg`, or saved as a PNG, carries neither. Writing
-;;   a tooltip or a brush for such a format prints a warning
-;;   naming the format and the formats that draw interaction, and the
-;;   figure still renders.
+;; - **Interaction reaches a reader only through SVG shown in a page.** A
+;;   tooltip and a brush are behaviours a browser runs over the figure,
+;;   so a plot rendered to `:bufimg`, or saved as a PNG, carries neither.
+;;   An SVG file written by `pj/save` holds the figure without the hover
+;;   script. Writing a tooltip or a brush for any of these prints a
+;;   warning, and the figure still renders.
 ;;   [Interactivity](./plotje_book.interactivity.html#formats-that-draw-interaction)
-;;   covers it. Workaround: render to SVG, and save the SVG rather than
-;;   a PNG where the reader is meant to hover.
+;;   covers it. Workaround: show the plot in a notebook or an HTML page,
+;;   where the script is written beside the figure.
 ;;
 ;; - `pj/lay-rule-h` rendered under `(pj/coord :flip)` becomes a
 ;;   vertical line; `pj/lay-rule-v` becomes a horizontal line. The
@@ -364,14 +364,21 @@
                     (with-out-str (pj/plan (pj/lay-line data :a :b {:color :b})))))))])
 
 (kind/test-last
- ;; Interaction is drawn in SVG only.
+ ;; Interaction is drawn in SVG only, and a saved SVG file carries no
+ ;; hover script.
  [(fn [_]
-    (every? (fn [option]
-              (re-find #"the :bufimg format draws no interaction"
-                       (with-out-str
-                         (pj/plot (pj/lay-point {:a [1 2] :b [1 2]} :a :b)
-                                  {option true :format :bufimg}))))
-            [:tooltip :brush]))])
+    (and (every? (fn [option]
+                   (re-find #"the :bufimg format draws no interaction"
+                            (with-out-str
+                              (pj/plot (pj/lay-point {:a [1 2] :b [1 2]} :a :b)
+                                       {option true :format :bufimg}))))
+                 [:tooltip :brush])
+         (let [path (str (java.io.File/createTempFile "plotje-limitation" ".svg"))]
+           (re-find #"a saved SVG file carries no hover script"
+                    (with-out-str
+                      (pj/save (pj/options (pj/lay-point {:a [1 2] :b [1 2]} :a :b)
+                                           {:tooltip true})
+                               path))))))])
 
 (kind/test-last
  ;; A line is drawn in order of :x, and a path in row order is drawn as

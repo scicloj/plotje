@@ -351,9 +351,35 @@ sales-rich
            (instance? java.awt.image.BufferedImage (deref drawn)))))])
 
 ;; `pj/save` to a PNG prints the same warning, since a PNG file is that
-;; format written to disk. Saving the SVG keeps the attributes on the
-;; marks, and a browser opening the file runs the script that reads
-;; them.
+;; format written to disk. `pj/save` to an SVG file writes the `<svg>`
+;; element alone, so that the file opens as an image anywhere. The hover
+;; script is part of the page around the figure, not of the figure, so
+;; the file carries no tooltip or brush, and saving prints a warning that
+;; says so:
+
+(let [path (str (java.io.File/createTempFile "plotje-interactive" ".svg"))]
+  (with-out-str
+    (-> (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width {:color :species})
+        (pj/options {:tooltip true})
+        (pj/save path))))
+
+(kind/test-last
+ [(fn [out]
+    (and (re-find #"a saved SVG file carries no hover script" out)
+         ;; The file is the <svg> element, with no <script> in it.
+         (let [path (str (java.io.File/createTempFile "plotje-interactive" ".svg"))]
+           (with-out-str
+             (-> (rdatasets/datasets-iris)
+                 (pj/lay-point :sepal-length :sepal-width)
+                 (pj/options {:tooltip true})
+                 (pj/save path)))
+           (let [s (slurp path)]
+             (and (re-find #"<svg" s)
+                  (not (re-find #"<script" s)))))))])
+
+;; To keep the tooltips, show the plot in a notebook or an HTML page,
+;; where Plotje writes the script beside the figure.
 
 ;; ## See Also
 ;;

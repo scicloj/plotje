@@ -1314,7 +1314,9 @@ fill-pose
 ;;   the halves the interval rule would otherwise reach for on so short a
 ;;   span. A bar along a numerical axis counts at the value it stands
 ;;   at, not at its two edges, so the bars at hours 9 to 12 above are
-;;   ticked once per hour
+;;   ticked once per hour. Panels that share an axis, in a facet or an
+;;   arrangement, are ticked alike: at whole numbers only where every
+;;   panel sharing the axis holds whole numbers
 ;; - **Log** -- 1-2-5 nice numbers: powers of 10 when at least three
 ;;   of them fall inside the domain, otherwise intermediates at 1-2-5
 ;;   or 1-2-3-5 multiples per decade
@@ -1341,6 +1343,22 @@ scatter-pose
 
 ;; Five whole ticks along x, where the values are whole; seven ticks at
 ;; half intervals along y, where they are not.
+
+(kind/test-last
+ ;; Panels sharing an axis are ticked alike: one panel of whole numbers
+ ;; beside one of fractions gives both the same ticks.
+ [(fn [_]
+    (let [panels (-> {:a [1 2 3 1.5 2.5 3.5] :b [1 2 3 1 2 3] :g ["p" "p" "p" "q" "q" "q"]}
+                     (pj/lay-point :a :b)
+                     (pj/facet :g)
+                     pj/plan
+                     :panels)
+          labels (mapv #(-> %
+                            :x-ticks
+                            :labels)
+                       panels)]
+      (and (apply = labels)
+           (some #(re-find #"\." %) (first labels)))))])
 ;;
 ;; Log ticks for a multi-decade range:
 

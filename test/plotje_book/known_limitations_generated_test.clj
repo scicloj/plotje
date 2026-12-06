@@ -52,7 +52,7 @@
        (let
         [panel (-> pose pj/frames :panels first)]
         (mapv
-         (fn* [p1__11193#] (second (pj/to-drawing panel p1__11193# 1)))
+         (fn* [p1__79425#] (second (pj/to-drawing panel p1__79425# 1)))
          ["A" "B" "C"])))]
      (and
       (apply > (heights bars))
@@ -158,8 +158,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__11194#]
-         (-> p1__11194# :plan :panels first :layers first))
+         [p1__79426#]
+         (-> p1__79426# :plan :panels first :layers first))
         (:sub-plots (pj/plan pose))))]
      (and
       (re-find
@@ -231,21 +231,33 @@
  (is
   ((fn
     [_]
-    (every?
-     (fn
-      [option]
+    (and
+     (every?
+      (fn
+       [option]
+       (re-find
+        #"the :bufimg format draws no interaction"
+        (with-out-str
+         (pj/plot
+          (pj/lay-point {:a [1 2], :b [1 2]} :a :b)
+          {option true, :format :bufimg}))))
+      [:tooltip :brush])
+     (let
+      [path
+       (str (java.io.File/createTempFile "plotje-limitation" ".svg"))]
       (re-find
-       #"the :bufimg format draws no interaction"
+       #"a saved SVG file carries no hover script"
        (with-out-str
-        (pj/plot
-         (pj/lay-point {:a [1 2], :b [1 2]} :a :b)
-         {option true, :format :bufimg}))))
-     [:tooltip :brush]))
+        (pj/save
+         (pj/options
+          (pj/lay-point {:a [1 2], :b [1 2]} :a :b)
+          {:tooltip true})
+         path))))))
    v3_l126)))
 
 
 (deftest
- t15_l376
+ t15_l383
  (is
   ((fn
     [_]
@@ -269,7 +281,7 @@
 
 
 (deftest
- t16_l388
+ t16_l395
  (is
   ((fn
     [_]
@@ -297,7 +309,7 @@
         (not= (draw :identity) (draw :dodge))))]
      (and
       (not-any?
-       (fn* [p1__11195#] (dodges? p1__11195# {}))
+       (fn* [p1__79427#] (dodges? p1__79427# {}))
        [pj/lay-line pj/lay-step pj/lay-area])
       (let
        [measured
@@ -347,7 +359,7 @@
 
 
 (deftest
- t17_l431
+ t17_l438
  (is
   ((fn
     [_]
@@ -367,7 +379,7 @@
 
 
 (deftest
- t18_l441
+ t18_l448
  (is
   ((fn
     [_]
@@ -391,7 +403,7 @@
 
 
 (deftest
- t19_l456
+ t19_l463
  (is
   ((fn
     [_]
@@ -436,7 +448,7 @@
 
 
 (deftest
- t20_l473
+ t20_l480
  (is
   ((fn
     [_]
@@ -457,7 +469,7 @@
 
 
 (deftest
- t22_l502
+ t22_l509
  (is
   ((fn
     [_]
@@ -505,7 +517,7 @@
 
 
 (deftest
- t24_l531
+ t24_l538
  (is
   ((fn
     [_]
@@ -521,7 +533,7 @@
 
 
 (deftest
- t26_l554
+ t26_l561
  (is
   ((fn
     [_]
@@ -547,7 +559,7 @@
 
 
 (deftest
- t28_l591
+ t28_l598
  (is
   ((fn
     [_]
@@ -579,7 +591,7 @@
 
 
 (deftest
- t30_l663
+ t30_l670
  (is
   ((fn
     [_]
@@ -595,10 +607,10 @@
      (and
       (every?
        (fn*
-        [p1__11196#]
+        [p1__79428#]
         (re-find
          #"does not recognize \[:fill\]"
-         (printed p1__11196# {:fill :site})))
+         (printed p1__79428# {:fill :site})))
        [pj/lay-bar pj/lay-area pj/lay-violin])
       (= "" (printed pj/lay-tile {:fill :site}))
       (contains?
@@ -628,7 +640,7 @@
 
 
 (deftest
- t31_l686
+ t31_l693
  (is
   ((fn
     [_]
@@ -644,13 +656,13 @@
       (->>
        (mapv
         (fn*
-         [p1__11197#]
-         (-> p1__11197# :layers second :groups first :xs count)))))))
+         [p1__79429#]
+         (-> p1__79429# :layers second :groups first :xs count)))))))
    v3_l126)))
 
 
 (deftest
- t32_l704
+ t32_l711
  (is
   ((fn
     [_]

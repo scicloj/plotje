@@ -72,7 +72,7 @@
    sales
    :hover
    (fn*
-    [p1__138406#]
+    [p1__11199#]
     (map
      (fn
       [month revenue margin]
@@ -82,9 +82,9 @@
        (format "%.1fM" (/ (double revenue) 1000000.0))
        " at "
        (format "%.1f%%" (* 100.0 margin))))
-     (:month p1__138406#)
-     (:revenue p1__138406#)
-     (:margin p1__138406#))))))
+     (:month p1__11199#)
+     (:revenue p1__11199#)
+     (:margin p1__11199#))))))
 
 
 (def v10_l98 sales-labelled)
@@ -121,7 +121,7 @@
    sales
    :hover
    (fn*
-    [p1__138407#]
+    [p1__11200#]
     (map
      (fn
       [month revenue margin]
@@ -133,9 +133,9 @@
        [:br]
        "margin "
        [:code (format "%.1f%%" (* 100.0 margin))]])
-     (:month p1__138407#)
-     (:revenue p1__138407#)
-     (:margin p1__138407#))))))
+     (:month p1__11200#)
+     (:revenue p1__11200#)
+     (:margin p1__11200#))))))
 
 
 (def v16_l149 sales-rich)
@@ -182,8 +182,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__138408#]
-         (and (vector? p1__138408#) (map? (second p1__138408#)))))
+         [p1__11201#]
+         (and (vector? p1__11201#) (map? (second p1__11201#)))))
        (map second))]
      (=
       ["<b>one reading per point</b>"]
@@ -210,8 +210,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__138409#]
-         (and (vector? p1__138409#) (map? (second p1__138409#)))))
+         [p1__11202#]
+         (and (vector? p1__11202#) (map? (second p1__11202#)))))
        (map second))]
      (and
       (some :data-tooltip attrs)
@@ -394,3 +394,38 @@
          (pj/plot {:format :bufimg}))))
       (instance? java.awt.image.BufferedImage (deref drawn)))))
    v38_l330)))
+
+
+(def
+ v41_l360
+ (let
+  [path
+   (str (java.io.File/createTempFile "plotje-interactive" ".svg"))]
+  (with-out-str
+   (->
+    (rdatasets/datasets-iris)
+    (pj/lay-point :sepal-length :sepal-width {:color :species})
+    (pj/options {:tooltip true})
+    (pj/save path)))))
+
+
+(deftest
+ t42_l367
+ (is
+  ((fn
+    [out]
+    (and
+     (re-find #"a saved SVG file carries no hover script" out)
+     (let
+      [path
+       (str (java.io.File/createTempFile "plotje-interactive" ".svg"))]
+      (with-out-str
+       (->
+        (rdatasets/datasets-iris)
+        (pj/lay-point :sepal-length :sepal-width)
+        (pj/options {:tooltip true})
+        (pj/save path)))
+      (let
+       [s (slurp path)]
+       (and (re-find #"<svg" s) (not (re-find #"<script" s)))))))
+   v41_l360)))
