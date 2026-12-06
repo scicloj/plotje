@@ -260,7 +260,8 @@
 
 ;; ## What the type decides about the layer type
 ;;
-;; A pose with no `pj/lay-*` call still draws something. The column
+;; A pose with no `pj/lay-*` call still draws something, once its
+;; mapping names a column or its data has at most three columns. The column
 ;; types choose the layer type, which is a mark together with the
 ;; statistic computed before that mark is drawn. Every combination of
 ;; the three types is settled by the same rules, and the three datasets
@@ -289,6 +290,18 @@
 (kind/test-last
  [(fn [ds] (= [:bar :bar :rect :line :boxplot :boxplot :point]
               (vec (:mark ds))))])
+
+(kind/test-last
+ [(fn [_]
+    ;; four columns and no mapping: no column is read, nothing is drawn
+    (and (= 0 (-> {:a [1 2] :b [1 2] :c [1 2] :d [1 2]}
+                  pj/pose
+                  pj/svg-summary
+                  :panels))
+         (= 1 (-> {:a [1 2] :b [1 2] :c [1 2]}
+                  pj/pose
+                  pj/svg-summary
+                  :panels))))])
 
 ;; With one column, a categorical one is counted and anything else is
 ;; binned. A temporal column is binned like a numerical one, since it is

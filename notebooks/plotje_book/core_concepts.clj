@@ -304,38 +304,6 @@
 ;; Points from setosa (50 rows), regression from versicolor.
 ;; Same pose, different data per layer.
 
-;; ## Layer Placement
-;;
-;; Scope determines which mappings each layer reads. Placement
-;; determines which panel each layer is drawn in. A **panel** is a part
-;; of the drawing: one set of axes and the marks drawn against them. A
-;; leaf pose -- a pose with no sub-poses -- draws one panel, unless it
-;; is faceted.
-;;
-;; On a leaf pose, `pj/lay-*` **adds the layer to that leaf**. The leaf's layers share its panel, whatever
-;; columns they name:
-
-(-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
-    (pj/lay-bar :growth :cohort)
-    (pj/lay-bar :tax :cohort))
-
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
-                           (and (= 1 (:panels s))
-                                (= 6 (:polygons s))
-                                (some #{"growth, tax"} (:texts s))
-                                (= ["growth" "tax"]
-                                   (->> v
-                                        pj/plan
-                                        :legend
-                                        :entries
-                                        (mapv :label))))))])
-
-;; Each layer takes a color and a legend entry naming its column, the
-;; two layers' bars are drawn side by side in each band, and the axis
-;; title names both columns.
-;; Separate panels come from `pj/facet` and `pj/arrange` -- see
-;; [Panels](#panels) below.
-
 ;; ## The Pose
 ;;
 ;; The [Poses](./plotje_book.pose_model.html) chapter walked
@@ -802,6 +770,10 @@ scatter-with-regression
 
 ;; ## Panels
 ;;
+;; A **panel** is a part of the drawing: one set of axes and the marks
+;; drawn against them. A leaf pose -- a pose with no sub-poses -- draws
+;; one panel, unless it is faceted.
+;;
 ;; **Faceting** splits a pose into panels by a column's values, each
 ;; panel drawing its own subset of the data:
 
@@ -867,10 +839,7 @@ two-panel
 
 ;; Each sub-pose has its own data and layers, and here each layer
 ;; names its own columns. `pj/arrange` produces a composite pose that
-;; contains the two sub-poses as siblings. On a composite, the layer a
-;; `pj/lay-*` call adds is drawn in the cells it fits;
-;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side)
-;; shows this.
+;; contains the two sub-poses as siblings.
 ;;
 ;; A facet over columns, `(pj/facet pose {:x [:sepal-length :sepal-width]})`,
 ;; draws a panel per column, and each column is a cell. It is kept under
@@ -878,6 +847,78 @@ two-panel
 ;; [Panels](./plotje_book.panels.html) shows each form, which form draws
 ;; two columns or two categories inside one panel or across panels, and
 ;; how the forms combine.
+
+;; ## Layer Placement
+;;
+;; With several panels in play, each `pj/lay-*` call raises a question:
+;; which panels is the new layer drawn in? The answer depends on the
+;; pose the call is made on.
+;;
+;; On a leaf pose, `pj/lay-*` adds the layer to that leaf, and the
+;; leaf's layers share its panel, whatever columns they name:
+
+(-> {:cohort [:a :b :c] :growth [12 19 15] :tax [3 5 4]}
+    (pj/lay-bar :growth :cohort)
+    (pj/lay-bar :tax :cohort))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 1 (:panels s))
+                                (= 6 (:polygons s))
+                                (some #{"growth, tax"} (:texts s))
+                                (= ["growth" "tax"]
+                                   (->> v
+                                        pj/plan
+                                        :legend
+                                        :entries
+                                        (mapv :label))))))])
+
+;; Each layer takes a color and a legend entry naming its column, the
+;; two layers' bars are drawn side by side in each band, and the axis
+;; title names both columns.
+;; On a faceted leaf, every layer is drawn in every panel: in the
+;; faceting example above, each panel has its points and its regression
+;; line.
+;;
+;; On an arrangement, a layer that names columns is drawn in the cells
+;; whose panels draw those columns. Added to `two-panel`, a regression
+;; line naming the petal columns is drawn in the second cell only:
+
+(-> two-panel
+    (pj/lay-smooth :petal-length :petal-width {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (= [[:point] [:line :point]]
+                            (->> v
+                                 pj/plan
+                                 :sub-plots
+                                 (mapv (fn [sub-plot]
+                                         (->> sub-plot
+                                              :plan
+                                              :panels
+                                              first
+                                              :layers
+                                              (mapv :mark)))))))])
+
+;; A layer that names no columns is drawn in every cell, reading each
+;; cell's own columns, so each cell gets its own regression line:
+
+(-> two-panel
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (= [[:line :point] [:line :point]]
+                            (->> v
+                                 pj/plan
+                                 :sub-plots
+                                 (mapv (fn [sub-plot]
+                                         (->> sub-plot
+                                              :plan
+                                              :panels
+                                              first
+                                              :layers
+                                              (mapv :mark)))))))])
+
+;; A layer added to an arrangement is drawn under each cell's own
+;; layers. [Panels](./plotje_book.panels.html#arranging-poses-side-by-side)
+;; gives the full rule, including a layer that fits no cell.
 
 ;; ## What's Next
 ;;

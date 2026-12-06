@@ -960,8 +960,8 @@ composite-pose
 
 ;; ### Rule LP5: the layers of a leaf share its panel
 ;;
-;; A leaf draws one panel, and every layer on it draws there, whatever
-;; columns it names. Its `:x` and `:y` stay on the layer's own
+;; An unfaceted leaf draws one panel, and every layer on it draws there,
+;; whatever columns it names. Its `:x` and `:y` stay on the layer's own
 ;; `:mapping`, and the leaf's `:mapping` is left as it was.
 ;;
 ;; Each axis is titled by every column drawn on it. A layer with no

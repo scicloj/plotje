@@ -1213,8 +1213,12 @@ scatter-pose
 ;;
 ;; Special domain rules apply in certain contexts:
 ;;
-;; Bar charts always include zero on the value axis -- for these
-;; vertical bars, that is the y-domain:
+;; Bar charts include zero on the value axis unless a `:domain` is
+;; written for it -- for these vertical bars, that is the y-domain. A
+;; histogram on a logarithmic axis starts at its smallest count
+;; instead, as
+;; [Log-Scale Histogram](./plotje_book.distributions.html#log-scale-histogram)
+;; shows:
 
 bar-pose
 
@@ -1225,6 +1229,28 @@ bar-pose
                 :panels
                 first)]
       (<= (first (:y-domain p)) 0)))])
+
+(kind/test-last
+ [(fn [_]
+    ;; a written domain is kept, zero or not
+    (= [5 40] (-> bar-pose
+                  (pj/scale :y {:domain [5 40]})
+                  pj/plan
+                  :panels
+                  first
+                  :y-domain)))])
+
+(kind/test-last
+ [(fn [_]
+    ;; a log histogram's axis starts above zero
+    (pos? (-> {:x [1 2 2 3 3 3 4 4 4 4]}
+              (pj/lay-histogram {:bins 4})
+              (pj/scale :y :log)
+              pj/plan
+              :panels
+              first
+              :y-domain
+              first)))])
 
 ;; Percentage-filled layers normalize the y-domain to `[0.0, 1.0]`:
 

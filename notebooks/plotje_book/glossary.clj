@@ -1215,7 +1215,12 @@ my-pose
 ;; in `{:y [:sepal-width :petal-width]}`. The columns are drawn on one
 ;; panel, each in a color of its own, and the axis is titled by them.
 ;; A series draws the marks, colors and titles that one layer per
-;; column draws.
+;; column draws, with two exceptions. `:position :stack` and `:fill`
+;; place the columns against each other in one band, which separate
+;; layers do not do. A `:color` written on the pose does not reach a
+;; series' marks;
+;; [Series](./plotje_book.series.html#colouring-by-another-column)
+;; shows where to write it.
 
 (pj/lay-point (rdatasets/datasets-iris) :sepal-length [:sepal-width :petal-width])
 
@@ -1225,6 +1230,28 @@ my-pose
        (pj/svg-summary (-> (rdatasets/datasets-iris)
                            (pj/lay-point :sepal-length :sepal-width)
                            (pj/lay-point :sepal-length :petal-width)))))])
+
+(kind/test-last
+ [(fn [_]
+    (let [d {:q ["Q1" "Q2"] :a [10 20] :b [5 7]}
+          top (fn [pose] (-> pose
+                             pj/plan
+                             :panels
+                             first
+                             :y-domain
+                             second))
+          iris (rdatasets/datasets-iris)]
+      (and
+       ;; stacked, the series reaches the total; the layers do not
+       (> (top (pj/lay-bar d :q [:a :b] {:position :stack}))
+          (top (-> d
+                   (pj/lay-bar :q :a {:position :stack})
+                   (pj/lay-bar :q :b {:position :stack}))))
+       ;; a :color on the pose leaves the series' plot as it was
+       (= (pj/svg-summary (-> iris
+                              (pj/pose {:color :species})
+                              (pj/lay-point :sepal-length [:sepal-width :petal-width])))
+          (pj/svg-summary (pj/lay-point iris :sepal-length [:sepal-width :petal-width]))))))])
 
 ;; ## Pivot
 ;;
@@ -1241,7 +1268,8 @@ my-pose
 ;;
 ;; A **row filter** is the `:where` of a pose: a map from a column to a
 ;; value, or to a set of values, that keeps the rows matching it. A pose
-;; with a `:where` draws what the filtered data draws. `pj/pose` writes
+;; with a `:where` draws what the filtered data draws; a layer that
+;; carries its own `:data` is not filtered. `pj/pose` writes
 ;; one beside a mapping, as in `(pj/pose data {:where {:species
 ;; "setosa"}})`. Two filters that meet -- a later `pj/pose`, a cell
 ;; under its composite -- combine column by column: a column named in
@@ -1250,6 +1278,21 @@ my-pose
 ;; what a facet over categories draws, and
 ;; [Facet or Arrange](./plotje_book.faceting.html#facet-or-arrange) in
 ;; the Faceting chapter shows where the two poses differ.
+
+(kind/test-last
+ [(fn [_]
+    (let [w {:k ["a" "a" "b" "b"] :n [1 2 3 4]}
+          points (fn [pose] (:points (pj/svg-summary pose)))]
+      (and
+       ;; the pose's layer draws the two rows the filter keeps
+       (= 2 (points (-> w
+                        (pj/pose {:x :n :y :n :where {:k "a"}})
+                        pj/lay-point)))
+       ;; a layer with its own :data draws all four of its rows
+       (= 6 (points (-> w
+                        (pj/pose {:x :n :y :n :where {:k "a"}})
+                        pj/lay-point
+                        (pj/lay-point {:data w})))))))])
 
 ;; ## Marginal
 ;;

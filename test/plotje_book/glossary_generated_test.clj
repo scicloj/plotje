@@ -641,7 +641,7 @@
 
 
 (def
- v87_l1220
+ v87_l1225
  (pj/lay-point
   (rdatasets/datasets-iris)
   :sepal-length
@@ -649,7 +649,7 @@
 
 
 (deftest
- t88_l1222
+ t88_l1227
  (is
   ((fn
     [v]
@@ -660,11 +660,71 @@
        (rdatasets/datasets-iris)
        (pj/lay-point :sepal-length :sepal-width)
        (pj/lay-point :sepal-length :petal-width)))))
-   v87_l1220)))
+   v87_l1225)))
+
+
+(deftest
+ t89_l1234
+ (is
+  ((fn
+    [_]
+    (let
+     [d
+      {:q ["Q1" "Q2"], :a [10 20], :b [5 7]}
+      top
+      (fn [pose] (-> pose pj/plan :panels first :y-domain second))
+      iris
+      (rdatasets/datasets-iris)]
+     (and
+      (>
+       (top (pj/lay-bar d :q [:a :b] {:position :stack}))
+       (top
+        (->
+         d
+         (pj/lay-bar :q :a {:position :stack})
+         (pj/lay-bar :q :b {:position :stack}))))
+      (=
+       (pj/svg-summary
+        (->
+         iris
+         (pj/pose {:color :species})
+         (pj/lay-point :sepal-length [:sepal-width :petal-width])))
+       (pj/svg-summary
+        (pj/lay-point
+         iris
+         :sepal-length
+         [:sepal-width :petal-width]))))))
+   v87_l1225)))
+
+
+(deftest
+ t91_l1282
+ (is
+  ((fn
+    [_]
+    (let
+     [w
+      {:k ["a" "a" "b" "b"], :n [1 2 3 4]}
+      points
+      (fn [pose] (:points (pj/svg-summary pose)))]
+     (and
+      (=
+       2
+       (points
+        (-> w (pj/pose {:x :n, :y :n, :where {:k "a"}}) pj/lay-point)))
+      (=
+       6
+       (points
+        (->
+         w
+         (pj/pose {:x :n, :y :n, :where {:k "a"}})
+         pj/lay-point
+         (pj/lay-point {:data w})))))))
+   v87_l1225)))
 
 
 (def
- v90_l1264
+ v93_l1307
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -672,18 +732,18 @@
 
 
 (deftest
- t91_l1268
+ t94_l1311
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 2 (:panels s)) (= 150 (:points s)))))
-   v90_l1264)))
+   v93_l1307)))
 
 
 (def
- v93_l1277
+ v96_l1320
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -691,7 +751,7 @@
 
 
 (deftest
- t94_l1281
+ t97_l1324
  (is
   ((fn
     [v]
@@ -703,11 +763,11 @@
      (and
       (= 2 (:panels (pj/svg-summary v)))
       (= (:y-domain (first panels)) (:y-domain (second panels))))))
-   v93_l1277)))
+   v96_l1320)))
 
 
 (def
- v96_l1343
+ v99_l1386
  (def
   annotated
   (->
@@ -716,14 +776,14 @@
    (pj/lay-rule-h {:y-intercept 3.0}))))
 
 
-(def v97_l1348 annotated)
+(def v100_l1391 annotated)
 
 
-(def v98_l1350 (kind/pprint (nth (:layers annotated) 1)))
+(def v101_l1393 (kind/pprint (nth (:layers annotated) 1)))
 
 
 (deftest
- t99_l1352
+ t102_l1395
  (is
   ((fn
     [layer]
@@ -747,14 +807,14 @@
         pj/plan)
        "no error"
        (catch clojure.lang.ExceptionInfo e (ex-message e))))))
-   v98_l1350)))
+   v101_l1393)))
 
 
-(def v101_l1393 (kind/pprint (:legend my-plan)))
+(def v104_l1436 (kind/pprint (:legend my-plan)))
 
 
 (deftest
- t102_l1395
+ t105_l1438
  (is
   ((fn
     [leg]
@@ -765,11 +825,11 @@
      (=
       ["setosa" "versicolor" "virginica"]
       (mapv :label (:entries leg)))))
-   v101_l1393)))
+   v104_l1436)))
 
 
 (def
- v104_l1419
+ v107_l1462
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -778,7 +838,7 @@
 
 
 (deftest
- t105_l1423
+ t108_l1466
  (is
   ((fn
     [v]
@@ -803,17 +863,17 @@
      (and
       (= 150 (:points (pj/svg-summary v)))
       (= n-tick-labels (get sizes 8)))))
-   v104_l1419)))
+   v107_l1462)))
 
 
-(def v107_l1458 (def my-membrane (pj/plan->membrane my-plan)))
+(def v110_l1501 (def my-membrane (pj/plan->membrane my-plan)))
 
 
-(def v109_l1464 (kind/pprint my-membrane))
+(def v112_l1507 (kind/pprint my-membrane))
 
 
 (deftest
- t110_l1466
+ t113_l1509
  (is
   ((fn
     [m]
@@ -839,17 +899,17 @@
       (=
        ["Iris" "sepal width" "sepal length" "species"]
        (vec (take 4 texts))))))
-   v109_l1464)))
+   v112_l1507)))
 
 
-(def v112_l1491 (def my-plot (pj/plan->plot my-plan :svg {})))
+(def v115_l1534 (def my-plot (pj/plan->plot my-plan :svg {})))
 
 
-(def v114_l1498 my-plot)
+(def v117_l1541 my-plot)
 
 
 (deftest
- t115_l1500
+ t118_l1543
  (is
   ((fn
     [v]
@@ -860,11 +920,11 @@
       (= :kind/hiccup2 (:kindly/kind (meta my-plot)))
       (= 150 (:points s))
       (= 600.0 (double (:width s))))))
-   v114_l1498)))
+   v117_l1541)))
 
 
 (def
- v117_l1518
+ v120_l1561
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -872,18 +932,18 @@
 
 
 (deftest
- t118_l1522
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v117_l1518)))
+ t121_l1565
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v120_l1561)))
 
 
-(def v120_l1528 (count (c2d/find-palette #".*")))
+(def v123_l1571 (count (c2d/find-palette #".*")))
 
 
-(deftest t121_l1530 (is ((fn [n] (<= 5000 n)) v120_l1528)))
+(deftest t124_l1573 (is ((fn [n] (<= 5000 n)) v123_l1571)))
 
 
 (def
- v123_l1543
+ v126_l1586
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})
@@ -891,7 +951,7 @@
 
 
 (deftest
- t124_l1547
+ t127_l1590
  (is
   ((fn
     [v]
@@ -906,55 +966,55 @@
           {:x (range 50), :y (range 50), :c (range 50)}
           (pj/lay-point :x :y {:color :c})
           (pj/scale :color {:range :inferno}))))))))
-   v123_l1543)))
+   v126_l1586)))
 
 
 (def
- v126_l1574
+ v129_l1617
  (select-keys
   (pj/config)
   [:width :height :theme :color-values :color-range]))
 
 
 (deftest
- t127_l1576
+ t130_l1619
  (is
   ((fn
     [m]
     (and (number? (:width m)) (number? (:height m)) (map? (:theme m))))
-   v126_l1574)))
+   v129_l1617)))
 
 
-(def v129_l1593 (sort (keys pj/plot-option-docs)))
+(def v132_l1636 (sort (keys pj/plot-option-docs)))
 
 
 (deftest
- t130_l1595
+ t133_l1638
  (is
   ((fn
     [ks]
     (and
      (= 16 (count ks))
      (some #{:caption :title :y-label :x-label :subtitle} ks)))
-   v129_l1593)))
+   v132_l1636)))
 
 
-(def v132_l1624 (sort (keys pj/layer-mapping-docs)))
+(def v135_l1667 (sort (keys pj/layer-mapping-docs)))
 
 
 (deftest
- t133_l1626
+ t136_l1669
  (is
   ((fn
     [ks]
     (and
      (pos? (count ks))
      (some #{:group :color :size :alpha :position} ks)))
-   v132_l1624)))
+   v135_l1667)))
 
 
 (def
- v135_l1639
+ v138_l1682
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -962,11 +1022,11 @@
 
 
 (deftest
- t136_l1643
+ t139_l1686
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #"data-tooltip" s) (re-find #"nsk-brush-sel" s))))
-   v135_l1639)))
+   v138_l1682)))

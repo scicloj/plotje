@@ -1,8 +1,9 @@
 ;; # Panels
 ;;
 ;; A plot can be one set of axes or a grid of them, and which you get is
-;; never chosen directly. A pose draws one panel, however many layers it
-;; holds and whatever columns they name. More panels come from
+;; never chosen directly. A leaf pose -- a pose with no sub-poses --
+;; draws one panel, however many layers it holds and whatever columns
+;; they name. More panels come from
 ;; `pj/facet`, which splits a pose's one panel, and `pj/arrange`, which
 ;; places poses side by side.
 ;;
