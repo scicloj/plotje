@@ -778,7 +778,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="a-series-is-a-layer-per-column" class="level2">
 <h2 class="anchored" data-anchor-id="a-series-is-a-layer-per-column">A series is a layer per column</h2>
-<p>A series draws what one layer per column draws. The three layers below share the pose’s one panel, and each takes a colour and a legend entry naming its column, as the measures of the series do – the two plots are equal, titles and legend included:</p>
+<p>A series draws what one layer per column draws, except where <code>:position :stack</code> or <code>:fill</code> places the columns against each other, or a <code>:color</code> is written on the pose – the sections below show both cases. The three layers below share the pose’s one panel, and each takes a colour and a legend entry naming its column, as the measures of the series do – the two plots are equal, titles and legend included:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> sales</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-line <span class="at">:quarter</span> <span class="at">:revenue</span>)</span>

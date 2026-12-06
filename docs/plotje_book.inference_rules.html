@@ -1345,7 +1345,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The x-domain is <code>[0.8, 5.2]</code> – the data’s extent <code>[1.0, 5.0]</code> plus 0.2 padding on each side (5% of the data’s span, 4.0).</p>
 <p>The domain follows the data, so an axis reaches zero only where the data does. Two settings say otherwise: <code>:include</code> names a value the axis has to reach, which is how zero gets onto it, and <code>:domain</code> replaces the extent outright. Scales works through <a href="./plotje_book.scales.html#making-an-axis-reach-a-value">the first</a> and <a href="./plotje_book.scales.html#on-an-axis-a-view-window">the second</a>.</p>
 <p>Special domain rules apply in certain contexts:</p>
-<p>Bar charts always include zero on the value axis – for these vertical bars, that is the y-domain:</p>
+<p>Bar charts include zero on the value axis unless a <code>:domain</code> is written for it – for these vertical bars, that is the y-domain. A histogram on a logarithmic axis starts at its smallest count instead, as <a href="./plotje_book.distributions.html#log-scale-histogram">Log-Scale Histogram</a> shows:</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>bar-pose</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>

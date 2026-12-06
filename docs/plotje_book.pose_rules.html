@@ -1206,7 +1206,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="rule-lp5-the-layers-of-a-leaf-share-its-panel" class="level3">
 <h3 class="anchored" data-anchor-id="rule-lp5-the-layers-of-a-leaf-share-its-panel">Rule LP5: the layers of a leaf share its panel</h3>
-<p>A leaf draws one panel, and every layer on it draws there, whatever columns it names. Its <code>:x</code> and <code>:y</code> stay on the layer’s own <code>:mapping</code>, and the leaf’s <code>:mapping</code> is left as it was.</p>
+<p>An unfaceted leaf draws one panel, and every layer on it draws there, whatever columns it names. Its <code>:x</code> and <code>:y</code> stay on the layer’s own <code>:mapping</code>, and the leaf’s <code>:mapping</code> is left as it was.</p>
 <p>Each axis is titled by every column drawn on it. A layer with no <code>:color</code> specified, on the pose or on the layer, also takes a color and a legend entry naming its columns by default, unless a layer of the panel is colored by a column. Each layer below specifies its color, so no color and no legend entry is added.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb80"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> iris</span>

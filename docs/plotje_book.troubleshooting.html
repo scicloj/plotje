@@ -833,7 +833,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="faceting-keys-in-a-layers-mapping" class="level2">
 <h2 class="anchored" data-anchor-id="faceting-keys-in-a-layers-mapping">Faceting Keys in a Layer’s Mapping</h2>
 <p><strong>Symptom</strong>: An error naming the panel aesthetic that was written in a layer’s mapping, when you put <code>:col</code>, <code>:row</code>, or one of the older <code>:facet-col</code>, <code>:facet-row</code>, <code>:facet-x</code>, <code>:facet-y</code> spellings inside a <code>pj/lay-*</code> mapping.</p>
-<p><strong>Cause</strong>: <code>:col</code> and <code>:row</code> are panel aesthetics, and a panel aesthetic is read from a pose’s mapping and not from a layer’s. A facet divides every layer of the pose, so Plotje cannot divide the panels by a column named on one layer. It reports an error rather than dropping the panel aesthetic.</p>
+<p><strong>Cause</strong>: <code>:col</code> and <code>:row</code> are panel aesthetics, and a panel aesthetic is read from a pose’s mapping and not from a layer’s. A facet divides the pose’s panel, and every layer of the pose is drawn in each of the panels, so Plotje cannot divide the panels by a column named on one layer. It reports an error rather than dropping the panel aesthetic.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">try</span></span>
 <span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
