@@ -389,7 +389,10 @@
                         ;; Horizontal value bars (categorical y, numeric x):
                         ;; the bar runs along x, so anchor the x-domain at 0,
                         ;; mirroring the vertical bar's y-domain anchoring below.
-                        (and (= mark :rect) cat-y?)
+                        ;; Not on a log axis, which has no zero: there the bar
+                        ;; is drawn from the panel's smallest value
+                        ;; (`render.mark/numeric-baseline`), as a counted bar is.
+                        (and (= mark :rect) cat-y? (not (log-axis? :x-scale)))
                         [(min 0 lo) (max 0 hi)]
                         ;; Numeric-position bars: widen by half a bar each side
                         ;; so the first and last bars are not clipped.
@@ -408,7 +411,10 @@
                     tile-half-y
                     (widen-tiles (numeric-extent ys-col) tile-half-y)
                     :else (let [[lo hi] (numeric-extent ys-col)]
-                            (if (= mark :rect) [(min 0 lo) (max 0 hi)]
+                            ;; A bar is measured from zero, except on a log
+                            ;; axis, as above.
+                            (if (and (= mark :rect) (not (log-axis? :y-scale)))
+                              [(min 0 lo) (max 0 hi)]
                                 ;; Extend domain to include y-min/y-max if present
                                 (if (and y-min y-max)
                                   [(min lo (dfn/reduce-min (clean y-min)))

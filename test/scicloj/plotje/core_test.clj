@@ -3179,28 +3179,37 @@
     (is (= :line (-> {:date [#inst "2024-01-01" #inst "2024-02-01"] :v [10 20]}
                      (pj/pose :date :v) pj/plan :panels first :layers first :mark)))))
 
-(deftest value-bar-log-scale-error-test
-  ;; Value bars rest on a zero baseline, which a log value-axis cannot
-  ;; represent. Instead of an internal pad-domain invariant crash, the user
-  ;; gets a clear, actionable message pointing at the alternatives.
-  (let [re #"log scale cannot include zero or negative"]
+(deftest value-bars-on-a-log-axis-test
+  ;; A log axis has no zero, so a value bar starts at the bottom of the
+  ;; panel, just below its smallest value, as a counting bar and a
+  ;; histogram do.
+  (let [lowest (fn [pose axis]
+                 (-> pose pj/plan :panels first (get axis) first))]
     (testing "vertical value bars on a log y axis"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo re
-                            (-> {:c ["a" "b" "c"] :v [10 100 1000]}
-                                (pj/lay-bar :c :v) (pj/scale :y :log) pj/plan))))
+      (is (< 0 (lowest (-> {:c ["a" "b" "c"] :v [10 100 1000]}
+                           (pj/lay-bar :c :v) (pj/scale :y :log))
+                       :y-domain)
+             10)))
     (testing "numeric-position bars on a log y axis"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo re
-                            (-> {:x [1 2 3] :y [10 100 1000]}
-                                (pj/lay-bar :x :y) (pj/scale :y :log) pj/plan))))
+      (is (< 0 (lowest (-> {:x [1 2 3] :y [10 100 1000]}
+                           (pj/lay-bar :x :y) (pj/scale :y :log))
+                       :y-domain)
+             10)))
     (testing "horizontal value bars on a log x axis"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo re
-                            (-> {:c ["a" "b" "c"] :v [10 100 1000]}
-                                (pj/lay-bar :v :c) (pj/scale :x :log) pj/plan))))
+      (is (< 0 (lowest (-> {:c ["a" "b" "c"] :v [10 100 1000]}
+                           (pj/lay-bar :v :c) (pj/scale :x :log))
+                       :x-domain)
+             10)))
     (testing "count bars and histograms still work on a log axis"
       (is (some? (-> {:c ["a" "a" "b" "c" "c" "c"]} (pj/lay-bar :c)
                      (pj/scale :y :log) pj/plan)))
       (is (some? (-> {:x (range 100)} (pj/lay-histogram :x {:bins 10})
-                     (pj/scale :y :log) pj/plan))))))
+                     (pj/scale :y :log) pj/plan))))
+    (testing "a non-positive value is dropped with a warning"
+      (is (re-find #"Removed 1 row containing non-positive values"
+                   (with-out-str
+                     (-> {:c ["a" "b"] :v [0 5]}
+                         (pj/lay-bar :c :v) (pj/scale :y :log) pj/plan)))))))
 
 (deftest lollipop-y-type-categorical-rejected-test
   ;; user-report-3 issue 4: passing :y-type :categorical on a numeric :y

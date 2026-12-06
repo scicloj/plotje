@@ -255,8 +255,8 @@
          _ (when (and log? (or (not (pos? (double lo))) (not (pos? (double hi)))))
              (throw (ex-info (str "A log scale cannot include zero or negative values, but this "
                                   "axis spans [" lo ", " hi "]. A mark measured from zero carries "
-                                  "zero into the domain whatever the data holds -- a bar drawn to "
-                                  "a value, or a density -- and a log scale has no reading for it. "
+                                  "zero into the domain whatever the data holds -- a density, for "
+                                  "one -- and a log scale has no reading for it. "
                                   "Use a linear scale for the value axis, or a mark that is not "
                                   "measured from a baseline (lay-point, lay-line). If the data "
                                   "itself has non-positive values, a log scale does not apply "

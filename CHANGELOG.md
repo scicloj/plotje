@@ -28,6 +28,8 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+- **Value bars on a log axis** are drawn from the bottom of the panel, just below the smallest value, as counting bars and histograms are.
+
 - **A `LocalTime` or `Duration` column on an axis** is drawn as categories, after a warning, and reports an error under `{:x-type :temporal}`.
 
 - **Plotje loads with fastmath 3.0.0-alpha10 snapshots** from October 2026 on, where LOESS moved to `fastmath.interpolation.loess`. With the fastmath Plotje depends on, smooth curves are unchanged.

@@ -336,15 +336,6 @@
 ;;   :stack` is not applied. Pre-aggregate, or jitter the `:x` values, to
 ;;   separate groups.
 ;;
-;; - Value bars (`pj/lay-bar` with a value column) cannot use a log scale
-;;   on the value axis: a bar is measured from zero, so its axis always
-;;   reaches zero, and a log scale has no reading for zero. Plotje reports
-;;   an error that names the alternatives -- a linear value axis, or a mark that
-;;   is not measured from a baseline (`pj/lay-point`, `pj/lay-line`). Count
-;;   bars and histograms do support a log axis, as do the other marks that
-;;   are measured from a baseline: `pj/lay-area` and `pj/lay-lollipop` rest
-;;   on the panel's smallest value there, as a count bar does.
-;;
 ;; - Rules and bands report an error under `(pj/coord :polar)`. A polar
 ;;   rule would need to draw as a circle (fixed radius) or a spoke
 ;;   (fixed angle); those shapes are not implemented, and the message
@@ -472,21 +463,6 @@
                    [:stack :fill])
            (apply = (for [position [:identity :dodge :stack]]
                       (pj/plot (pj/lay-bar data :n :v {:color :site :position position})))))))])
-
-(kind/test-last
- ;; A log value axis: value bars report an error, and the other marks
- ;; measured from a baseline draw.
- [(fn [_]
-    (let [data {:day ["mon" "tue" "mon"] :n [1 2 3] :v [2 3 4]}
-          log-y (fn [pose] (pj/plan (pj/scale pose :y :log)))]
-      (and (re-find #"Use a linear scale for the value axis"
-                    (try (log-y (pj/lay-bar {:day ["mon" "tue"] :v [2 3]} :day :v)) ""
-                         (catch Exception e (ex-message e))))
-           (every? (comp pj/plan? log-y)
-                   [(pj/lay-bar data :day)
-                    (pj/lay-histogram data :n)
-                    (pj/lay-area data :n :v)
-                    (pj/lay-lollipop data :day :v)]))))])
 
 (kind/test-last
  ;; Rules and bands under polar coordinates report an error.

@@ -192,7 +192,7 @@
 
 
 (deftest
- t13_l362
+ t13_l353
  (is
   ((fn
     [_]
@@ -227,7 +227,7 @@
 
 
 (deftest
- t14_l378
+ t14_l369
  (is
   ((fn
     [_]
@@ -245,7 +245,7 @@
 
 
 (deftest
- t15_l388
+ t15_l379
  (is
   ((fn
     [_]
@@ -269,7 +269,7 @@
 
 
 (deftest
- t16_l400
+ t16_l391
  (is
   ((fn
     [_]
@@ -338,7 +338,7 @@
 
 
 (deftest
- t17_l434
+ t17_l425
  (is
   ((fn
     [_]
@@ -358,7 +358,7 @@
 
 
 (deftest
- t18_l444
+ t18_l435
  (is
   ((fn
     [_]
@@ -382,7 +382,7 @@
 
 
 (deftest
- t19_l459
+ t19_l450
  (is
   ((fn
     [_]
@@ -427,33 +427,7 @@
 
 
 (deftest
- t20_l476
- (is
-  ((fn
-    [_]
-    (let
-     [data
-      {:day ["mon" "tue" "mon"], :n [1 2 3], :v [2 3 4]}
-      log-y
-      (fn [pose] (pj/plan (pj/scale pose :y :log)))]
-     (and
-      (re-find
-       #"Use a linear scale for the value axis"
-       (try
-        (log-y (pj/lay-bar {:day ["mon" "tue"], :v [2 3]} :day :v))
-        ""
-        (catch Exception e (ex-message e))))
-      (every?
-       (comp pj/plan? log-y)
-       [(pj/lay-bar data :day)
-        (pj/lay-histogram data :n)
-        (pj/lay-area data :n :v)
-        (pj/lay-lollipop data :day :v)]))))
-   v3_l126)))
-
-
-(deftest
- t21_l491
+ t20_l467
  (is
   ((fn
     [_]
@@ -474,7 +448,7 @@
 
 
 (deftest
- t23_l520
+ t22_l496
  (is
   ((fn
     [_]
@@ -522,7 +496,7 @@
 
 
 (deftest
- t25_l549
+ t24_l525
  (is
   ((fn
     [_]
@@ -538,7 +512,7 @@
 
 
 (deftest
- t27_l572
+ t26_l548
  (is
   ((fn
     [_]
@@ -564,7 +538,7 @@
 
 
 (deftest
- t29_l609
+ t28_l585
  (is
   ((fn
     [_]
@@ -596,7 +570,7 @@
 
 
 (deftest
- t31_l681
+ t30_l657
  (is
   ((fn
     [_]
@@ -645,7 +619,7 @@
 
 
 (deftest
- t32_l704
+ t31_l680
  (is
   ((fn
     [_]
@@ -667,7 +641,7 @@
 
 
 (deftest
- t33_l722
+ t32_l698
  (is
   ((fn
     [_]

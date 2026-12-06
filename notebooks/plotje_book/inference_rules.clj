@@ -1232,8 +1232,9 @@ scatter-pose
 ;;
 ;; Bar charts include zero on the value axis unless a `:domain` is
 ;; written for it -- for these vertical bars, that is the y-domain. A
-;; histogram on a logarithmic axis starts at its smallest count
-;; instead, as
+;; logarithmic axis has no zero, so there every mark measured from zero
+;; -- a bar, a histogram, an area, a lollipop -- starts at the bottom of
+;; the panel, just below the smallest value the layer draws, as
 ;; [Log-Scale Histogram](./plotje_book.distributions.html#log-scale-histogram)
 ;; shows:
 
@@ -1259,15 +1260,25 @@ bar-pose
 
 (kind/test-last
  [(fn [_]
-    ;; a log histogram's axis starts above zero
-    (pos? (-> {:x [1 2 2 3 3 3 4 4 4 4]}
-              (pj/lay-histogram {:bins 4})
-              (pj/scale :y :log)
-              pj/plan
-              :panels
-              first
-              :y-domain
-              first)))])
+    ;; On a log axis, each mark measured from zero starts below its
+    ;; smallest value and above zero: a value bar, a counting bar, a
+    ;; histogram, an area and a lollipop.
+    (let [data {:day ["mon" "tue" "mon"] :n [1 2 3] :v [2 3 4]}
+          lowest (fn [pose]
+                   (-> pose
+                       (pj/scale :y :log)
+                       pj/plan
+                       :panels
+                       first
+                       :y-domain
+                       first))]
+      (every? (fn [[pose smallest]]
+                (< 0 (lowest pose) smallest))
+              [[(pj/lay-bar data :day :v) 2]
+               [(pj/lay-bar data :day) 1]
+               [(pj/lay-histogram {:x [1 2 2 3 3 3 4 4 4 4]} {:bins 4}) 1]
+               [(pj/lay-area data :n :v) 2]
+               [(pj/lay-lollipop data :day :v) 2]])))])
 
 ;; Percentage-filled layers normalize the y-domain to `[0.0, 1.0]`:
 
