@@ -5,11 +5,14 @@
 ;; ## Setup
 ;;
 ;; Add Plotje to your `deps.edn`. Current release: [![Clojars Project](https://img.shields.io/clojars/v/org.scicloj/plotje.svg)](https://clojars.org/org.scicloj/plotje)
-;;
-;; ```clojure
-;; org.scicloj/plotje {:mvn/version "0.18.0"}
-;; ```
-;;
+
+^{:kindly/hide-code true :kindly/kind :kind/md}
+(str ;; The version is read from version.edn, the file build.clj reads,
+     ;; so the install line names the release the build makes.
+     "```clojure\norg.scicloj/plotje {:mvn/version \""
+     (:version (read-string (slurp "version.edn")))
+     "\"}\n```")
+
 ;; For this demo, you will also need:
 ;;
 ;; * [![Clojars Project](https://img.shields.io/clojars/v/org.scicloj/clay.svg)](https://clojars.org/org.scicloj/clay) - to visualize plots with [Clay](https://scicloj.github.io/clay). Follow Clay documentation for recommended usage. You may find the [videos](https://scicloj.github.io/clay/#videos) useful. It is recommended to set Clay up using the [Setup](https://scicloj.github.io/clay/#setup) for your specific IDE or editor.

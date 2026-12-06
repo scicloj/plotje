@@ -1226,8 +1226,21 @@
         ;; A matrix diagonal stands on its column's smallest value
         ;; (`plan/fit-diagonal`).
         base (or (:baseline layer) (numeric-baseline ctx flipped?))
-        scaled (for [{:keys [color bars]} groups
-                     {:keys [lo hi count] :as bar} bars]
+        ;; Dodged: each group takes its slot of the bin's width, in the
+        ;; order `position/apply-position :dodge` numbered the groups.
+        n-dodge (long (or (get-in layer [:dodge-ctx :n-groups]) 1))
+        scaled (for [{:keys [color bars dodge-idx]} groups
+                     {:keys [count y0 y1] :as bar} bars
+                     :let [[lo hi] (if (and (> n-dodge 1) dodge-idx)
+                                     (let [lo (double (:lo bar))
+                                           w (/ (- (double (:hi bar)) lo) n-dodge)
+                                           l (+ lo (* w (long dodge-idx)))]
+                                       [l (+ l w)])
+                                     [(:lo bar) (:hi bar)])
+                           ;; Stacked: the bounds `apply-position :stack`
+                           ;; computed.
+                           bottom (if (some? y0) y0 base)
+                           top (if (some? y1) y1 count)]]
                  {:color (or (:color bar) color)
                   ;; Through `scale/forward`, because a bin edge here is a
                   ;; number and the band axis it lands on reads a number as a
@@ -1237,7 +1250,7 @@
                   ;; the log-scale warning below named a cause that was not
                   ;; the one.
                   :corners [(scale/forward band-s lo) (scale/forward band-s hi)
-                            (scale/forward num-s base) (scale/forward num-s count)]})
+                            (scale/forward num-s bottom) (scale/forward num-s top)]})
         drawable (filter #(apply drawable-corner? (:corners %)) scaled)
         dropped (- (clojure.core/count scaled) (clojure.core/count drawable))]
     (when (pos? dropped)

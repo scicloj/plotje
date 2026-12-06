@@ -485,13 +485,19 @@
 
 (defmethod extract-layer :bar [draft-layer stat all-colors cfg]
   (check-stat stat :bins :bar)
-  {:mark :bar
-   :style {:opacity (or (:fixed-alpha draft-layer) (:bar-opacity cfg))}
-   :groups (vec
-            (for [{:keys [color bin-maps]} (:bins stat)]
-              {:color (resolve-color all-colors color draft-layer cfg)
-               :bars (vec (for [{:keys [min max count]} bin-maps]
-                            {:lo min :hi max :count count}))}))})
+  ;; Every group is counted on the same bin edges (`compute-stat :bin`),
+  ;; so `:stack`, `:fill` and `:dodge` find the bars of one bin by its
+  ;; edges (`position/stack-bin-layer`).
+  (cond-> {:mark :bar
+           :style {:opacity (or (:fixed-alpha draft-layer) (:bar-opacity cfg))}
+           :groups (vec
+                    (for [{:keys [color bin-maps] :as bd} (:bins stat)]
+                      (cond-> {:color (resolve-color all-colors color draft-layer cfg)
+                               :bars (vec (for [{:keys [min max count]} bin-maps]
+                                            {:lo min :hi max :count count}))}
+                        (some? color) (assoc :label (defaults/fmt-category-label color))
+                        (contains? bd :group-key) (assoc :group-key (:group-key bd)))))}
+    (:position draft-layer) (assoc :position (:position draft-layer))))
 
 (defmethod extract-layer :line [draft-layer stat all-colors cfg]
   (-> (cond-> {:mark :line
@@ -562,27 +568,31 @@
         ;; instead of the categorical band layout.
         (let [w (double (or (:bar-width stat) 1.0))
               half (/ w 2.0)]
-          {:mark :bar
-           :style {:opacity (or (:fixed-alpha draft-layer) (:bar-opacity cfg))}
-           :groups (vec
-                    (let [numeric-color? (= (:color-type draft-layer) :numerical)
-                          [lo hi] (when numeric-color? (color-extent draft-layer stat))
-                          [c-min c-max] (scale/numeric-color-domain
-                                         (:color-scale draft-layer) lo hi)]
-                      (for [{:keys [color xs ys color-values]} (:points stat)]
+          ;; A written `:position` stacks, fills or dodges the bars at
+          ;; one place, as on a histogram (`position/stack-bin-layer`).
+          (cond->
+           {:mark :bar
+            :style {:opacity (or (:fixed-alpha draft-layer) (:bar-opacity cfg))}
+            :groups (vec
+                     (let [numeric-color? (= (:color-type draft-layer) :numerical)
+                           [lo hi] (when numeric-color? (color-extent draft-layer stat))
+                           [c-min c-max] (scale/numeric-color-domain
+                                          (:color-scale draft-layer) lo hi)]
+                       (for [{:keys [color xs ys color-values]} (:points stat)]
                         ;; A bar at a numeric position stands for one row, so
                         ;; it can wear that row's color. The bin bars a
                         ;; histogram emits stand for many and carry none, and
                         ;; the renderer falls back to the group's color there.
-                        (let [cs (per-row-colors draft-layer color-values
-                                                 true c-min c-max cfg)]
-                          {:color (resolve-color all-colors color draft-layer cfg)
-                           :bars (vec (map-indexed
-                                       (fn [i [x y]]
-                                         (let [xd (double x)]
-                                           (cond-> {:lo (- xd half) :hi (+ xd half) :count y}
-                                             cs (assoc :color (nth cs i)))))
-                                       (map vector xs ys)))}))))})
+                         (let [cs (per-row-colors draft-layer color-values
+                                                  true c-min c-max cfg)]
+                           {:color (resolve-color all-colors color draft-layer cfg)
+                            :bars (vec (map-indexed
+                                        (fn [i [x y]]
+                                          (let [xd (double x)]
+                                            (cond-> {:lo (- xd half) :hi (+ xd half) :count y}
+                                              cs (assoc :color (nth cs i)))))
+                                        (map vector xs ys)))}))))}
+            (:position draft-layer) (assoc :position (:position draft-layer))))
         ;; Categorical value bars -- band layout, on x (vertical bars) or y
         ;; (horizontal bars). When the categorical axis is y, the orientation
         ;; is flipped (mirrors boxplot).

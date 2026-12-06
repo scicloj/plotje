@@ -737,6 +737,15 @@
             ;; (exact width) > cfg heuristic.
             bin-arg (or (:bins draft-layer)
                         (:bin-method (or cfg defaults/defaults)))
+            ;; The edges every group is counted on, chosen once over the
+            ;; whole layer, as ggplot2 bins a layer: a bar of one group
+            ;; then covers the same interval as the bar of another, so
+            ;; the two can be stacked, dodged, or compared where they
+            ;; overlap. The `:binwidth` path shares edges through
+            ;; `shared-lo` instead.
+            [layer-lo layer-hi] (numeric-extent xs-col)
+            layer-bins (when (and (not user-binwidth) (< (double layer-lo) (double layer-hi)))
+                         (:size (stats/histogram xs-col bin-arg)))
             all-bin-data (group-by-columns
                           clean (or group [])
                           (fn [ds gv]
@@ -748,16 +757,38 @@
                                              ;; explicit :bins): lets fastmath
                                              ;; pick bin edges.
                                              (widen-degenerate-bins
-                                              (:bins-maps (stats/histogram (ds x) bin-arg))
-                                              (:domain-padding (or cfg defaults/defaults))))]
+                                              (:bins-maps (if layer-bins
+                                                            (stats/histogram (ds x) layer-bins [layer-lo layer-hi])
+                                                            (stats/histogram (ds x) bin-arg)))
+                                              (:domain-padding (or cfg defaults/defaults))))
+                                  ;; Counted on the layer's edges, a group
+                                  ;; is given the empty bins past its own
+                                  ;; values too; they draw nothing, and
+                                  ;; are left out. A layer of one group
+                                  ;; has a value in its first and last
+                                  ;; bin, so it keeps every bin.
+                                  bin-maps (->> bin-maps
+                                                (drop-while #(zero? (:count %)))
+                                                reverse
+                                                (drop-while #(zero? (:count %)))
+                                                reverse
+                                                vec)]
                               (cond-> {:bin-maps bin-maps}
+                                ;; What separated these rows, kept whole,
+                                ;; for a dodge to tell the groups apart
+                                ;; by (`position/cohort-key`).
+                                (some? gv) (assoc :group-key gv)
                                 ;; A group of one value is drawn as a bin
                                 ;; widened around it. It reports the
                                 ;; extent that, padded as every extent
                                 ;; is, gives the axis `scale/pad-domain`
                                 ;; builds around the value alone -- the
                                 ;; axis the bin was sized for.
+                                ;; Only where the whole layer is one value:
+                                ;; a group of one value inside a wider
+                                ;; layer is counted on the layer's edges.
                                 (and (not user-binwidth)
+                                     (nil? layer-bins)
                                      (pos? (tc/row-count ds))
                                      (== (dfn/reduce-min (ds x)) (dfn/reduce-max (ds x))))
                                 (assoc :reach (let [v (double (dfn/reduce-min (ds x)))

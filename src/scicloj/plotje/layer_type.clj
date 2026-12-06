@@ -426,10 +426,9 @@
 (register! :line {:mark :line :stat :identity :accepts [:size :stroke-dash :dx :dy] :doc "Line -- connects data points in order."})
 (register! :step {:mark :step :stat :identity :accepts [:size :stroke-dash] :doc "Step -- horizontal-then-vertical connected points."})
 (register! :area {:mark :area :stat :identity :accepts [:stroke :stroke-width :stroke-dash] :doc "Area -- filled region under a line."})
-;; Each group is binned on its own edges, so bars of two groups do not
-;; share a bin to dodge or stack in; a written `:position` was accepted
-;; and drew the groups overlapping.
-(register! :histogram {:mark :bar :stat :bin :x-only true :accepts [:normalize :bins :binwidth] :rejects [:position] :doc "Histogram -- bins numerical data into bars."})
+;; Every group is counted on the same bin edges, so `:position` stacks,
+;; fills or dodges the bars of one bin.
+(register! :histogram {:mark :bar :stat :bin :x-only true :accepts [:normalize :bins :binwidth] :doc "Histogram -- bins numerical data into bars."})
 (register! :bar {:mark :rect :column-counts #{1 2} :accepts [:bar-width] :doc "Bar -- counts categories (x only), or uses y as the bar height when a y column is given."})
 (register! :smooth {:mark :line :stat :loess :accepts [:confidence-band :level :bootstrap-resamples :bandwidth :size :stroke-dash :dx :dy] :doc "Smoothed trend line -- defaults to LOESS; pass {:stat :linear-model} for OLS."})
 (register! :density {:mark :area :stat :density :x-only true :accepts [:bandwidth :trim :stroke :stroke-width :stroke-dash] :doc "Density -- KDE (kernel density estimation) as filled area."})

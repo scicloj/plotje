@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+Mostly fixes to how plots draw: stats on a log axis are computed in log units, missing values get an NA panel or a grey NA colour, panels and cells sharing an axis are ticked and anchored alike, and the groups of a histogram share their bins and can be stacked or dodged. Several of these change how existing plots look, and are listed first.
+
 ### Plots that look different after upgrading
 
 - **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach on a categorical axis too, and `{:jitter 0}` moves no point.
@@ -14,9 +16,11 @@ All notable changes to this project will be documented in this file. This change
 
 - **A categorical colour column with missing values.** The rows with a missing value are drawn in grey and listed last in the legend as NA, by every layer type, as ggplot2 draws them. Where the colour column is also on `:x` or `:y`, those rows are removed with a warning, as on the axis alone.
 
+- **Histograms with `:color` or `:group`.** Every group is counted on the same bins, chosen over the whole layer, so the bars of two groups cover the same intervals. `:position :stack` piles the groups of a bin, `:dodge` sets them side by side, and `:fill` draws each group's share of the bin.
+
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
-- **Value labels on bars**, as in `(-> data (pj/lay-bar :c :v) (pj/lay-text {:text :v}))`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
+- **Value labels on bars**, from `pj/lay-text` or `pj/lay-label`, as in `(-> data (pj/lay-bar :c :v) (pj/lay-text {:text :v}))`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
 
 - **Stats on a log axis**: smooths, histograms, densities, boxplots, violins, ridgelines, summaries, 2D bins, 2D densities and contours. Each is computed from the base-10 logarithms of the values on that axis, as ggplot2 computes them. A `:linear-model` smooth is drawn as a straight line, histogram bins are equal in width on the axis, and a summary is the geometric mean. A `:binwidth` or a bandwidth on a log axis is read in log units.
 
@@ -30,13 +34,13 @@ All notable changes to this project will be documented in this file. This change
 
 - **The warning for a `:tooltip` no mark draws** lists `:segment` among the marks that draw hover text. For a column of `LocalTime` or `Duration` values on an axis, the warning says what the values are and suggests a conversion that suits the type.
 
-- **Settings that change nothing are reported.** A `:theme` key other than `:bg`, `:grid` and `:font-size` warns, in plot options and in the configuration. `:strict` given in `pj/options` warns and is ignored; set it with `pj/with-config`, `pj/set-config!` or `plotje.edn`. Under `:strict` the `:theme` warning is an error.
+- **Settings that change nothing warn.** A `:theme` key other than `:bg`, `:grid` and `:font-size` warns, in plot options and in the configuration. `:strict` given in `pj/options` warns and is ignored; set it with `pj/with-config`, `pj/set-config!` or `plotje.edn`. Under `:strict` the `:theme` warning is an error.
 
 - **A `:stroke-dash` that is not a dash pattern reports an error**, such as a column name or an unknown preset. It takes `:solid`, `:dashed`, `:dotted` or a vector of positive numbers.
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
-- **A `:position` written on `pj/lay-histogram`, `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill. Under `:strict` it reports an error.
+- **A `:position` written on `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill. Under `:strict` it reports an error.
 
 - **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, a near spelling of an accepted key, the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get the near-spelling line too.
 
@@ -44,7 +48,7 @@ All notable changes to this project will be documented in this file. This change
 
 - **Cells of `pj/arrange` that filter with `:where` on a string column name**, as in `{:where {"g" "p"}}`, draw as they do for a keyword column name. Reported in [#plotje > pj/facet and string column names?](https://clojurians.zulipchat.com/#narrow/channel/610149-plotje/topic/pj.2Ffacet.20and.20string.20column.20names.3F) - thanks, @otfrom
 
-- **`:position :dodge` on `pj/lay-summary`, and on `pj/lay-text` or `pj/lay-label` alone,** dodges their groups, as it does for error bars.
+- **A written `:position` on `pj/lay-summary`, `pj/lay-text`, `pj/lay-label`, and `pj/lay-bar` with numerical `:x` and `:y`.** `:dodge` on a summary, or on text or labels alone, dodges their groups, as it does for error bars. On bars at numerical `:x` values, `:stack`, `:dodge` and `:fill` are applied to the bars at each value; without a `:position` the groups overlap.
 
 - **`pj/save` with `:tooltip` or `:brush`** writes the `<svg>` element alone, so the file opens as SVG, and warns that the file carries no hover script. Reported in [#64](https://github.com/scicloj/plotje/issues/64) - thanks, @cdhf.
 

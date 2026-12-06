@@ -45,7 +45,11 @@
   [:map
    [:lo number?]
    [:hi number?]
-   [:count number?]])
+   [:count number?]
+   ;; :y0 / :y1 are populated by apply-position :stack and :fill, as on
+   ;; a CountEntry.
+   [:y0 {:optional true} number?]
+   [:y1 {:optional true} number?]])
 
 (def BarGroup
   [:map

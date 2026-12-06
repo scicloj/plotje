@@ -53,8 +53,7 @@
     (testing "layer types with nothing to dodge, stack or fill warn"
       (let [n {:n [1.0 2.0 3.0 1.5] :m [2.0 1.0 3.0 2.5] :k ["p" "q" "p" "q"]}]
         ;; Reported where the layer is written, by the `pj/lay-*` call.
-        (doseq [build [#(pj/lay-histogram n :n {:color :k :position :stack})
-                       #(pj/lay-rug n :n {:position :dodge})
+        (doseq [build [#(pj/lay-rug n :n {:position :dodge})
                        #(pj/lay-tile n :n :m {:position :dodge})]]
           (is (re-find #"does not recognize \[:position\]"
                        (with-out-str (pj/plan (build))))))))))
@@ -289,3 +288,62 @@
                :layout
                :legend-columns
                count))))
+
+(deftest histogram-groups-share-bins-and-take-a-position-test
+  (let [d {:v [1.0 1.5 2.0 2.5 3.0 3.5 4.0 4.5 5.0 9.0 2.2 2.8 3.3 3.9]
+           :k ["p" "p" "p" "p" "p" "p" "p" "p" "p" "p" "q" "q" "q" "q"]}
+        groups (fn [pose]
+                 (-> pose
+                     pj/plan
+                     :panels
+                     first
+                     :layers
+                     first
+                     :groups))
+        edges (fn [g] (set (map (juxt :lo :hi) (:bars g))))
+        plain (into {}
+                    (map (juxt (juxt :lo :hi) (comp double :count)))
+                    (:bars (first (groups (pj/lay-histogram d :v)))))]
+    (testing "every group is counted on the edges of the whole layer"
+      (let [[p q] (groups (pj/lay-histogram d :v {:color :k}))]
+        (is (every? (set (keys plain)) (concat (edges p) (edges q))))
+        ;; Group q spans only the middle bins: empty bins past its values
+        ;; are left out.
+        (is (< (count (edges q)) (count plain)))))
+    (testing ":stack piles the groups to the count of the uncoloured bin"
+      (let [gs (groups (pj/lay-histogram d :v {:color :k :position :stack}))
+            tops (reduce (fn [m {:keys [lo hi y1]}] (update m [lo hi] (fnil max 0) y1))
+                         {} (mapcat :bars gs))]
+        (is (= plain tops))
+        (is (every? #(<= (:y0 %) (:y1 %)) (mapcat :bars gs)))))
+    (testing ":fill gives each bin a total of one"
+      (let [gs (groups (pj/lay-histogram d :v {:color :k :position :fill}))
+            tops (reduce (fn [m {:keys [lo hi y1]}] (update m [lo hi] (fnil max 0) y1))
+                         {} (mapcat :bars gs))]
+        ;; An empty bin has nothing to share and stays at zero.
+        (is (every? (fn [[bin top]]
+                      (if (pos? (plain bin))
+                        (< (Math/abs (- 1.0 top)) 1e-9)
+                        (zero? top)))
+                    tops))))
+    (testing ":dodge numbers the groups, and the renderer narrows each bar"
+      (let [pose (pj/lay-histogram d :v {:color :k :position :dodge})]
+        (is (= [0 1] (mapv :dodge-idx (groups pose))))
+        (is (not= (pj/plot pose) (pj/plot (pj/lay-histogram d :v {:color :k}))))))
+    (testing "a single-group histogram is unchanged by any position"
+      (is (= (pj/plot (pj/lay-histogram d :v))
+             (pj/plot (pj/lay-histogram d :v {:position :stack}))))))
+  (testing "bars at numerical places stack and dodge when asked, and overlap otherwise"
+    (let [d {:hour [9 10 11 9 10 11] :n [3 5 2 1 2 4] :shop ["a" "a" "a" "b" "b" "b"]}
+          tallest (fn [pose]
+                    (->> (-> pose pj/plan :panels first :layers first :groups)
+                         (mapcat :bars)
+                         (map :y1)
+                         (reduce max)))
+          drawn (fn [position]
+                  (pj/plot (pj/lay-bar d :hour :n (cond-> {:color :shop}
+                                                    position (assoc :position position)))))]
+      ;; Stacked, the tallest place holds 5 + 2.
+      (is (== 7 (tallest (pj/lay-bar d :hour :n {:color :shop :position :stack}))))
+      (is (not= (drawn nil) (drawn :dodge)))
+      (is (not= (drawn nil) (drawn :stack))))))

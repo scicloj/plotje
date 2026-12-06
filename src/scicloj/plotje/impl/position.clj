@@ -227,6 +227,56 @@
          (reverse (map vector groups group-maps)))]
     (assoc layer :groups (vec adjusted-groups))))
 
+(defn- stack-bin-layer
+  "Apply stack to a `:bar` layer: histogram bins, or value bars at
+   numerical places. Adds `:y0` and `:y1` to each bar.
+
+   The bars of one place are the bars with the same edges, which every
+   group of a histogram shares (`compute-stat :bin`). As in
+   `stack-rect-layer`, the last group is laid down first, so the first
+   group finishes on top and the stack reads in the order the legend
+   lists."
+  [layer]
+  (let [{:keys [adjusted-groups]}
+        (reduce
+         (fn [{:keys [adjusted-groups cum]} group]
+           (let [new-bars (mapv (fn [{:keys [lo hi count] :as bar}]
+                                  (let [base (get cum [lo hi] 0.0)
+                                        v (if (finite-number? count) (double count) 0.0)]
+                                    (assoc bar :y0 base :y1 (+ base v))))
+                                (:bars group))
+                 new-cum (reduce (fn [c {:keys [lo hi y1]}] (assoc c [lo hi] y1))
+                                 cum new-bars)]
+             {:adjusted-groups (cons (assoc group :bars new-bars) adjusted-groups)
+              :cum new-cum}))
+         {:adjusted-groups () :cum {}}
+         (reverse (:groups layer)))]
+    (assoc layer :groups (vec adjusted-groups))))
+
+(defn- normalize-fill-bins
+  "Rewrite each bar's count as its share of the total of the bars with
+   the same edges, so the groups of a `:bar` layer sum to 1.0 in every
+   bin."
+  [layer]
+  (let [totals (reduce (fn [acc {:keys [lo hi count]}]
+                         (if (finite-number? count)
+                           (update acc [lo hi] (fnil + 0.0) (double count))
+                           acc))
+                       {}
+                       (mapcat :bars (:groups layer)))]
+    (update layer :groups
+            (fn [gs]
+              (mapv (fn [g]
+                      (update g :bars
+                              (fn [bars]
+                                (mapv (fn [{:keys [lo hi count] :as bar}]
+                                        (assoc bar :count
+                                               (if (finite-number? count)
+                                                 (fill-share count (get totals [lo hi] 0.0))
+                                                 count)))
+                                      bars))))
+                    gs)))))
+
 (defmethod apply-position :stack [_ layers]
   ;; Stacking rewrites y-values in every group/bar, so the layer's cached
   ;; :y-domain (populated by extract-layer from the pre-stack stat output)
@@ -235,6 +285,7 @@
   (mapv (fn [layer]
           (cond
             (:categories layer) (dissoc (stack-rect-layer layer) :y-domain)
+            (= :bar (:mark layer)) (dissoc (stack-bin-layer layer) :y-domain)
             (:groups layer) (dissoc (stack-area-layer layer) :y-domain)
             :else layer))
         layers))
@@ -299,6 +350,7 @@
   (mapv (fn [layer]
           (cond
             (:categories layer) (dissoc (-> layer normalize-fill-rect stack-rect-layer) :y-domain)
+            (= :bar (:mark layer)) (dissoc (-> layer normalize-fill-bins stack-bin-layer) :y-domain)
             (:groups layer) (dissoc (-> layer normalize-fill-groups stack-area-layer) :y-domain)
             :else layer))
         layers))

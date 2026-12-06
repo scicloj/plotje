@@ -51,6 +51,56 @@
             (and (= 1 (:panels s))
                  (pos? (:polygons s)))))])
 
+;; ## Stacked and Dodged Histograms
+;;
+;; Overlapping bars hide each other where two species share a bin. The
+;; species of one histogram are counted on the same bins, so the bars of
+;; a bin can be piled up or set side by side instead. `{:position :stack}`
+;; piles each species on the ones below it, so the top of each bin is
+;; its total count -- the height the histogram without colour draws.
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-histogram :sepal-length {:color :species :position :stack}))
+
+(kind/test-last
+ [(fn [v]
+    ;; The tops of the stacked bins are the counts of the same column
+    ;; binned without colour.
+    (let [bars (fn [pose]
+                 (-> pose
+                     pj/plan
+                     :panels
+                     first
+                     :layers
+                     first
+                     :groups))
+          tops (reduce (fn [m {:keys [lo hi y1]}]
+                         (update m [lo hi] (fnil max 0) y1))
+                       {}
+                       (mapcat :bars (bars v)))
+          plain (into {}
+                      (map (juxt (juxt :lo :hi) (comp double :count)))
+                      (:bars (first (bars (pj/lay-histogram (rdatasets/datasets-iris)
+                                                            :sepal-length)))))]
+      (= plain tops)))])
+
+;; `{:position :dodge}` sets the species side by side within each bin.
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-histogram :sepal-length {:color :species :position :dodge}))
+
+(kind/test-last
+ [(fn [v]
+    (= [0 1 2]
+       (->> v
+            pj/plan
+            :panels
+            first
+            :layers
+            first
+            :groups
+            (mapv :dodge-idx))))])
+
 ;; ## Petal Width Histogram
 ;;
 ;; Petal width has a bimodal distribution.

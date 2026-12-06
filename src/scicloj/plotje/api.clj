@@ -2901,7 +2901,9 @@
    Draws from one column: `(lay-histogram pose :hwy)` draws upright
    bars, and `(lay-histogram pose {:y :hwy})` draws the same histogram on
    its side. Accepts `:bins` (count), `:binwidth`, `:color`,
-   `:normalize` (`:density` for density-normalized heights)."
+   `:normalize` (`:density` for density-normalized heights), and
+   `:position` (`:stack`, `:dodge` or `:fill`) for the groups, which
+   are all counted on the same bins."
   ([pose-or-data] (lay-layer-type :histogram pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :histogram pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :histogram pose-or-data x y-or-mapping))

@@ -420,9 +420,19 @@
                              v [y0 y1]
                              :when v]
                          v)
+            ;; Stacked bins: each bar's y0 and y1
+             bin-vals (for [l stack-layers
+                            :when (= :bar (:mark l))
+                            g (:groups l)
+                            {:keys [y0 y1]} (:bars g)
+                            v [y0 y1]
+                            :when v]
+                        v)
             ;; Stacked area: all ys and y0s (already accumulated)
              area-vals (for [l stack-layers
-                             :when (and (not (:categories l)) (:groups l))
+                             :when (and (not (:categories l))
+                                        (not= :bar (:mark l))
+                                        (:groups l))
                              g (:groups l)
                              y (concat (:ys g) (or (:y0s g) []))]
                          y)
@@ -438,7 +448,7 @@
             ;; data's own positive values for the lower bound.
              baseline-anchors (if log? [] [0.0])
              anchors (concat baseline-anchors wanted)
-             raw-vals (concat rect-vals area-vals other-yd)
+             raw-vals (concat rect-vals bin-vals area-vals other-yd)
              all-vals (if log? (filter pos? raw-vals) raw-vals)]
          (if (seq all-vals)
            (let [lo (double (reduce min all-vals))

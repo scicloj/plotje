@@ -1,9 +1,11 @@
 (ns build
-  (:require [clojure.tools.build.api :as b]
+  (:require [clojure.edn :as edn]
+            [clojure.tools.build.api :as b]
             [deps-deploy.deps-deploy :as dd]))
 
 (def lib 'org.scicloj/plotje)
-(def version "0.18.0")
+;; Written once, in version.edn, which the book's Quickstart also reads.
+(def version (:version (edn/read-string (slurp "version.edn"))))
 (def snapshot (str version "-SNAPSHOT"))
 (def class-dir "target/classes")
 

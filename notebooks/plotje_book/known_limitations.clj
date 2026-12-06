@@ -303,10 +303,9 @@
 ;;   honours it on a categorical x, and ignores it on a numeric x,
 ;;   which has no bands to divide. `lay-bar` dodges by default, so
 ;;   asking for it there changes nothing rather than failing.
-;;   `lay-histogram`, `lay-rug`, `lay-tile`, `lay-ridgeline`,
-;;   `lay-density-2d` and `lay-contour` take no `:position`, and one
-;;   written there prints a warning; histograms of two groups overlap
-;;   rather than stack or dodge. Workaround for `lay-line`: draw each
+;;   `lay-rug`, `lay-tile`, `lay-ridgeline`, `lay-density-2d` and
+;;   `lay-contour` take no `:position`, and one written there prints a
+;;   warning. Workaround for `lay-line`: draw each
 ;;   group as a layer of its own, and use `:dx` to shift the layer by a
 ;;   fraction of its band.
 ;;
@@ -328,10 +327,10 @@
 ;;   category on `:x` and add `(pj/coord :flip)`, where stacking works.
 ;;
 ;; - Bars on a numeric or temporal `:x` (`pj/lay-bar` with both axes
-;;   numeric or temporal) draw one bar per row at its `:x` value; grouped
-;;   bars (via `:color`) overlap rather than dodge, and `:position
-;;   :stack` is not applied. Pre-aggregate, or jitter the `:x` values, to
-;;   separate groups.
+;;   numeric or temporal) draw one bar per row at its `:x` value, and
+;;   grouped bars (via `:color`) overlap unless `:position :dodge`,
+;;   `:stack` or `:fill` is written. Bars on a categorical `:x` dodge
+;;   without being asked.
 ;;
 ;; - Rules and bands report an error under `(pj/coord :polar)`. A polar
 ;;   rule would need to draw as a circle (fixed radius) or a spoke
@@ -420,10 +419,10 @@
                                    (with-out-str
                                      (apply lay measured
                                             (concat columns [{:group :site :position :dodge}])))))]
-             (and (same? pj/lay-density :n)
+             (and (not (same? pj/lay-histogram :n))
+                  (same? pj/lay-density :n)
                   (same? pj/lay-smooth :n :v)
                   (warns? pj/lay-rug :n)
-                  (warns? pj/lay-histogram :n)
                   (warns? pj/lay-tile :n :v)
                   (warns? pj/lay-density-2d :n :v)
                   (warns? pj/lay-contour :n :v)
@@ -462,7 +461,8 @@
 
 (kind/test-last
  ;; Tiles without :fill or :color need numeric columns, horizontal value
- ;; bars do not stack, and bars on a numeric :x neither dodge nor stack.
+ ;; bars do not stack, and bars on a numeric :x overlap until a :position
+ ;; is written, which dodges or stacks them.
  [(fn [_]
     (let [message (fn [f] (try (f) "" (catch Exception e (ex-message e))))
           data {:day ["mon" "tue" "mon" "tue"] :n [1 2 1 2] :v [2 3 1 4]
@@ -474,7 +474,8 @@
                               (message #(pj/plan (pj/lay-bar data :v :day
                                                              {:color :site :position position})))))
                    [:stack :fill])
-           (apply = (for [position [:identity :dodge :stack]]
+           (not-any? #{(pj/plot (pj/lay-bar data :n :v {:color :site}))}
+                     (for [position [:dodge :stack]]
                       (pj/plot (pj/lay-bar data :n :v {:color :site :position position})))))))])
 
 (kind/test-last
