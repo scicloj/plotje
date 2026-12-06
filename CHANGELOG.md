@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file. This change
 
 - **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach on a categorical axis too, and `{:jitter 0}` moves no point.
 
-- **Bars, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the bars' zero or at the included value, unpadded, as the cell alone does.
+- **Bars, areas, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the zero the bars or areas rest on, or at the included value, unpadded, as the cell alone does.
 
 - **A facet over a column with missing values.** The rows with a missing value are drawn in a panel labelled "NA", after the other panels, also where a `:domain` orders the panels.
 
@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file. This change
 
 - **A `:linear-model` smooth on a log axis** is fitted to the logarithms of the values on that axis, and is drawn as the straight line it is there. Rows with a value of zero or less on a log axis are left out of the fit.
 
-- **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high.
+- **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high, where the columns take at most a third of the plot's width.
 
 - **Panels of a facet, or cells of an arrangement, sharing an axis where some hold whole numbers and some do not.** Every panel sharing the axis is ticked alike, at whole numbers only where every one of them holds whole numbers.
 
@@ -34,7 +34,7 @@ All notable changes to this project will be documented in this file. This change
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
-- **A `:position` written on `pj/lay-histogram`, `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill.
+- **A `:position` written on `pj/lay-histogram`, `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill. Under `:strict` it reports an error.
 
 - **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, a near spelling of an accepted key, the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get the near-spelling line too.
 

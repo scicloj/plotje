@@ -87,3 +87,14 @@
         px (if box box-pad-x 0)
         py (if box box-pad-y 0)]
     [(- dx px) (+ dx w px) (- dy py) (+ dy fsize py)]))
+
+(def baseline-marks
+  "Marks whose visual identity anchors at zero on their value axis
+   (rectangle base, fill baseline, lollipop stem). `:rect` is the
+   categorical-bar mark (from `lay-bar`, whether counting or using y
+   heights); `:bar` is the histogram mark. A panel holding one starts or
+   ends its value axis at zero (`plan/compute-global-y-domain`), keeps
+   that end where it is when fitting text (`plan/fit-domain`), and the
+   text renderer moves a label onto that baseline. Kept here, in a
+   namespace both the plan and the renderer read, so the three agree."
+  #{:bar :rect :lollipop :area})

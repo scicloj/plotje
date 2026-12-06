@@ -280,11 +280,10 @@
         categorical))))
 
 (def ^:private zero-baseline-marks
-  "Marks whose visual identity anchors at zero (rectangle base, fill
-   baseline, lollipop stem). `:rect` is the categorical-bar mark (from
-   `lay-bar`, whether counting or using y heights); `:bar` is the
-   histogram mark."
-  #{:bar :rect :lollipop :area})
+  "Marks whose visual identity anchors at zero -- see
+   `text/baseline-marks`, the one list the domain, the text fit and the
+   text renderer all read."
+  text/baseline-marks)
 
 (defn- baseline-along-x?
   "Whether a plan layer draws a zero-baseline mark whose values run
@@ -3064,14 +3063,19 @@
    the room just added is worth slightly less than it was measured at.
    Each pass only widens and only by the overflow it still measures, so
    the sequence converges from below."
-  [[d0 d1] items w log?]
-  (let [;; An end at zero is a bar's baseline (`compute-global-y-domain`
-        ;; puts it there unpadded), and the bars rest on it. Widening
-        ;; past it for a label on a short bar lifted every bar off the
-        ;; bottom of the panel; the renderer moves such a label up onto
-        ;; the baseline instead (`render.mark`, the :text method).
-        keep-low? (and (not log?) (zero? (double d0)))
-        keep-high? (and (not log?) (zero? (double d1)))
+  [[d0 d1] items w log? baseline?]
+  (let [;; On a panel of bars or areas, an end at zero is the baseline
+        ;; they rest on (`compute-global-y-domain` puts it there
+        ;; unpadded). Widening past it for a label on a short bar lifted
+        ;; every bar off the bottom of the panel; the renderer moves such
+        ;; a label onto the baseline instead (`render.mark`, the :text
+        ;; method, which reads the same `text/baseline-marks`). Only where every
+        ;; label is anchored on the bars' side of zero: one shifted past
+        ;; it with `:dy` still widens the axis.
+        keep-low? (and baseline? (not log?) (zero? (double d0))
+                       (every? (fn [[v _ _]] (>= (double v) 0.0)) items))
+        keep-high? (and baseline? (not log?) (zero? (double d1))
+                        (every? (fn [[v _ _]] (<= (double v) 0.0)) items))
         ->space (if log? #(Math/log (double %)) double)
         <-space (if log? #(Math/exp %) identity)
         w (double w)
@@ -3112,6 +3116,7 @@
   (if (= :polar (:coord pd))
     pd
     (let [flip? (= :flip (:coord pd))
+          baseline? (boolean (some (comp zero-baseline-marks :mark) (:layers pd)))
           fit (fn [pd dom-key scale-key value-key axis length]
                 (let [dom (dom-key pd)
                       spec (scale-key pd)]
@@ -3125,7 +3130,8 @@
                            (fit-domain dom
                                        (text-fit-items (:layers pd) value-key axis)
                                        (- (double length) m m)
-                                       (= :log (:type spec)))))))]
+                                       (= :log (:type spec))
+                                       baseline?)))))]
       (-> pd
           (fit :x-dom :x-scale (if flip? :ys :xs) :x pw)
           (fit :y-dom :y-scale (if flip? :xs :ys) :y ph)))))

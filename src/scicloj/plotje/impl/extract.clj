@@ -732,10 +732,12 @@
                      (resolve-font draft-layer))
        :groups (extract-xy-groups draft-layer stat all-colors cfg
                                   :with-labels? true :per-row-color? true)}
-      ;; A written `:position` reaches the plan layer, as on the error
-      ;; bar: dropped here, `{:position :dodge}` on a text layer of its
-      ;; own was accepted and drew every label at the band centre.
-      (cond-> (:position draft-layer) (assoc :position (:position draft-layer)))
+      ;; A written `:dodge` reaches the plan layer, as on the error bar:
+      ;; dropped here, `{:position :dodge}` on a text layer of its own was
+      ;; accepted and drew every label at the band centre. Only `:dodge`:
+      ;; the renderer has no stacked layout for labels, and carrying
+      ;; `:stack` drew some of them and failed on uneven groups.
+      (cond-> (= :dodge (:position draft-layer)) (assoc :position :dodge))
       (apply-shift draft-layer)))
 
 (defmethod extract-layer :area [draft-layer stat all-colors cfg]
@@ -1139,7 +1141,9 @@
                    :opacity (or (:fixed-alpha draft-layer) 1.0)}
            :groups (extract-xy-groups draft-layer stat all-colors cfg
                                       :with-range? true :per-row-color? true)}
-    (:position draft-layer) (assoc :position (:position draft-layer))))
+    ;; Only `:dodge`, as on the text mark: a stacked point would move
+    ;; away from its range, which is not stacked.
+    (= :dodge (:position draft-layer)) (assoc :position :dodge)))
 
 (defmethod extract-layer :interval-h [draft-layer stat all-colors cfg]
   (let [numeric-color? (= (:color-type draft-layer) :numerical)

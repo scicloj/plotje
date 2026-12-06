@@ -347,6 +347,8 @@
         x-domain-min (if (number? (first x-domain))
                        (first x-domain)
                        0)
+        y-domain-max (when (number? (second y-domain)) (second y-domain))
+        x-domain-max (when (number? (second x-domain)) (second x-domain))
 
         ;; Detect ridgeline layers and pre-compute positions (used for grid and ticks)
         ridgeline-layer (first (filter #(= :ridgeline (:mark %)) layers))
@@ -356,10 +358,18 @@
 
         ;; Rendering context for mark/layer->membrane
         ctx (cond-> {:coord-fn coord-fn :sx sx :sy sy
+                     ;; Kept unshifted when a layer's `:dx`/`:dy` replaces
+                     ;; `:coord-fn`, for where zero is drawn.
+                     :panel-coord-fn coord-fn
                      :coord-type coord-type
                      :coord-px coord-px
                      :y-domain-min y-domain-min
                      :x-domain-min x-domain-min
+                     :y-domain-max y-domain-max
+                     :x-domain-max x-domain-max
+                     ;; Whether bars or areas rest on a zero end of the
+                     ;; value axis, where the text renderer keeps labels.
+                     :baseline? (boolean (some (comp text/baseline-marks :mark) layers))
                      :panel-width pw :panel-height ph :margin m}
               tooltip (assoc :tooltip true
                              :x-col-name x-col-name

@@ -581,31 +581,41 @@
    One answer for the layout, which reserves the width, and the
    renderer, which places each legend: with one column and a fixed
    ladder of offsets, a fourth legend on a short plot was drawn below
-   the canvas with no message."
-  [scene cfg avail-h]
-  (let [legends (keep (fn [k] (when-let [l (get scene ({:color :legend :size :size-legend
+   the canvas with no message.
+
+   Given `max-w`, columns are added only while they take at most that
+   width together; past it the legends stay in one column, so a narrow
+   plot keeps its panel rather than giving it to legends."
+  ([scene cfg avail-h max-w]
+   (let [split (side-legend-layout scene cfg avail-h)]
+     (if (and (> (count (:columns split)) 1)
+              (> (double (:width split)) (double max-w)))
+       (side-legend-layout scene cfg Double/MAX_VALUE)
+       split)))
+  ([scene cfg avail-h]
+   (let [legends (keep (fn [k] (when-let [l (get scene ({:color :legend :size :size-legend
                                                          :alpha :alpha-legend :shape :shape-legend} k))]
-                                (when (or (seq (:entries l)) (= :continuous (:type l)))
-                                  [k l])))
-                      [:color :size :alpha :shape])
-        columns (reduce (fn [cols [kind l]]
-                          (let [h (side-legend-height kind l cfg)
-                                col (peek cols)
-                                used (if-let [prev (peek col)]
-                                       (+ (:dy prev) (:h prev) side-legend-gap)
-                                       0.0)]
-                            (if (and (seq col) (> (+ used h) (double avail-h)))
-                              (conj cols [{:kind kind :dy 0.0 :h h}])
-                              (conj (pop cols) (conj col {:kind kind :dy (double used) :h h})))))
-                        [[]]
-                        legends)
-        needs (side-legend-needs scene cfg)
-        base (:legend-width cfg 100)
-        widths (mapv (fn [col] (reduce max base (map (comp needs :kind) col))) columns)]
-    {:width (reduce + 0 widths)
-     :columns (mapv (fn [col x] {:x (double x) :legends (mapv #(dissoc % :h) col)})
-                    columns
-                    (reductions + 0 widths))}))
+                                 (when (or (seq (:entries l)) (= :continuous (:type l)))
+                                   [k l])))
+                       [:color :size :alpha :shape])
+         columns (reduce (fn [cols [kind l]]
+                           (let [h (side-legend-height kind l cfg)
+                                 col (peek cols)
+                                 used (if-let [prev (peek col)]
+                                        (+ (:dy prev) (:h prev) side-legend-gap)
+                                        0.0)]
+                             (if (and (seq col) (> (+ used h) (double avail-h)))
+                               (conj cols [{:kind kind :dy 0.0 :h h}])
+                               (conj (pop cols) (conj col {:kind kind :dy (double used) :h h})))))
+                         [[]]
+                         legends)
+         needs (side-legend-needs scene cfg)
+         base (:legend-width cfg 100)
+         widths (mapv (fn [col] (reduce max base (map (comp needs :kind) col))) columns)]
+     {:width (reduce + 0 widths)
+      :columns (mapv (fn [col x] {:x (double x) :legends (mapv #(dissoc % :h) col)})
+                     columns
+                     (reductions + 0 widths))})))
 
 (defn- pad-legend-w
   "Width reserved for a left- or right-positioned legend column, or for
@@ -769,9 +779,16 @@
         ;; bottom of the canvas.
         side-layout (when (= :right legend-pos)
                       (side-legend-layout scene cfg
-                                          (- (double (:height opts 400))
+                                          ;; With `:panel-height` and no `:height`, the
+                                          ;; canvas grows to fit the panels and its height
+                                          ;; is not known yet: no column is split off.
+                                          (if (and (:panel-height opts) (not (:height opts)))
+                                            Double/MAX_VALUE
+                                            (- (double (:height opts 400))
                                              (+ (double title-pad) (double strip-h) 20.0)
-                                             4.0)))]
+                                             4.0))
+                                          ;; At most a third of the plot's width.
+                                          (/ (double (:width opts 600)) 3.0)))]
     {:title-pad          title-pad
      :subtitle-pad       (pad-subtitle scene cfg)
      :caption-pad        (pad-caption scene cfg)

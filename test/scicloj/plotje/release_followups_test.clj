@@ -16,6 +16,12 @@
       :layers
       first))
 
+(defn- layout-at-opts [pose o]
+  (-> pose
+      (pj/options o)
+      pj/plan
+      :layout))
+
 (deftest a-written-position-is-applied-or-reported-test
   (let [d {:g ["a" "a" "b" "b" "a" "b"] :v [1 2 3 4 2 5] :k ["p" "q" "p" "q" "p" "q"]}]
     (testing "a summary and a text layer dodge their groups"
@@ -27,6 +33,23 @@
                        :dodge-ctx
                        :n-groups)))
           (is (= #{0 1} (set (map :dodge-idx (:groups l))))))))
+    (testing "a text layer and a summary take :dodge, and no other position"
+      (doseq [pose [(pj/lay-text d :g :v {:text :v :color :k :position :stack})
+                    (pj/lay-summary d :g :v {:color :k :position :stack})]]
+        (is (nil? (:position (first-layer pose)))))
+      ;; Uneven groups stacked failed to draw while the text layer carried :stack.
+      (is (string? (str (pj/plot (pj/lay-text {:g ["a" "b" "a"] :v [2 3 4] :k ["p" "p" "q"]}
+                                              :g :v {:color :k :text :v :position :stack}))))))
+    (testing "dodged labels with the categories on :y stay inside the panel"
+      (let [agg {:day ["mon" "tue" "mon" "tue"] :site ["p" "p" "q" "q"] :count [3 5 4 2]}
+            pose (-> agg
+                     (pj/lay-bar :count :day {:color :site :position :dodge})
+                     (pj/lay-text {:text :count :color :site :position :dodge}))
+            ys (->> (str (pj/plot pose))
+                    (re-seq #"translate\(([-0-9.]+)[, ]+([-0-9.]+)\)")
+                    (map #(Double/parseDouble (nth % 2))))]
+        (is (seq ys))
+        (is (every? #(<= -1.0 % 400.0) ys))))
     (testing "layer types with nothing to dodge, stack or fill warn"
       (let [n {:n [1.0 2.0 3.0 1.5] :m [2.0 1.0 3.0 2.5] :k ["p" "q" "p" "q"]}]
         ;; Reported where the layer is written, by the `pj/lay-*` call.
@@ -52,7 +75,13 @@
                (mapv #(mapv :kind (:legends %)) (:legend-columns l))))
         (is (== 200 (:legend-w l)))
         (is (every? (set (:texts (pj/svg-summary (pj/options pose {:height 300}))))
-                    ["c" "z" "w" "h"]))))))
+                    ["c" "z" "w" "h"]))))
+    (testing "on a narrow plot the legends keep one column and the panel its width"
+      (doseq [o [{:width 360 :height 220 :title "Four legends"}
+                 {:width 300 :height 120}]]
+        (let [l (layout-at-opts pose o)]
+          (is (= 1 (count (:legend-columns l))))
+          (is (== 100 (:legend-w l))))))))
 
 (deftest a-linear-model-on-a-log-axis-is-fitted-in-log-units-test
   (testing "points on a straight line in log units are passed through"
@@ -95,6 +124,15 @@
                      first
                      :x-domain
                      first))))
+    (testing "an axis ending at zero, under bars that are all negative, also stays at zero"
+      (is (= 0.0 (-> {:c ["a" "b" "c"] :v [-1 -2 0] :lab ["-1" "-2" "zero"]}
+                     (pj/lay-bar :c :v)
+                     (pj/lay-text {:text :lab})
+                     pj/plan
+                     :panels
+                     first
+                     :y-domain
+                     second))))
     (testing "a scatter crossing zero is still fitted at both ends"
       (is (neg? (-> {:n [-2 0 2] :m [-0.2 0.0 0.3] :t ["a" "b" "c"]}
                     (pj/lay-point :n :m)
@@ -123,3 +161,38 @@
                                       {:cols 2}))]
         (is (= :facet-grid (:layout-type plan)))
         (is (= 4 (count (:panels plan))))))))
+
+(deftest the-zero-baseline-is-kept-only-under-bars-test
+  ;; Found by the release review: keeping zero for every axis ending there
+  ;; moved notes and labels that do not sit on bars.
+  (let [y-domain (fn [pose] (-> pose
+                                pj/plan
+                                :panels
+                                first
+                                :y-domain))]
+    (testing "a labelled scatter reaching zero with :include is widened as before"
+      (is (neg? (first (y-domain (-> {:n [1 2 3] :m [0 2 3] :t ["z" "b" "c"]}
+                                     (pj/lay-point :n :m)
+                                     (pj/lay-text {:text :t})
+                                     (pj/scale :y {:include 0})))))))
+    (testing "a label shifted below zero with :dy widens the axis"
+      (is (neg? (first (y-domain (-> {:c ["a" "b" "c"] :v [0.2 5 10]}
+                                     (pj/lay-bar :c :v)
+                                     (pj/lay-text {:text :v :dy -1})))))))
+    (testing "a note in drawing units on bars is drawn where it is written"
+      (let [svg (str (pj/plot (-> {:c ["a" "b" "c"] :v [0.2 5 10]}
+                                  (pj/lay-bar :c :v)
+                                  (pj/lay-text {:in :drawing-area :x 10 :y 300 :text "NOTE"}))))]
+        ;; The translate wrapping the note: 305 down, as written, not 0.
+        (is (= "305.00"
+               (second (re-find #"translate\([-0-9.]+,([-0-9.]+)\)\"\} \[:g \[:text \{[^}]*\} \"NOTE\"" svg))))))))
+
+(deftest legend-columns-wait-for-a-known-height-test
+  (is (= 1 (-> {:a [1 2 3 4] :b [1 2 3 4] :c ["p" "q" "r" "s"] :z [1 2 3 4]
+                :w [0.1 0.5 0.7 1] :h ["u" "v" "w" "x"]}
+               (pj/lay-point :a :b {:color :c :size :z :alpha :w :shape :h})
+               (pj/options {:panel-height 600})
+               pj/plan
+               :layout
+               :legend-columns
+               count))))

@@ -536,38 +536,62 @@
         dodge? (boolean (and n-groups
                              (try (ws/data band-s :bandwidth)
                                   (catch Exception _ nil))))
-        ;; Where the value axis starts at zero -- the baseline bars rest
-        ;; on, which the text fit leaves in place (`plan/fit-domain`) --
-        ;; a label at or above zero whose box would reach past that edge
-        ;; is moved onto the drawing area, so the label on a short bar
-        ;; sits on the baseline rather than being cut off below it.
+        ;; Where bars or areas rest on a zero end of the value axis --
+        ;; which the text fit leaves in place (`plan/fit-domain`, reading
+        ;; the same `text/baseline-marks`) -- a label on the bars' side of
+        ;; zero whose drawn box, offsets included, would reach past that
+        ;; edge is moved onto the drawing area, so the label on a short
+        ;; bar sits on the baseline rather than being cut off. Not a label
+        ;; placed in drawing units, and not under polar coordinates,
+        ;; where zero on the radius is the centre.
         coord-flip? (= :flip (:coord-type ctx))
-        zero-start? (zero? (double (if flipped?
-                                     (:x-domain-min ctx 1)
-                                     (:y-domain-min ctx 1))))
+        keep? (and (:baseline? ctx)
+                   (not= :polar (:coord-type ctx))
+                   (contains? #{nil :data} (:in layer))
+                   (not (:x-drawn? layer))
+                   (not (:y-drawn? layer)))
+        zero-start? (and keep?
+                         (zero? (double (if flipped?
+                                          (:x-domain-min ctx 1)
+                                          (:y-domain-min ctx 1)))))
+        zero-end? (and keep?
+                       (let [mx (if flipped? (:x-domain-max ctx) (:y-domain-max ctx))]
+                         (and (number? mx) (zero? (double mx)))))
+        off-x (double (or (:offset-x layer) 0))
+        off-y (double (or (:offset-y layer) 0))
         value-of (fn [x y] (if (and flipped? (not coord-flip?)) x y))
+        zero-fn (or (:panel-coord-fn ctx) coord-fn)
         at-zero (fn [x y] (if (and flipped? (not coord-flip?))
-                            (coord-fn 0.0 y)
-                            (coord-fn x 0.0)))]
+                            (zero-fn 0.0 y)
+                            (zero-fn x 0.0)))]
     (vec
      (for [{:keys [color colors xs ys labels dodge-idx]} groups
            i (range (count xs))
            :let [[px py] (coord-fn (xs i) (ys i))
+                 ;; The category is on `:y` when the categories are drawn
+                 ;; down the side without `(pj/coord :flip)`.
                  [px py] (if dodge?
-                           (let [mid (:mid (band-position band-s (xs i)
+                           (let [category (if (and flipped? (not coord-flip?)) (ys i) (xs i))
+                                 mid (:mid (band-position band-s category
                                                           (or dodge-idx 0)
                                                           n-groups 0.8))]
                              (if flipped? [px mid] [mid py]))
                            [px py])
                  label (if labels (labels i) "")
-                 [left _ _ bottom] (text/extent style label)
-                 [px py] (let [v (value-of (xs i) (ys i))]
-                           (if (and zero-start? (number? v) (>= (double v) 0.0))
-                             (let [[zx zy] (at-zero (xs i) (ys i))]
-                               (if flipped?
-                                 [(max (double px) (- (double zx) (double left))) py]
-                                 [px (min (double py) (- (double zy) (double bottom)))]))
-                             [px py]))
+                 [left right top bottom] (text/extent style label)
+                 v (value-of (xs i) (ys i))
+                 [px py] (cond
+                           (and zero-start? (number? v) (>= (double v) 0.0))
+                           (let [[zx zy] (at-zero (xs i) (ys i))]
+                             (if flipped?
+                               [(max (double px) (- (double zx) (double left) off-x)) py]
+                               [px (min (double py) (- (double zy) (double bottom) off-y))]))
+                           (and zero-end? (number? v) (<= (double v) 0.0))
+                           (let [[zx zy] (at-zero (xs i) (ys i))]
+                             (if flipped?
+                               [(min (double px) (- (double zx) (double right) off-x)) py]
+                               [px (max (double py) (- (double zy) (double top) off-y))]))
+                           :else [px py])
                  [cr cg cb _] (if colors (colors i) color)
                  text-w (text/text-width fsize label)
                  [dx dy] (text/anchor-offset align-x align-y text-w fsize)
