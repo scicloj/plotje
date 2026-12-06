@@ -461,8 +461,9 @@
 ;;
 ;; **Cause**: `:col` and `:row` are panel aesthetics, and a panel
 ;; aesthetic is read from a pose's mapping and not from a layer's. A
-;; facet divides every layer of the pose, so Plotje cannot divide the
-;; panels by a column named on one layer. It reports an error rather
+;; facet divides the pose's panel, and every layer of the pose is drawn
+;; in each of the panels, so Plotje cannot divide the panels by a column
+;; named on one layer. It reports an error rather
 ;; than dropping the panel aesthetic.
 
 (try

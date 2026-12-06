@@ -63,10 +63,13 @@ sales-by-region
 
 ;; ## A series is a layer per column
 
-;; A series draws what one layer per column draws. The three layers
-;; below share the pose's one panel, and each takes a colour and a
-;; legend entry naming its column, as the measures of the series do --
-;; the two plots are equal, titles and legend included:
+;; A series draws what one layer per column draws, except where
+;; `:position :stack` or `:fill` places the columns against each other,
+;; or a `:color` is written on the pose -- the sections below show both
+;; cases. The three layers below share the pose's one panel, and each
+;; takes a colour and a legend entry naming its column, as the measures
+;; of the series do -- the two plots are equal, titles and legend
+;; included:
 
 (-> sales
     (pj/lay-line :quarter :revenue)

@@ -124,6 +124,21 @@
             (and (true? (:categorical? ticks))
                  (= ["a" "b" "c" "d"] (vec (:labels ticks))))))])
 
+;; Where layers carry different data, the first layer's categories come
+;; first, then the next layer's new ones.
+
+(kind/test-last
+ [(fn [_]
+    (= ["c" "a" "b"]
+       (-> {:k ["b" "a"] :v [1 2]}
+           (pj/pose :k :v)
+           (pj/lay-point {:data {:k ["c" "a"] :v [3 4]}})
+           pj/lay-point
+           pj/plan
+           :panels
+           first
+           :x-domain)))])
+
 ;; The type also decides how a number written for that axis is read. On a
 ;; numerical axis a number is a value, and the axis widens to reach one
 ;; that falls outside the data -- the note below is written at 1.5 on an
