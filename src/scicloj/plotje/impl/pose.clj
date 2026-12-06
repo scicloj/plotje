@@ -4550,7 +4550,7 @@
             ;; In a grid, the keys that hold one value down each column,
             ;; and those that hold one value along each row.
             constant-in? (fn [k groups]
-                           (every? #(let [vs (map (comp k :where) %)]
+                           (every? #(let [vs (map (fn [cell] (get (:where cell) k)) %)]
                                       (every? (fn [v] (same-value? (first vs) v)) vs))
                                    groups))
             columns (for [ci (range n-cols)] (map #(nth % ci) grid))

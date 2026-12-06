@@ -107,3 +107,19 @@
     (is (not (str/blank? (str (pj/plot (-> b
                                            (pj/lay-bar :c :v)
                                            (pj/lay-text {:text :v})))))))))
+
+(deftest cells-filtering-on-string-column-names-test
+  ;; Reported on Zulip (#plotje > pj/facet and string column names?):
+  ;; the check for a regular split called the column name as a function.
+  (let [ds {"a" [1 2 3 4] "b" [4 3 2 1] "g" ["p" "q" "p" "q"] "h" ["u" "u" "v" "v"]}
+        base (pj/lay-point ds "a" "b")]
+    (testing "a row of cells"
+      (let [plan (pj/plan (pj/arrange base [{:where {"g" "p"}} {:where {"g" "q"}}]))]
+        (is (= :facet-grid (:layout-type plan)))
+        (is (= 2 (count (:panels plan))))))
+    (testing "a grid of cells"
+      (let [plan (pj/plan (pj/arrange base [{:where {"g" "p" "h" "u"}} {:where {"g" "q" "h" "u"}}
+                                            {:where {"g" "p" "h" "v"}} {:where {"g" "q" "h" "v"}}]
+                                      {:cols 2}))]
+        (is (= :facet-grid (:layout-type plan)))
+        (is (= 4 (count (:panels plan))))))))
