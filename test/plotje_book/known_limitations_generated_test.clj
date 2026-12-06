@@ -52,7 +52,7 @@
        (let
         [panel (-> pose pj/frames :panels first)]
         (mapv
-         (fn* [p1__11196#] (second (pj/to-drawing panel p1__11196# 1)))
+         (fn* [p1__78491#] (second (pj/to-drawing panel p1__78491# 1)))
          ["A" "B" "C"])))]
      (and
       (apply > (heights bars))
@@ -158,8 +158,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__11197#]
-         (-> p1__11197# :plan :panels first :layers first))
+         [p1__78492#]
+         (-> p1__78492# :plan :panels first :layers first))
         (:sub-plots (pj/plan pose))))]
      (and
       (re-find
@@ -192,7 +192,7 @@
 
 
 (deftest
- t13_l370
+ t13_l362
  (is
   ((fn
     [_]
@@ -227,7 +227,7 @@
 
 
 (deftest
- t14_l386
+ t14_l378
  (is
   ((fn
     [_]
@@ -245,7 +245,7 @@
 
 
 (deftest
- t15_l396
+ t15_l388
  (is
   ((fn
     [_]
@@ -269,7 +269,7 @@
 
 
 (deftest
- t16_l408
+ t16_l400
  (is
   ((fn
     [_]
@@ -297,7 +297,7 @@
         (not= (draw :identity) (draw :dodge))))]
      (and
       (not-any?
-       (fn* [p1__11198#] (dodges? p1__11198# {}))
+       (fn* [p1__78493#] (dodges? p1__78493# {}))
        [pj/lay-line
         pj/lay-step
         pj/lay-area
@@ -338,45 +338,7 @@
 
 
 (deftest
- t17_l442
- (is
-  ((fn
-    [_]
-    (let
-     [data
-      {:category (repeat 50 "a"), :value (repeat 50 1)}
-      places
-      (fn
-       [pose]
-       (let
-        [drawn
-         (re-seq
-          #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
-          (pr-str (pj/plot pose)))]
-        [(count (distinct (map second drawn)))
-         (count (distinct (map last drawn)))]))
-      one?
-      (fn [n] (= 1 n))
-      upright
-      (fn
-       [jitter]
-       (pj/lay-point data :category :value {:jitter jitter}))]
-     (and
-      (= [false true] (mapv one? (places (upright true))))
-      (=
-       [false false]
-       (mapv
-        one?
-        (places (pj/lay-point data :value :category {:jitter true}))))
-      (=
-       [false false]
-       (mapv one? (places (pj/coord (upright true) :flip))))
-      (= (pj/plot (upright true)) (pj/plot (upright 10))))))
-   v3_l126)))
-
-
-(deftest
- t18_l460
+ t17_l434
  (is
   ((fn
     [_]
@@ -396,7 +358,7 @@
 
 
 (deftest
- t19_l470
+ t18_l444
  (is
   ((fn
     [_]
@@ -420,7 +382,7 @@
 
 
 (deftest
- t20_l485
+ t19_l459
  (is
   ((fn
     [_]
@@ -465,7 +427,7 @@
 
 
 (deftest
- t21_l502
+ t20_l476
  (is
   ((fn
     [_]
@@ -491,7 +453,7 @@
 
 
 (deftest
- t22_l517
+ t21_l491
  (is
   ((fn
     [_]
@@ -512,7 +474,7 @@
 
 
 (deftest
- t24_l548
+ t23_l522
  (is
   ((fn
     [_]
@@ -561,7 +523,7 @@
 
 
 (deftest
- t26_l579
+ t25_l553
  (is
   ((fn
     [_]
@@ -577,7 +539,7 @@
 
 
 (deftest
- t28_l602
+ t27_l576
  (is
   ((fn
     [_]
@@ -603,7 +565,7 @@
 
 
 (deftest
- t30_l639
+ t29_l613
  (is
   ((fn
     [_]
@@ -635,7 +597,7 @@
 
 
 (deftest
- t32_l711
+ t31_l685
  (is
   ((fn
     [_]
@@ -651,10 +613,10 @@
      (and
       (every?
        (fn*
-        [p1__11199#]
+        [p1__78494#]
         (re-find
          #"does not recognize \[:fill\]"
-         (printed p1__11199# {:fill :site})))
+         (printed p1__78494# {:fill :site})))
        [pj/lay-bar pj/lay-area pj/lay-violin])
       (= "" (printed pj/lay-tile {:fill :site}))
       (contains?
@@ -684,7 +646,7 @@
 
 
 (deftest
- t33_l734
+ t32_l708
  (is
   ((fn
     [_]
@@ -700,13 +662,13 @@
       (->>
        (mapv
         (fn*
-         [p1__11200#]
-         (-> p1__11200# :layers second :groups first :xs count)))))))
+         [p1__78495#]
+         (-> p1__78495# :layers second :groups first :xs count)))))))
    v3_l126)))
 
 
 (deftest
- t34_l752
+ t33_l726
  (is
   ((fn
     [_]

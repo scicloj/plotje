@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+### Plots that look different after upgrading
+
+- **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach on a categorical axis too, and `{:jitter 0}` moves no point.
+
+- **Bars, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the bars' zero or at the included value, unpadded, as the cell alone does.
+
+- **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
+
+### Warnings and errors
+
+- **`pj/save` to a path ending in another extension than `.svg` or `.png`**, such as `.jpg` or `.pdf`, warns that the file holds SVG or PNG.
+
+- **The warning for a `:tooltip` no mark draws** lists `:segment` among the marks that draw hover text. For a column of `LocalTime` or `Duration` values on an axis, the warning says what the values are and suggests a conversion that suits the type.
+
+### Fixed
+
+- **A `LocalTime` or `Duration` column on an axis** is drawn as categories, after a warning, and reports an error under `{:x-type :temporal}`.
+
+- **Plotje loads with fastmath 3.0.0-alpha10 snapshots** from October 2026 on, where LOESS moved to `fastmath.interpolation.loess`. With the fastmath Plotje depends on, smooth curves are unchanged.
+
+- **`pj/svg-summary` counts points of radius 4.**
+
+- **`pj/config` lists only keys that can be set.** `:legend-header-pad` and `:legend-entry-height` are internal constants.
+
+- **Docstrings**: `pj/lay-line`, `pj/lay-step` and `pj/lay-area` accept a categorical `:x`, and `pj/lay-line` a categorical `:y`; `pj/lay-boxplot` and `pj/lay-violin` draw across with the categories on `:y`; the `:margin` configuration key applies to every plot; on an axis, a value outside a `:domain` is cut off at the edge of the drawing area.
+
 ## [0.18.0 - 2026-11-09]
 
 ### Plots that look different after upgrading

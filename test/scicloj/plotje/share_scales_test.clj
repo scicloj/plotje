@@ -559,10 +559,10 @@
                             #"both a :domain and an :include"
                             (pj/plan (share [(cell (dom :fast [0 100]))
                                              (cell {:column :slow :scale {:include [200]}})])))))
-    (testing "an :include alone is pooled and padded, as before"
+    (testing "an :include alone is pooled, and its ends stay unpadded in every cell, as on one plot"
       (let [[a b] (ys (share [(cell {:column :fast :scale {:include [0 100]}}) (cell :slow)]))]
         (is (= a b))
-        (is (= [-5.0 105.0] a))))
+        (is (= [0.0 100.0] a))))
     (testing "a categorical domain on the second cell orders both"
       (let [bars (fn [x] (pj/lay-bar cars {:x x}))
             xs (mapv (comp vec first)

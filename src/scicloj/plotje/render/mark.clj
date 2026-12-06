@@ -403,14 +403,29 @@
          layer-shape :shape} style
         stroke-rgba (when stroke (defaults/hex->rgba stroke))
         stroke-w (when stroke (or stroke-width 1))
-        ;; Detect if x-axis is categorical (band scale) for smarter jitter
+        ;; `sx` and `sy` are the drawn horizontal and vertical scales,
+        ;; so a band on either one is a categorical axis as drawn,
+        ;; whichever data aesthetic it came from and under a flip too.
         x-bandwidth (try (ws/data sx :bandwidth) (catch Exception _ nil))
-        cat-jitter? (and jitter x-bandwidth)
-        jitter-amount (cond cat-jitter? (/ (double x-bandwidth) 3.0)
-                            (number? jitter) (double jitter)
-                            jitter 5.0
-                            :else 0.0)
-        jitter? (pos? jitter-amount)
+        y-bandwidth (try (ws/data sy :bandwidth) (catch Exception _ nil))
+        ;; Jitter moves a point along each categorical drawn axis only,
+        ;; never along a value axis, where it would draw the point off
+        ;; its value. With no categorical axis it moves along both.
+        ;; A number is the amount in drawing units on every axis it
+        ;; moves along; `true` is a third of the band there, or 5 on a
+        ;; numerical panel.
+        jitter-amount-for (fn [bandwidth]
+                            (cond (number? jitter) (double jitter)
+                                  (not jitter) 0.0
+                                  ;; The vertical scale's range runs
+                                  ;; downward, so its bandwidth is
+                                  ;; negative.
+                                  bandwidth (/ (Math/abs (double bandwidth)) 3.0)
+                                  :else 5.0))
+        any-band? (or x-bandwidth y-bandwidth)
+        jitter-x (if (or x-bandwidth (not any-band?)) (jitter-amount-for x-bandwidth) 0.0)
+        jitter-y (if (or y-bandwidth (not any-band?)) (jitter-amount-for y-bandwidth) 0.0)
+        jitter? (or (pos? jitter-x) (pos? jitter-y))
         ;; Dodge support: when dodge-ctx present and x is categorical band scale
         {:keys [n-groups]} (:dodge-ctx layer)
         dodge? (and n-groups x-bandwidth)
@@ -438,13 +453,12 @@
                       (:mid (band-position sx (xs i) (or dodge-idx 0) n-groups 0.8))
                       px)
                  [px py] (if jitter?
-                           (if cat-jitter?
-                             ;; Categorical: jitter along band axis only
-                             [(+ (double px) (* jitter-amount (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
-                              py]
-                             ;; Numeric: jitter both axes
-                             [(+ (double px) (* jitter-amount (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
-                              (+ (double py) (* jitter-amount (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))])
+                           [(if (pos? jitter-x)
+                              (+ (double px) (* jitter-x (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
+                              px)
+                            (if (pos? jitter-y)
+                              (+ (double py) (* jitter-y (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
+                              py)]
                            [px py])
                  pt-r (if sizes (size-scale (sizes i)) radius)
                  pt-alpha (if alphas (alpha-scale (alphas i)) (or opacity 1.0))

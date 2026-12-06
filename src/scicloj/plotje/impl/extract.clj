@@ -422,12 +422,13 @@
 (defmethod extract-layer [:band-h :doc] [_ _ _ _] "Horizontal shaded band between two written y values")
 (defmethod extract-layer [:band-v :doc] [_ _ _ _] "Vertical shaded band between two written x values")
 (def tooltip-drawing-marks
-  "The marks that put hover text on the layer they extract: the two
-   methods below that carry `:fixed-tooltip` and the stat's `:tooltips`.
-   Named here so a message can list them; whether a plot drew any
-   tooltip is read from the plan rather than from this set, so an
-   extension that attaches one is counted without being added here."
-  [:interval-h :point])
+  "The marks that put hover text on the layer they extract: the methods
+   below that carry the stat's `:tooltips` -- `:point` and `:interval-h`,
+   which carry `:fixed-tooltip` as well, and `:segment`. Named here so a
+   message can list them; whether a plot drew any tooltip is read from
+   the plan rather than from this set, so an extension that attaches one
+   is counted without being added here."
+  [:interval-h :point :segment])
 
 (defmethod extract-layer :point [draft-layer stat all-colors cfg]
   (let [numeric-color? (= (:color-type draft-layer) :numerical)

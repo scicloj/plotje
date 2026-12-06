@@ -8,7 +8,6 @@
             [tech.v3.tensor :as tensor]
             [fastmath.ml.regression :as regr]
             [fastmath.stats :as stats]
-            [fastmath.interpolation.acm :as interp]
             [fastmath.kernel :as kernel]
             [fastmath.random :as frand]
             [scicloj.plotje.impl.defaults :as defaults]
@@ -444,7 +443,13 @@
                             (col-ref? y-end) (assoc :y-ends (ds y-end))))
             groups (group-by-columns clean (or group []) point-group)]
         (cond-> {:points groups :x-domain x-dom :y-domain y-dom}
-          numeric-bar? (assoc :bar-width w)
+          numeric-bar? (assoc :bar-width w
+                              ;; The half bar each side is padding for
+                              ;; the axis, as a tile's half step is, so
+                              ;; whole-number ticks are judged on the
+                              ;; bars' own places: bars at 9 to 12 are
+                              ;; ticked 9 10 11 12, not 8.5 9.0 ... 12.5.
+                              :x-data-extent (numeric-extent xs-col))
           tile-half-x (assoc :tile-half-x tile-half-x
                              ;; The extent before the half-step, which
                              ;; is padding for the axis: `plan` judges
@@ -1013,6 +1018,35 @@
                   [(java.util.Arrays/copyOf out-x total)
                    (java.util.Arrays/copyOf out-y total)])))))))))
 
+(def ^:private loess-fn-impl
+  "fastmath's LOESS smoother, found where the fastmath on the classpath
+   keeps it.
+
+   Up to the October 2026 snapshots of 3.0.0-alpha10 it is
+   `fastmath.interpolation.acm/loess`, on Apache Commons Math; after
+   them it is `fastmath.interpolation.loess/loess`, written in fastmath,
+   and `acm` no longer has it. Both take `[xs ys {:bandwidth :iters}]`
+   and return a function of one x. Resolved at first use rather than
+   required, so Plotje loads against either fastmath: requiring the
+   old namespace's var made Plotje fail to load wherever a project
+   resolved a newer fastmath. The old location is tried first, so the
+   fastmath Plotje pins draws the same curves it always has."
+  (delay
+    (or (try (requiring-resolve 'fastmath.interpolation.acm/loess)
+             (catch Exception _ nil))
+        (try (requiring-resolve 'fastmath.interpolation.loess/loess)
+             (catch Exception _ nil))
+        (throw (ex-info (str "No LOESS smoother found in this fastmath: neither"
+                             " fastmath.interpolation.acm/loess nor"
+                             " fastmath.interpolation.loess/loess resolves.")
+                        {:tried '[fastmath.interpolation.acm/loess
+                                  fastmath.interpolation.loess/loess]})))))
+
+(defn- loess
+  "A LOESS smoother through `xs` and `ys`, as a function of one x."
+  [xs ys opts]
+  ((deref loess-fn-impl) xs ys opts))
+
 (defn fit-loess
   "Fit a LOESS curve, return {:xs ... :ys ...} evaluated on a grid."
   [xs-col ys-col n-grid bandwidth]
@@ -1022,7 +1056,7 @@
         [uxs uys] (dedup-xy sorted-xs sorted-ys)
         ;; iters 4 matches R's loess default; Apache Commons' default of 2
         ;; is less robust against outliers.
-        loess-fn (interp/loess uxs uys {:bandwidth bandwidth :iters 4})
+        loess-fn (loess uxs uys {:bandwidth bandwidth :iters 4})
         x-min (dfn/reduce-min xs-col)
         x-max (dfn/reduce-max xs-col)
         step (if (<= n-grid 1) 0.0 (/ (- x-max x-min) (dec (double n-grid))))
@@ -1044,7 +1078,7 @@
         [uxs uys] (dedup-xy sorted-xs sorted-ys)
         ;; iters 4 matches R's loess default; Apache Commons' default of 2
         ;; is less robust against outliers.
-        loess-fn (interp/loess uxs uys {:bandwidth bandwidth :iters 4})
+        loess-fn (loess uxs uys {:bandwidth bandwidth :iters 4})
         x-min (dfn/reduce-min xs-col)
         x-max (dfn/reduce-max xs-col)
         step (if (<= n-grid 1) 0.0 (/ (- x-max x-min) (dec (double n-grid))))
@@ -1066,7 +1100,7 @@
                              [bsx bsy] (dedup-xy sorted-xs sorted-ys)]
                          (when (>= (alength bsx) 4)
                            (try
-                             (let [bfn (interp/loess bsx bsy {:bandwidth bandwidth :iters 4})]
+                             (let [bfn (loess bsx bsy {:bandwidth bandwidth :iters 4})]
                                ;; Realized: each resampled curve is
                                ;; read once for the lower edge of the
                                ;; band and once for the upper.

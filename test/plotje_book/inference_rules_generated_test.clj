@@ -379,20 +379,20 @@
      [[six-hours three-days nine-years]
       (mapv
        (fn*
-        [p1__11196#]
-        (-> p1__11196# :plan :panels first :x-ticks :labels))
+        [p1__78794#]
+        (-> p1__78794# :plan :panels first :x-ticks :labels))
        (:sub-plots (pj/plan v)))]
      (and
       (every?
-       (fn* [p1__11197#] (re-matches #"\d{2}:\d{2}" p1__11197#))
+       (fn* [p1__78795#] (re-matches #"\d{2}:\d{2}" p1__78795#))
        six-hours)
       (every?
        (fn*
-        [p1__11198#]
-        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__11198#))
+        [p1__78796#]
+        (re-matches #"[A-Z][a-z]{2} \d{2}:\d{2}" p1__78796#))
        three-days)
       (every?
-       (fn* [p1__11199#] (re-matches #"\d{4}" p1__11199#))
+       (fn* [p1__78797#] (re-matches #"\d{4}" p1__78797#))
        nine-years)
       (= 9 (count nine-years))
       (=
@@ -452,14 +452,32 @@
       (and
        (= 4 (:polygons (pj/svg-summary plain)))
        (false? (:categorical? ticks))
+       (= ["9" "10" "11" "12"] (:labels ticks))))
+     (let
+      [gappy {:hour [9 10 12], :count [5 8 7]}]
+      (and
        (=
-        ["8.5" "9.0" "9.5" "10.0" "10.5" "11.0" "11.5" "12.0" "12.5"]
-        (:labels ticks))))))
+        ["9" "10" "11" "12"]
+        (->
+         (pj/lay-bar gappy :hour :count)
+         pj/plan
+         :panels
+         first
+         :x-ticks
+         :labels))
+       (=
+        ["9" "10" "12"]
+        (->
+         (pj/lay-bar gappy :hour :count {:x-type :categorical})
+         pj/plan
+         :panels
+         first
+         :x-domain))))))
    v58_l451)))
 
 
 (def
- v61_l491
+ v61_l508
  (def
   colored-pose
   (->
@@ -469,11 +487,11 @@
    (pj/lay-point :dose :response {:color :g}))))
 
 
-(def v62_l497 colored-pose)
+(def v62_l514 colored-pose)
 
 
 (deftest
- t63_l499
+ t63_l516
  (is
   ((fn
     [v]
@@ -487,21 +505,21 @@
       (= 2 (count (:groups layer)))
       (some? (:legend plan))
       (= 100 (get-in plan [:layout :legend-w])))))
-   v62_l497)))
+   v62_l514)))
 
 
 (def
- v65_l522
+ v65_l539
  (def
   fixed-color-pose
   (-> small-sample (pj/lay-point :hours :score {:color "#E74C3C"}))))
 
 
-(def v66_l526 fixed-color-pose)
+(def v66_l543 fixed-color-pose)
 
 
 (deftest
- t67_l528
+ t67_l545
  (is
   ((fn
     [v]
@@ -518,31 +536,31 @@
       (zero? (get-in plan [:layout :legend-w]))
       (= 1 (count (:groups layer)))
       (= [(/ 231.0 255.0) (/ 76.0 255.0) (/ 60.0 255.0) 1.0] c))))
-   v66_l526)))
+   v66_l543)))
 
 
 (def
- v69_l556
+ v69_l573
  (-> small-sample (pj/lay-point :hours :score {:color "steelblue"})))
 
 
 (deftest
- t70_l559
- (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v69_l556)))
+ t70_l576
+ (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v69_l573)))
 
 
 (def
- v72_l599
+ v72_l616
  (def
   red-color-pose
   (-> small-sample (pj/lay-point :hours :score {:color "red"}))))
 
 
-(def v73_l603 red-color-pose)
+(def v73_l620 red-color-pose)
 
 
 (deftest
- t74_l605
+ t74_l622
  (is
   ((fn
     [_]
@@ -601,10 +619,10 @@
          (color-of :red))
         (every?
          (fn*
-          [p1__11200#]
+          [p1__78798#]
           (re-find
            #"not found in dataset.*not a color either"
-           (message p1__11200#)))
+           (message p1__78798#)))
          ["face" "fff" "E74C3C"])
         (re-find #"not found in dataset" (message :nosuch))
         (not (re-find #"not a color" (message :nosuch)))
@@ -614,14 +632,14 @@
         (= 1 (group-count by-keyword "red"))
         (= 2 (group-count by-string {:column "red"}))
         (= 1 (group-count by-string {:value "red"})))))))
-   v73_l603)))
+   v73_l620)))
 
 
-(def v76_l683 colored-pose)
+(def v76_l700 colored-pose)
 
 
 (deftest
- t77_l685
+ t77_l702
  (is
   ((fn
     [_]
@@ -634,11 +652,11 @@
       (= 2 (count (:groups layer)))
       (= ["a" "b"] (mapv :label (:groups layer)))
       (some? (:legend plan)))))
-   v76_l683)))
+   v76_l700)))
 
 
 (def
- v79_l704
+ v79_l721
  (->
   {:dose [1 2 3],
    :response [4 5 6],
@@ -647,7 +665,7 @@
 
 
 (deftest
- t80_l707
+ t80_l724
  (is
   ((fn
     [fr]
@@ -656,11 +674,11 @@
      (and
       (= 1 (count (:groups layer)))
       (= 3 (count (:colors (first (:groups layer))))))))
-   v79_l704)))
+   v79_l721)))
 
 
 (def
- v82_l728
+ v82_l745
  (def
   numeric-color-pose
   (->
@@ -668,11 +686,11 @@
    (pj/lay-point :dose :response {:color :val}))))
 
 
-(def v83_l734 numeric-color-pose)
+(def v83_l751 numeric-color-pose)
 
 
 (deftest
- t84_l736
+ t84_l753
  (is
   ((fn
     [_]
@@ -685,11 +703,11 @@
       (= 1 (count (:groups layer)))
       (= :continuous (:type (:legend plan)))
       (= 20 (count (:stops (:legend plan)))))))
-   v83_l734)))
+   v83_l751)))
 
 
 (def
- v86_l759
+ v86_l776
  (def
   study-data
   {:subject [1 1 1 2 2 2 3 3 3],
@@ -698,17 +716,17 @@
 
 
 (def
- v88_l768
+ v88_l785
  (def
   study-continuous-pose
   (-> study-data (pj/lay-line :day :score {:color :subject}))))
 
 
-(def v89_l772 study-continuous-pose)
+(def v89_l789 study-continuous-pose)
 
 
 (deftest
- t90_l774
+ t90_l791
  (is
   ((fn
     [_]
@@ -720,11 +738,11 @@
      (and
       (= 1 (count (:groups layer)))
       (= :continuous (:type (:legend plan))))))
-   v89_l772)))
+   v89_l789)))
 
 
 (def
- v92_l787
+ v92_l804
  (def
   study-categorical-pose
   (->
@@ -735,11 +753,11 @@
     {:color :subject, :color-type :categorical}))))
 
 
-(def v93_l792 study-categorical-pose)
+(def v93_l809 study-categorical-pose)
 
 
 (deftest
- t94_l794
+ t94_l811
  (is
   ((fn
     [_]
@@ -751,11 +769,11 @@
      (and
       (= 3 (count (:groups layer)))
       (= 3 (count (:entries (:legend plan)))))))
-   v93_l792)))
+   v93_l809)))
 
 
 (def
- v96_l810
+ v96_l827
  (->
   {:subject [1 1 1 2 2 2 3 3 3],
    :day [1 2 3 1 2 3 1 2 3],
@@ -766,18 +784,18 @@
 
 
 (deftest
- t97_l818
+ t97_l835
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:lines s)) (pos? (:points s)))))
-   v96_l810)))
+   v96_l827)))
 
 
 (def
- v99_l828
+ v99_l845
  (def
   grouped-data
   {:dose [1 2 3 4 5 6],
@@ -786,17 +804,17 @@
 
 
 (def
- v100_l833
+ v100_l850
  (def
   explicit-group-pose
   (-> grouped-data (pj/lay-point :dose :response {:group :g}))))
 
 
-(def v101_l837 explicit-group-pose)
+(def v101_l854 explicit-group-pose)
 
 
 (deftest
- t102_l839
+ t102_l856
  (is
   ((fn
     [_]
@@ -806,11 +824,11 @@
       layer
       (-> plan :panels first :layers first)]
      (and (= 2 (count (:groups layer))) (nil? (:legend plan)))))
-   v101_l837)))
+   v101_l854)))
 
 
 (def
- v104_l863
+ v104_l880
  (->
   grouped-data
   (pj/pose :dose :response)
@@ -819,18 +837,18 @@
 
 
 (deftest
- t105_l868
+ t105_l885
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 6 (:points s)) (= 1 (:lines s)))))
-   v104_l863)))
+   v104_l880)))
 
 
 (def
- v107_l874
+ v107_l891
  (->
   grouped-data
   (pj/pose :dose :response {:color :g})
@@ -839,21 +857,21 @@
 
 
 (deftest
- t108_l879
+ t108_l896
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 6 (:points s)) (= 2 (:lines s)))))
-   v107_l874)))
+   v107_l891)))
 
 
-(def v110_l925 (-> small-sample (pj/pose :hours :hours)))
+(def v110_l942 (-> small-sample (pj/pose :hours :hours)))
 
 
 (deftest
- t111_l928
+ t111_l945
  (is
   ((fn
     [v]
@@ -883,18 +901,18 @@
       (= :boxplot (mark-of (pj/pose dates :c :t)))
       (= :point (mark-of (pj/pose dates :c :k)))
       (= :point (mark-of (pj/pose dates :t :u))))))
-   v110_l925)))
+   v110_l942)))
 
 
 (def
- v113_l961
+ v113_l978
  (->
   (rdatasets/datasets-iris)
   (pj/matrix [:sepal-length :sepal-width])))
 
 
 (deftest
- t114_l964
+ t114_l981
  (is
   ((fn
     [v]
@@ -902,20 +920,20 @@
      [[:bar] [:point] [:point] [:bar]]
      (mapv
       (fn*
-       [p1__11201#]
-       (mapv :mark (-> p1__11201# :plan :panels first :layers)))
+       [p1__78799#]
+       (mapv :mark (-> p1__78799# :plan :panels first :layers)))
       (:sub-plots (pj/plan v)))))
-   v113_l961)))
+   v113_l978)))
 
 
-(def v116_l976 (def hist-pose (-> small-sample (pj/pose :hours))))
+(def v116_l993 (def hist-pose (-> small-sample (pj/pose :hours))))
 
 
-(def v117_l980 hist-pose)
+(def v117_l997 hist-pose)
 
 
 (deftest
- t118_l982
+ t118_l999
  (is
   ((fn
     [v]
@@ -924,11 +942,11 @@
      (and
       (pos? (:polygons (pj/svg-summary v)))
       (= :bar (:mark layer)))))
-   v117_l980)))
+   v117_l997)))
 
 
 (def
- v120_l1000
+ v120_l1017
  (def
   temporal-hist-pose
   (->
@@ -941,11 +959,11 @@
    (pj/pose :date))))
 
 
-(def v121_l1005 temporal-hist-pose)
+(def v121_l1022 temporal-hist-pose)
 
 
 (deftest
- t122_l1007
+ t122_l1024
  (is
   ((fn
     [v]
@@ -955,17 +973,17 @@
      (and
       (pos? (:polygons (pj/svg-summary v)))
       (= :bar (:mark layer)))))
-   v121_l1005)))
+   v121_l1022)))
 
 
-(def v124_l1020 (def count-pose (-> animals (pj/pose :animal))))
+(def v124_l1037 (def count-pose (-> animals (pj/pose :animal))))
 
 
-(def v125_l1024 count-pose)
+(def v125_l1041 count-pose)
 
 
 (deftest
- t126_l1026
+ t126_l1043
  (is
   ((fn
     [v]
@@ -974,19 +992,19 @@
      (and
       (= 4 (:polygons (pj/svg-summary v)))
       (= :rect (:mark layer)))))
-   v125_l1024)))
+   v125_l1041)))
 
 
 (def
- v128_l1044
+ v128_l1061
  (def count-pose-on-y (-> animals (pj/pose {:y :animal}))))
 
 
-(def v129_l1048 count-pose-on-y)
+(def v129_l1065 count-pose-on-y)
 
 
 (deftest
- t130_l1050
+ t130_l1067
  (is
   ((fn
     [v]
@@ -999,14 +1017,14 @@
       (= 4 (:polygons (pj/svg-summary v)))
       (= :rect (:mark layer))
       (= "animal" (:y-label plan)))))
-   v129_l1048)))
+   v129_l1065)))
 
 
-(def v132_l1073 (-> animals (pj/lay-point {:y :count})))
+(def v132_l1090 (-> animals (pj/lay-point {:y :count})))
 
 
 (deftest
- t133_l1076
+ t133_l1093
  (is
   ((fn
     [v]
@@ -1016,14 +1034,14 @@
       (= "animal" (:x-label plan))
       (= "count" (:y-label plan))
       (= 4 (:points (pj/svg-summary v))))))
-   v132_l1073)))
+   v132_l1090)))
 
 
-(def v135_l1087 (-> animals (pj/lay-bar {:y :animal})))
+(def v135_l1104 (-> animals (pj/lay-bar {:y :animal})))
 
 
 (deftest
- t136_l1090
+ t136_l1107
  (is
   ((fn
     [v]
@@ -1034,19 +1052,19 @@
       (=
        (:polygons (pj/svg-summary count-pose-on-y))
        (:polygons (pj/svg-summary v))))))
-   v135_l1087)))
+   v135_l1104)))
 
 
 (def
- v138_l1100
+ v138_l1117
  (def num-num-pose (-> small-sample (pj/pose :hours :score))))
 
 
-(def v139_l1103 num-num-pose)
+(def v139_l1120 num-num-pose)
 
 
 (deftest
- t140_l1105
+ t140_l1122
  (is
   ((fn
     [v]
@@ -1055,11 +1073,11 @@
      (and
       (= 5 (:points (pj/svg-summary v)))
       (= :point (:mark layer)))))
-   v139_l1103)))
+   v139_l1120)))
 
 
 (def
- v142_l1120
+ v142_l1137
  (def
   ts-line-pose
   (->
@@ -1071,11 +1089,11 @@
    (pj/pose :date :val))))
 
 
-(def v143_l1125 ts-line-pose)
+(def v143_l1142 ts-line-pose)
 
 
 (deftest
- t144_l1127
+ t144_l1144
  (is
   ((fn
     [v]
@@ -1094,11 +1112,11 @@
          :val [10 25 18]}
         (pj/pose :date :val)
         pj/plot)))))
-   v143_l1125)))
+   v143_l1142)))
 
 
 (def
- v146_l1147
+ v146_l1164
  (def
   boxplot-pose
   (->
@@ -1107,11 +1125,11 @@
    (pj/pose :species :val))))
 
 
-(def v147_l1152 boxplot-pose)
+(def v147_l1169 boxplot-pose)
 
 
 (deftest
- t148_l1154
+ t148_l1171
  (is
   ((fn
     [v]
@@ -1121,11 +1139,11 @@
       (pos? (:lines (pj/svg-summary v)))
       (= :boxplot (:mark layer))
       (= 3 (count (:boxes layer))))))
-   v147_l1152)))
+   v147_l1169)))
 
 
 (def
- v150_l1169
+ v150_l1186
  (def
   horizontal-boxplot-pose
   (->
@@ -1134,11 +1152,11 @@
    (pj/pose :val :species))))
 
 
-(def v151_l1174 horizontal-boxplot-pose)
+(def v151_l1191 horizontal-boxplot-pose)
 
 
 (deftest
- t152_l1176
+ t152_l1193
  (is
   ((fn
     [v]
@@ -1149,14 +1167,14 @@
       (pos? (:lines (pj/svg-summary v)))
       (= :boxplot (:mark layer))
       (= 3 (count (:boxes layer))))))
-   v151_l1174)))
+   v151_l1191)))
 
 
-(def v154_l1193 scatter-pose)
+(def v154_l1210 scatter-pose)
 
 
 (deftest
- t155_l1195
+ t155_l1212
  (is
   ((fn
     [_]
@@ -1165,25 +1183,25 @@
      (and
       (== 0.8 (first (:x-domain p)))
       (== 5.2 (second (:x-domain p))))))
-   v154_l1193)))
+   v154_l1210)))
 
 
-(def v157_l1223 bar-pose)
+(def v157_l1240 bar-pose)
 
 
 (deftest
- t158_l1225
+ t158_l1242
  (is
   ((fn
     [_]
     (let
      [p (-> bar-pose pj/plan :panels first)]
      (<= (first (:y-domain p)) 0)))
-   v157_l1223)))
+   v157_l1240)))
 
 
 (deftest
- t159_l1233
+ t159_l1250
  (is
   ((fn
     [_]
@@ -1196,11 +1214,11 @@
       :panels
       first
       :y-domain)))
-   v157_l1223)))
+   v157_l1240)))
 
 
 (deftest
- t160_l1243
+ t160_l1260
  (is
   ((fn
     [_]
@@ -1214,11 +1232,11 @@
       first
       :y-domain
       first)))
-   v157_l1223)))
+   v157_l1240)))
 
 
 (def
- v162_l1257
+ v162_l1274
  (def
   fill-pose
   (->
@@ -1226,25 +1244,25 @@
    (pj/lay-bar :x {:position :fill, :color :g}))))
 
 
-(def v163_l1262 fill-pose)
+(def v163_l1279 fill-pose)
 
 
 (deftest
- t164_l1264
+ t164_l1281
  (is
   ((fn
     [_]
     (let
      [d (:y-domain (-> fill-pose pj/plan :panels first))]
      (and (== 0.0 (first d)) (== 1.0 (second d)))))
-   v163_l1262)))
+   v163_l1279)))
 
 
-(def v166_l1301 scatter-pose)
+(def v166_l1318 scatter-pose)
 
 
 (deftest
- t167_l1303
+ t167_l1320
  (is
   ((fn
     [_]
@@ -1256,11 +1274,11 @@
       (=
        ["2.0" "2.5" "3.0" "3.5" "4.0" "4.5" "5.0"]
        (:labels (:y-ticks p))))))
-   v166_l1301)))
+   v166_l1318)))
 
 
 (def
- v169_l1319
+ v169_l1336
  (def
   log-scale-pose
   (->
@@ -1269,11 +1287,11 @@
    (pj/scale :x :log))))
 
 
-(def v170_l1325 log-scale-pose)
+(def v170_l1342 log-scale-pose)
 
 
 (deftest
- t171_l1327
+ t171_l1344
  (is
   ((fn
     [_]
@@ -1282,25 +1300,25 @@
      (and
       (= [0.1 1.0 10.0 100.0 1000.0] (:values (:x-ticks p)))
       (= ["0.1" "1" "10" "100" "1000"] (:labels (:x-ticks p))))))
-   v170_l1325)))
+   v170_l1342)))
 
 
-(def v173_l1342 bar-pose)
+(def v173_l1359 bar-pose)
 
 
 (deftest
- t174_l1344
+ t174_l1361
  (is
   ((fn
     [_]
     (let
      [p (-> bar-pose pj/plan :panels first)]
      (= ["cat" "dog" "bird" "fish"] (:values (:x-ticks p)))))
-   v173_l1342)))
+   v173_l1359)))
 
 
 (def
- v176_l1364
+ v176_l1381
  (def
   iris-label-pose
   (->
@@ -1308,11 +1326,11 @@
    (pj/lay-point :sepal-length :sepal-width))))
 
 
-(def v177_l1368 iris-label-pose)
+(def v177_l1385 iris-label-pose)
 
 
 (deftest
- t178_l1370
+ t178_l1387
  (is
   ((fn
     [_]
@@ -1328,28 +1346,28 @@
         (pj/lay-point "cost-benefit" "unit_price")
         pj/plan
         ((juxt :x-label :y-label)))))))
-   v177_l1368)))
+   v177_l1385)))
 
 
-(def v180_l1386 (def x-only-pose (-> small-sample (pj/pose :hours))))
+(def v180_l1403 (def x-only-pose (-> small-sample (pj/pose :hours))))
 
 
-(def v181_l1389 x-only-pose)
+(def v181_l1406 x-only-pose)
 
 
 (deftest
- t182_l1391
+ t182_l1408
  (is
   ((fn
     [_]
     (let
      [plan (pj/plan x-only-pose)]
      (and (= "hours" (:x-label plan)) (= "count" (:y-label plan)))))
-   v181_l1389)))
+   v181_l1406)))
 
 
 (def
- v184_l1399
+ v184_l1416
  (def
   explicit-label-pose
   (->
@@ -1358,11 +1376,11 @@
    (pj/options {:x-label "Length (cm)", :y-label "Width (cm)"}))))
 
 
-(def v185_l1404 explicit-label-pose)
+(def v185_l1421 explicit-label-pose)
 
 
 (deftest
- t186_l1406
+ t186_l1423
  (is
   ((fn
     [_]
@@ -1371,41 +1389,41 @@
      (and
       (= "Length (cm)" (:x-label plan))
       (= "Width (cm)" (:y-label plan)))))
-   v185_l1404)))
+   v185_l1421)))
 
 
-(def v188_l1420 colored-pose)
+(def v188_l1437 colored-pose)
 
 
 (deftest
- t189_l1422
+ t189_l1439
  (is
   ((fn
     [_]
     (let
      [leg (:legend (pj/plan colored-pose))]
      (and (= :g (:title leg)) (= 2 (count (:entries leg))))))
-   v188_l1420)))
+   v188_l1437)))
 
 
-(def v191_l1434 scatter-pose)
-
-
-(deftest
- t192_l1436
- (is ((fn [_] (nil? (:legend (pj/plan scatter-pose)))) v191_l1434)))
-
-
-(def v194_l1441 fixed-color-pose)
+(def v191_l1451 scatter-pose)
 
 
 (deftest
- t195_l1443
- (is ((fn [_] (nil? (:legend (pj/plan fixed-color-pose)))) v194_l1441)))
+ t192_l1453
+ (is ((fn [_] (nil? (:legend (pj/plan scatter-pose)))) v191_l1451)))
+
+
+(def v194_l1458 fixed-color-pose)
+
+
+(deftest
+ t195_l1460
+ (is ((fn [_] (nil? (:legend (pj/plan fixed-color-pose)))) v194_l1458)))
 
 
 (def
- v197_l1448
+ v197_l1465
  (def
   continuous-color-pose
   (->
@@ -1413,22 +1431,22 @@
    (pj/lay-point :x :y {:color :val}))))
 
 
-(def v198_l1452 continuous-color-pose)
+(def v198_l1469 continuous-color-pose)
 
 
 (deftest
- t199_l1454
+ t199_l1471
  (is
   ((fn
     [_]
     (let
      [leg (:legend (pj/plan continuous-color-pose))]
      (and (= :continuous (:type leg)) (= 20 (count (:stops leg))))))
-   v198_l1452)))
+   v198_l1469)))
 
 
 (def
- v201_l1467
+ v201_l1484
  (def
   size-legend-pose
   (->
@@ -1436,11 +1454,11 @@
    (pj/lay-point :x :y {:size :s}))))
 
 
-(def v202_l1471 size-legend-pose)
+(def v202_l1488 size-legend-pose)
 
 
 (deftest
- t203_l1473
+ t203_l1490
  (is
   ((fn
     [_]
@@ -1462,20 +1480,20 @@
         :size-legend
         :entries
         count)))))
-   v202_l1471)))
+   v202_l1488)))
 
 
-(def v205_l1494 scatter-pose)
+(def v205_l1511 scatter-pose)
 
 
 (deftest
- t206_l1496
+ t206_l1513
  (is
-  ((fn [_] (nil? (:size-legend (pj/plan scatter-pose)))) v205_l1494)))
+  ((fn [_] (nil? (:size-legend (pj/plan scatter-pose)))) v205_l1511)))
 
 
 (def
- v208_l1505
+ v208_l1522
  (def
   alpha-legend-pose
   (->
@@ -1483,11 +1501,11 @@
    (pj/lay-point :x :y {:alpha :a}))))
 
 
-(def v209_l1509 alpha-legend-pose)
+(def v209_l1526 alpha-legend-pose)
 
 
 (deftest
- t210_l1511
+ t210_l1528
  (is
   ((fn
     [_]
@@ -1497,27 +1515,27 @@
       (= :alpha (:type leg))
       (= :a (:title leg))
       (= 4 (count (:entries leg))))))
-   v209_l1509)))
+   v209_l1526)))
 
 
 (deftest
- t212_l1520
+ t212_l1537
  (is
-  ((fn [_] (nil? (:alpha-legend (pj/plan scatter-pose)))) v209_l1509)))
+  ((fn [_] (nil? (:alpha-legend (pj/plan scatter-pose)))) v209_l1526)))
 
 
 (def
- v214_l1528
+ v214_l1545
  (def
   shape-legend-pose
   (-> grouped-data (pj/lay-point :dose :response {:shape :g}))))
 
 
-(def v215_l1532 shape-legend-pose)
+(def v215_l1549 shape-legend-pose)
 
 
 (deftest
- t216_l1534
+ t216_l1551
  (is
   ((fn
     [_]
@@ -1533,14 +1551,14 @@
          (pj/lay-point :dose :response {:shape :g, :color :g})
          pj/plan)]
        (and (some? (:legend both)) (nil? (:shape-legend both)))))))
-   v215_l1532)))
+   v215_l1549)))
 
 
-(def v218_l1556 scatter-pose)
+(def v218_l1573 scatter-pose)
 
 
 (def
- v219_l1558
+ v219_l1575
  (def
   full-layout-pose
   (->
@@ -1549,11 +1567,11 @@
    (pj/options {:title "My Plot"}))))
 
 
-(def v220_l1565 full-layout-pose)
+(def v220_l1582 full-layout-pose)
 
 
 (deftest
- t221_l1567
+ t221_l1584
  (is
   ((fn
     [_]
@@ -1564,14 +1582,14 @@
       (pos? (get-in full [:layout :title-pad]))
       (zero? (get-in bare [:layout :legend-w]))
       (= 100 (get-in full [:layout :legend-w])))))
-   v220_l1565)))
+   v220_l1582)))
 
 
-(def v223_l1590 scatter-pose)
+(def v223_l1607 scatter-pose)
 
 
 (deftest
- t224_l1592
+ t224_l1609
  (is
   ((fn
     [_]
@@ -1607,7 +1625,7 @@
         (=
          [:single :single]
          (mapv
-          (fn* [p1__11202#] (get-in p1__11202# [:plan :layout-type]))
+          (fn* [p1__78800#] (get-in p1__78800# [:plan :layout-type]))
           (:sub-plots plan)))))
       (:composite?
        (pj/plan
@@ -1617,29 +1635,29 @@
          (pj/facet :species {:cols 2}))))
       (:composite?
        (pj/plan (pj/arrange [scatter-pose scatter-pose]))))))
-   v223_l1590)))
+   v223_l1607)))
 
 
 (def
- v226_l1621
+ v226_l1638
  (def normal-pose (-> animals (pj/lay-bar :animal :count))))
 
 
-(def v227_l1625 normal-pose)
+(def v227_l1642 normal-pose)
 
 
 (def
- v228_l1627
+ v228_l1644
  (def
   flip-pose
   (-> animals (pj/lay-bar :animal :count) (pj/coord :flip))))
 
 
-(def v229_l1632 flip-pose)
+(def v229_l1649 flip-pose)
 
 
 (deftest
- t230_l1634
+ t230_l1651
  (is
   ((fn
     [v]
@@ -1654,32 +1672,32 @@
       (not (:categorical? (:y-ticks np)))
       (not (:categorical? (:x-ticks fp)))
       (true? (:categorical? (:y-ticks fp))))))
-   v229_l1632)))
+   v229_l1649)))
 
 
 (def
- v232_l1655
+ v232_l1672
  (def
   flipped-labels-pose
   (-> small-sample (pj/lay-point :hours :score) (pj/coord :flip))))
 
 
-(def v233_l1660 flipped-labels-pose)
+(def v233_l1677 flipped-labels-pose)
 
 
 (deftest
- t234_l1662
+ t234_l1679
  (is
   ((fn
     [_]
     (let
      [plan (pj/plan flipped-labels-pose)]
      (and (= "score" (:x-label plan)) (= "hours" (:y-label plan)))))
-   v233_l1660)))
+   v233_l1677)))
 
 
 (def
- v236_l1679
+ v236_l1696
  (def
   multi-pose
   (->
@@ -1689,11 +1707,11 @@
    (pj/lay-smooth {:stat :linear-model}))))
 
 
-(def v237_l1685 multi-pose)
+(def v237_l1702 multi-pose)
 
 
 (deftest
- t238_l1687
+ t238_l1704
  (is
   ((fn
     [v]
@@ -1703,11 +1721,11 @@
       (= 5 (:points s))
       (= 1 (:lines s))
       (= 2 (count (:layers p))))))
-   v237_l1685)))
+   v237_l1702)))
 
 
 (def
- v240_l1706
+ v240_l1723
  (def
   two-columns-pose
   (->
@@ -1717,11 +1735,11 @@
    (pj/lay-point {:y :petal-width}))))
 
 
-(def v241_l1712 two-columns-pose)
+(def v241_l1729 two-columns-pose)
 
 
 (deftest
- t242_l1714
+ t242_l1731
  (is
   ((fn
     [_]
@@ -1733,11 +1751,11 @@
        (mapv :label (:entries (:legend plan))))
       (= "sepal length" (:x-label plan))
       (= "sepal width, petal width" (:y-label plan)))))
-   v241_l1712)))
+   v241_l1729)))
 
 
 (def
- v244_l1726
+ v244_l1743
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length)
@@ -1746,7 +1764,7 @@
 
 
 (deftest
- t245_l1731
+ t245_l1748
  (is
   ((fn
     [v]
@@ -1764,10 +1782,10 @@
       (=
        ["setosa" "versicolor" "virginica"]
        (mapv :label (:entries (:legend (pj/plan by-column))))))))
-   v244_l1726)))
+   v244_l1743)))
 
 
 (def
- v247_l1749
+ v247_l1766
  (kind/mermaid
   "\ngraph TD\n  POSE[\"pose + options\"]\n  POSE --> CT[\"Column types\"]\n  POSE --> AE[\"Aesthetics\"]\n  CT --> GR[\"Grouping\"]\n  AE --> GR\n  CT --> ME[\"Layer type\"]\n  GR --> STATS[\"Statistics\"]\n  ME --> STATS\n\n  STATS --> DOM[\"Domains\"]\n  DOM --> TK[\"Ticks\"]\n\n  POSE --> LBL[\"Axis labels\"]\n  AE --> LEG[\"Color legend\"]\n  AE --> SLEG[\"Size legend\"]\n  AE --> ALEG[\"Alpha legend\"]\n  AE --> SHLEG[\"Shape legend\"]\n\n  DOM --> LAYOUT[\"Layout\"]\n  LBL --> LAYOUT\n  LEG --> LAYOUT\n  SLEG --> LAYOUT\n  ALEG --> LAYOUT\n  SHLEG --> LAYOUT\n\n  DOM --> PLOT[\"Rendered plot\"]\n  TK --> PLOT\n  LBL --> PLOT\n  LEG --> PLOT\n  SLEG --> PLOT\n  ALEG --> PLOT\n  SHLEG --> PLOT\n  LAYOUT --> PLOT\n  STATS --> PLOT\n\n  style POSE fill:#e8f5e9\n  style PLOT fill:#fff3e0\n  style STATS fill:#e3f2fd\n  style DOM fill:#e3f2fd\n"))

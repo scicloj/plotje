@@ -444,7 +444,7 @@
 ;; that name something rather than measure it. `:x-type`, `:y-type` and
 ;; `:color-type` override the inference for one axis or one mapping:
 
-(-> {:year [2020 2021 2022 2023] :revenue [10 20 30 40]}
+(-> {:year [2020 2021 2023] :revenue [10 20 40]}
     (pj/lay-bar :year :revenue {:x-type :categorical}))
 
 (kind/test-last
@@ -454,13 +454,14 @@
                           first
                           :x-ticks)]
             (and (true? (:categorical? ticks))
-                 (= ["2020" "2021" "2022" "2023"] (vec (:labels ticks))))))])
+                 (= ["2020" "2021" "2023"] (vec (:labels ticks))))))])
 
-;; Without the override the same call reads `:year` as a quantity and
-;; draws bars along a continuous axis, ticked at the round numbers a
-;; numerical axis is ticked at rather than at one per year:
+;; Each year in the data is a category with a band of its own, side by
+;; side. Without the override the same call reads `:year` as a quantity
+;; and places each bar at its value along a continuous axis, so the
+;; year missing from the data leaves a gap at 2022:
 
-(-> {:year [2020 2021 2022 2023] :revenue [10 20 30 40]}
+(-> {:year [2020 2021 2023] :revenue [10 20 40]}
     (pj/lay-bar :year :revenue))
 
 (kind/test-last
@@ -481,7 +482,7 @@
                        :groups
                        count))]
       (and (false? (:categorical? ticks))
-           (contains? (set (:labels ticks)) "2020.5")
+           (= ["2020" "2021" "2022" "2023"] (vec (:labels ticks)))
            ;; The same override on :color: one group shaded from a
            ;; gradient without it, one group per year with it.
            (= 1 (groups {:color :year}))

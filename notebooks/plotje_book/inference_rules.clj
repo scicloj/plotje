@@ -459,8 +459,8 @@ hour-bar-pose
                 :panels
                 first
                 :x-domain))
-         ;; Without the override: four bars on a numerical axis ticked
-         ;; every half hour.
+         ;; Without the override: four bars on a numerical axis, ticked
+         ;; once per hour.
          (let [plain (pj/lay-bar {:hour [9 10 11 12] :count [5 8 12 7]} :hour :count)
                ticks (-> plain
                          pj/plan
@@ -469,15 +469,32 @@ hour-bar-pose
                          :x-ticks)]
            (and (= 4 (:polygons (pj/svg-summary plain)))
                 (false? (:categorical? ticks))
-                (= ["8.5" "9.0" "9.5" "10.0" "10.5" "11.0" "11.5" "12.0" "12.5"]
-                   (:labels ticks))))))])
+                (= ["9" "10" "11" "12"]
+                   (:labels ticks))))
+         ;; With hour 11 missing: a gap at 11 on the numerical axis, and
+         ;; three adjacent bands with the override.
+         (let [gappy {:hour [9 10 12] :count [5 8 7]}]
+           (and (= ["9" "10" "11" "12"]
+                   (-> (pj/lay-bar gappy :hour :count)
+                       pj/plan
+                       :panels
+                       first
+                       :x-ticks
+                       :labels))
+                (= ["9" "10" "12"]
+                   (-> (pj/lay-bar gappy :hour :count {:x-type :categorical})
+                       pj/plan
+                       :panels
+                       first
+                       :x-domain))))))])
 
 ;; Four bars at discrete hour bands. Without the override the bars are
-;; drawn along a numerical axis, ticked every half hour rather than
-;; once per hour; with the override, the column is read as categorical
-;; (values cast to strings for display). The same override exists for
-;; `:y-type` and for `:color-type` (see the Grouping section below for
-;; a `:color-type` example).
+;; drawn along a numerical axis, where an hour missing from the data
+;; leaves a gap at its place; with the override, the column is read as
+;; categorical (values cast to strings for display), and each hour in
+;; the data gets a band of its own, side by side. The same override
+;; exists for `:y-type` and for `:color-type` (see the Grouping section
+;; below for a `:color-type` example).
 
 ;; ## Aesthetic Resolution
 ;;
@@ -1284,9 +1301,9 @@ fill-pose
 ;;   Where every value the axis reads is a whole number, so are the
 ;;   ticks: a column of 0, 1, 2 and 3 is ticked 0, 1, 2, 3 rather than at
 ;;   the halves the interval rule would otherwise reach for on so short a
-;;   span. Along a numerical axis the two edges of a bar are read as
-;;   well, and the edges are rarely whole, which is why the bars at hours
-;;   9 to 12 above were ticked every half hour
+;;   span. A bar along a numerical axis counts at the value it stands
+;;   at, not at its two edges, so the bars at hours 9 to 12 above are
+;;   ticked once per hour
 ;; - **Log** -- 1-2-5 nice numbers: powers of 10 when at least three
 ;;   of them fall inside the domain, otherwise intermediates at 1-2-5
 ;;   or 1-2-3-5 multiples per decade

@@ -55,14 +55,30 @@
     (->ldt v)
     v))
 
+(defn unread-kind
+  "What kind of `java.time` value `v` is, where a temporal axis does not
+   read it, or nil.
+
+   - `:time-of-day` -- a `LocalTime` or `OffsetTime`: a time with no date.
+   - `:duration` -- a `Duration` or `Period`: a length of time.
+   - `:period` -- anything else temporal that `readings` does not cover,
+     such as a `YearMonth`, a `Year` or a `MonthDay`: a stretch of time
+     rather than a moment.
+
+   The last case is asked of anything temporal, so a new type of that
+   kind is reported rather than read as a category in silence."
+  [v]
+  (cond
+    (temporal-value? v) nil
+    (or (instance? java.time.LocalTime v)
+        (instance? java.time.OffsetTime v)) :time-of-day
+    (instance? java.time.temporal.TemporalAmount v) :duration
+    (instance? java.time.temporal.Temporal v) :period
+    :else nil))
+
 (defn names-a-period?
   "True of a `java.time` value that names a stretch of time rather than
    a moment -- a `YearMonth`, a `Year`, a `MonthDay` -- and so has no
-   instant of its own for an axis to place it at.
-
-   Asked of anything temporal that `readings` does not cover, so a new
-   type of this kind is reported rather than read as a category in
-   silence."
+   instant of its own for an axis to place it at."
   [v]
-  (and (instance? java.time.temporal.Temporal v)
-       (not (temporal-value? v))))
+  (= :period (unread-kind v)))

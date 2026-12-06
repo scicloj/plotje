@@ -139,7 +139,9 @@
    are drawn whole, and reports the extent before that as
    `:x-data-extent` / `:y-data-extent`. The half-step is padding for
    this purpose, so that extent is read instead: a grid at 1 and 2 is
-   ticked 1, 2 rather than 0.4, 0.6, ... 2.6.
+   ticked 1, 2 rather than 0.4, 0.6, ... 2.6. A bar at a numerical x
+   widens its domain by half a bar each side and reports
+   `:x-data-extent` for the same reason.
 
    A `:domain` the writer set is read too: it is where the axis ends,
    so a fractional one is a fractional axis whatever the data does.
@@ -372,10 +374,16 @@
    `shared` is the extent `:share-scales` computed across the cells of
    a composite, or nil, and stands in for the extent this panel's own
    layers give -- see `collect-domain`. A `:fill` axis is left alone:
-   it is normalized to 0 to 1 and reads no column extent at all."
+   it is normalized to 0 to 1 and reads no column extent at all.
+
+   `shared-anchors` are the anchors of that share group: ends of the
+   shared extent another cell keeps unpadded, such as a bar's zero.
+   This panel keeps them unpadded too, so the cells reach one domain."
   ([plan-layers scale-spec padding temporal?]
-   (compute-global-y-domain plan-layers scale-spec padding temporal? nil))
+   (compute-global-y-domain plan-layers scale-spec padding temporal? nil nil))
   ([plan-layers scale-spec padding temporal? shared]
+   (compute-global-y-domain plan-layers scale-spec padding temporal? shared nil))
+  ([plan-layers scale-spec padding temporal? shared shared-anchors]
    (let [fill-layers (filter #(= :fill (:position %)) plan-layers)
          stack-layers (filter #(= :stack (:position %)) plan-layers)
          log? (= :log (:type scale-spec))
@@ -385,7 +393,8 @@
          y-categorical? (and (seq plan-layers)
                              (let [d (some :y-domain plan-layers)]
                                (boolean (and d (seq d) (not (number? (first d)))))))
-         wanted (include-anchors :y scale-spec (not y-categorical?) temporal?)
+         wanted (concat (include-anchors :y scale-spec (not y-categorical?) temporal?)
+                        (when-not y-categorical? shared-anchors))
         ;; A mark measured from zero whose values run along `:x` asks
         ;; for zero on that axis instead -- see `baseline-along-x?`.
          needs-zero? (and (not log?)
@@ -3237,16 +3246,19 @@
         x-found (axis-domain :x x-scale-spec
                              (collect-domain local-srs :x-domain x-scale-spec padding
                                              (some? x-temp-ext) (:x shared-domains)
-                                             (when (and (not= :log (:type x-scale-spec))
-                                                        (some baseline-along-x?
-                                                              (filter x-informs? local-plan-layers)))
-                                               [0.0]))
+                                             (concat
+                                              (when (and (not= :log (:type x-scale-spec))
+                                                         (some baseline-along-x?
+                                                               (filter x-informs? local-plan-layers)))
+                                                [0.0])
+                                              (:x-anchors shared-domains)))
                              (some? x-temp-ext))
         x-dom (or x-found [0 1])
         y-found (axis-domain :y y-scale-spec
                                (or (compute-global-y-domain domain-layers y-scale-spec padding
                                                             (some? y-temp-ext)
-                                                            (:y shared-domains))
+                                                            (:y shared-domains)
+                                                            (:y-anchors shared-domains))
                                    ;; A panel whose every layer sits in a
                                    ;; drawing-space frame has no layer to
                                    ;; read a y extent from.
@@ -3257,11 +3269,13 @@
                                      (collect-domain local-srs-y :y-domain y-scale-spec padding
                                                      (some? y-temp-ext)
                                                      (:y shared-domains)
-                                                     (when (and (not= :log (:type y-scale-spec))
-                                                                (some #(and (zero-baseline-marks (:mark %))
-                                                                            (not (baseline-along-x? %)))
-                                                                      (filter y-informs? local-plan-layers)))
-                                                       [0.0]))))
+                                                     (concat
+                                                      (when (and (not= :log (:type y-scale-spec))
+                                                                 (some #(and (zero-baseline-marks (:mark %))
+                                                                             (not (baseline-along-x? %)))
+                                                                       (filter y-informs? local-plan-layers)))
+                                                        [0.0])
+                                                      (:y-anchors shared-domains)))))
                                (some? y-temp-ext))
         y-dom (or y-found [0 1])
         ;; Whether anything on this panel gives the axis a meaning in
@@ -3516,20 +3530,36 @@
    the drawn axes -- swapped back here under a flip or a ridgeline. A
    panel with no rows does not vote. An axis with no extent, or whose
    panels hold numbers and categories both, is left out."
-  [fitted has-ridgeline?]
-  (let [per-panel (for [p fitted
+  [fitted padded has-ridgeline?]
+  (let [swap? (fn [p] (not= (boolean has-ridgeline?) (= :flip (:coord p))))
+        per-panel (for [p fitted
                         :let [x (when (:x-votes? p true) (:x-dom p))
                               y (when (:y-votes? p true) (:y-dom p))]]
-                    (if (not= (boolean has-ridgeline?) (= :flip (:coord p)))
-                      [y x]
-                      [x y]))
+                    (if (swap? p) [y x] [x y]))
         pooled (fn [f] (let [e (pool-extents (map f per-panel))]
                          (when-not (= ::mixed e) e)))
         x (pooled first)
-        y (pooled second)]
+        y (pooled second)
+        ;; An end of a numeric extent that padding leaves where it is
+        ;; is an anchor: a bar's zero, an `:include`. Compared panel by
+        ;; panel, the unpadded domain against the padded one.
+        numeric-dom? (fn [d] (and (sequential? d) (= 2 (count d)) (number? (first d))))
+        ends (fn [u q]
+               (when (and (numeric-dom? u) (numeric-dom? q) (not= (vec u) (vec q)))
+                 (cond-> []
+                   (== (first u) (first q)) (conj (double (first u)))
+                   (== (second u) (second q)) (conj (double (second u))))))
+        per-panel-anchors (for [[u q] (map vector fitted padded)
+                                :let [ax (when (:x-votes? u true) (ends (:x-dom u) (:x-dom q)))
+                                      ay (when (:y-votes? u true) (ends (:y-dom u) (:y-dom q)))]]
+                            (if (swap? u) [ay ax] [ax ay]))
+        x-anchors (not-empty (vec (distinct (mapcat first per-panel-anchors))))
+        y-anchors (not-empty (vec (distinct (mapcat second per-panel-anchors))))]
     (cond-> {}
       x (assoc :x x)
-      y (assoc :y y))))
+      y (assoc :y y)
+      x-anchors (assoc :x-anchors x-anchors)
+      y-anchors (assoc :y-anchors y-anchors))))
 
 (declare draft->extents)
 
@@ -3652,7 +3682,14 @@
          shared-domains (let [x (:x-scale-domain opts)
                               y (:y-scale-domain opts)]
                           (when (or x y)
-                            (cond-> {} x (assoc :x x) y (assoc :y y))))
+                            (cond-> {} x (assoc :x x) y (assoc :y y)
+                                    ;; The anchors of the share group
+                                    ;; (`compositor/shared-extents`):
+                                    ;; ends of the pooled extent that a
+                                    ;; member keeps unpadded, kept so by
+                                    ;; every member.
+                                    (:x-shared-anchors opts) (assoc :x-anchors (:x-shared-anchors opts))
+                                    (:y-shared-anchors opts) (assoc :y-anchors (:y-shared-anchors opts)))))
          ;; A `:domain` one member of a share group specified is the
          ;; domain of every member (`compositor/shared-extents`), read
          ;; here as though this cell had specified it: exact, unpadded,
@@ -3773,10 +3810,11 @@
      ;; stops here: the cells of a composite sharing an axis are measured
      ;; before any of them is given the pooled extent.
      (if (::extents-only opts)
-       (drawn-extents (binding [*out* (java.io.StringWriter.)
-                                *err* (java.io.StringWriter.)]
-                        (domains-with nil (constantly nil)))
-                      has-ridgeline?)
+       (binding [*out* (java.io.StringWriter.)
+                 *err* (java.io.StringWriter.)]
+         (drawn-extents (domains-with nil (constantly nil))
+                        (domains-with (:domain-padding cfg) (constantly nil))
+                        has-ridgeline?))
              ;; Facet scale coordination: by default, faceted layouts share
              ;; one x-domain and one y-domain across all panels so panels
              ;; are visually comparable. The :share-scales opt controls which axes

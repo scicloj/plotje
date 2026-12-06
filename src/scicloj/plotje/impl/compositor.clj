@@ -62,6 +62,11 @@
    member's `:include`, report an error. A categorical `:domain` orders
    the pooled categories, as it orders the axis of one plot.
 
+   An end of the pooled extent that a member keeps unpadded -- reported
+   by `plan/draft->extents` as `:x-anchors` / `:y-anchors` -- is given
+   to every member as `:x-shared-anchors` / `:y-shared-anchors`, so a
+   bar's zero stays on the panel edge in the cells beside it too.
+
    One function with the facet's panels: both pool what is drawn and
    pad once. Until a stat's result is kept between the two passes, a
    sharing cell's stats run twice."
@@ -154,7 +159,23 @@
                     ;; A specified domain on an axis of numbers or dates
                     ;; is the group's domain, exactly: every member is
                     ;; planned as though it had specified it.
-                    exact (when (and the-domain (not categories?)) the-domain)]
+                    exact (when (and the-domain (not categories?)) the-domain)
+                    ;; An end of the pooled extent that one member keeps
+                    ;; unpadded -- a bar's zero, an `:include` -- is kept
+                    ;; unpadded by every member. Otherwise a point cell
+                    ;; beside a bar cell padded below zero, and the
+                    ;; settling pass (`settle-shared`) widened the bar
+                    ;; cell to match: both drew bars standing off the
+                    ;; panel edge, as neither does alone.
+                    anchors (when (and (seq pooled) (not categories?))
+                              (let [[lo hi] (map double pooled)
+                                    anchor-key (if (= :x (:axis (first ms))) :x-anchors :y-anchors)]
+                                (not-empty
+                                 (vec (distinct
+                                       (for [{:keys [path]} ms
+                                             a (get-in measured [path anchor-key])
+                                             :when (or (== a lo) (== a hi))]
+                                         a))))))]
                 (if (seq pooled)
                   (reduce (fn [m {:keys [path axis]}]
                             ;; An exact domain stands alone: handed the
@@ -164,8 +185,10 @@
                             (if exact
                               (assoc-in m [path (if (= axis :x) :x-shared-domain :y-shared-domain)]
                                         exact)
-                              (assoc-in m [path (if (= axis :x) :x-scale-domain :y-scale-domain)]
-                                        pooled)))
+                              (cond-> (assoc-in m [path (if (= axis :x) :x-scale-domain :y-scale-domain)]
+                                                pooled)
+                                anchors (assoc-in [path (if (= axis :x) :x-shared-anchors :y-shared-anchors)]
+                                                  anchors))))
                           m ms)
                   m)))
             {}

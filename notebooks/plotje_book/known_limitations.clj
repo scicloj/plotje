@@ -313,14 +313,6 @@
 ;;   `lay-text` and `lay-label`, draw each group as a layer of its own,
 ;;   and use `:dx` to shift the layer by a fraction of its band.
 ;;
-;; - `:jitter` keeps to the band only where the categories are on `:x`
-;;   and the axes are not flipped. With the categories on `:y`, or under
-;;   `(pj/coord :flip)`, each point moves along the value axis too, by up
-;;   to 5 drawing units each way, so it is drawn a little off its value.
-;;   Where jitter does keep to the band, it spreads the points over two
-;;   thirds of the band, and a number written for `:jitter` is ignored.
-;;   Workaround: put the categories on `:x`, unflipped.
-;;
 ;; - Stacked bars don't split positive and negative values;
 ;;   all-positive data works, but mixed-sign data stacks
 ;;   incorrectly.
@@ -438,24 +430,6 @@
            (not (dodges? pj/lay-label {:text :site}))
            (dodges? pj/lay-point {})
            (dodges? pj/lay-errorbar {:y-min :lo :y-max :hi}))))])
-
-(kind/test-last
- ;; Jitter: along the band alone for categories on :x, and along both axes
- ;; for categories on :y and under a flip.
- [(fn [_]
-    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
-          ;; how many distinct heights, or widths, the points are drawn at
-          places (fn [pose]
-                   (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
-                                       (pr-str (pj/plot pose)))]
-                     [(count (distinct (map second drawn)))
-                      (count (distinct (map last drawn)))]))
-          one? (fn [n] (= 1 n))
-          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
-      (and (= [false true] (mapv one? (places (upright true))))
-           (= [false false] (mapv one? (places (pj/lay-point data :value :category {:jitter true}))))
-           (= [false false] (mapv one? (places (pj/coord (upright true) :flip))))
-           (= (pj/plot (upright true)) (pj/plot (upright 10))))))])
 
 (kind/test-last
  ;; A 2D density with a :color column warns, and is computed from all rows.

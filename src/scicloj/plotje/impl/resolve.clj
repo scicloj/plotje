@@ -190,6 +190,22 @@
 
 ;; ---- Column Type Detection ----
 
+(def ^:private unplaced-datetime-datatypes
+  "The dtype-next datetime datatypes holding values a temporal axis
+   does not read: a time of day has no date, and a duration is a length
+   rather than a moment. `dt-dt/datetime-datatype?` answers true of
+   them, and typing such a column `:temporal` sent it to an epoch
+   conversion that fails, after `warn-unread-temporal!` had said it
+   would be drawn as categories. They are categorical, as an object
+   column of `YearMonth` values is."
+  #{:local-time :packed-local-time :duration :packed-duration})
+
+(defn- temporal-datatype?
+  "True of a column datatype a temporal axis reads."
+  [dt]
+  (and (dt-dt/datetime-datatype? dt)
+       (not (unplaced-datetime-datatypes dt))))
+
 (defn column-type
   "Classify a dataset column as `:categorical`, `:numerical`, or `:temporal`.
    The column name must literally match a column in the dataset."
@@ -211,7 +227,7 @@
       (let [dt (dtype/elemwise-datatype c)]
         (cond
           (#{:string :keyword :symbol :text} dt) :categorical
-          (dt-dt/datetime-datatype? dt) :temporal
+          (temporal-datatype? dt) :temporal
           :else :numerical))
 
       :else
@@ -230,7 +246,7 @@
           ;; Check dtype first to catch numeric columns
           (#{:float32 :float64 :int8 :int16 :int32 :int64} dt) :numerical
           ;; Check for temporal types via dtype-next metadata
-          (dt-dt/datetime-datatype? dt) :temporal
+          (temporal-datatype? dt) :temporal
           ;; A temporal type the dataset stores as :object -- a
           ;; java.util.Date, an OffsetDateTime. Asked of the one table
           ;; rather than named here: an OffsetDateTime was read as a
@@ -360,32 +376,51 @@
 ;; ---- Resolve Draft Layer ----
 
 (defn warn-unread-temporal!
-  "Report a column of values that name a stretch of time rather than a
-   moment, which an axis reads as categories.
+  "Report a column of `java.time` values that an axis cannot place on a
+   calendar, and so reads as categories.
 
    A `YearMonth` is the one a reader meets: grouping by month is what
    `->year-month` is for, and the column that comes back was drawn with
    one tick per value -- a hundred and eighty of them over fifteen
    years -- rather than on a calendar axis. `Year` and `MonthDay` are
-   the same shape.
+   the same shape. A `LocalTime` has no date, and a `Duration` is a
+   length rather than a moment.
 
-   Reported rather than converted. A `YearMonth` has no instant of its
-   own, so reading it as the first of the month is a decision, and one
-   the writer can make in a line. `dev-notes/backlog.md` holds the
-   question of whether Plotje should make it."
+   Reported rather than converted. Which instant such a value stands
+   for, or which unit a length is counted in, is a decision, and one
+   the writer can make in a line. The suggested line differs by kind,
+   since `.atDay` exists on `YearMonth` and `Year` only.
+   `dev-notes/backlog.md` holds the question of whether Plotje should
+   make it."
   [aesthetic ds col]
   (when-let [c (and col (ds col))]
     (when-let [v (first (remove nil? c))]
-      (when (temporal/names-a-period? v)
-        (println (str "Warning: " aesthetic " names the column " (pr-str col)
-                      ", which holds " (.getName (class v))
-                      ". That names a stretch of time rather than a moment, so"
-                      " it has no place on a calendar axis and is drawn as one"
-                      " tick per value. A temporal axis reads "
-                      temporal/accepted-names
-                      ". To place these on a calendar, map each to the day it"
-                      " starts: (tc/map-columns ds " (pr-str col) " [" (pr-str col)
-                      "] #(.atDay % 1))."))))))
+      (when-let [kind (temporal/unread-kind v)]
+        (let [cls (.getSimpleName (class v))
+              convert (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
+              [what hint]
+              (case kind
+                :time-of-day
+                ["a time of day with no date"
+                 (str "To place these on a calendar, join each to a date: "
+                      (convert "#(.atDate % (java.time.LocalDate/of 2000 1 1))") ".")]
+                :duration
+                ["a length of time rather than a moment"
+                 (str "To place these on a numerical axis, count each in one unit: "
+                      (convert (if (instance? java.time.Duration v)
+                                 "#(.toMinutes %)"
+                                 "#(.toTotalMonths %)")) ".")]
+                :period
+                ["a stretch of time rather than a moment"
+                 (if (or (instance? java.time.YearMonth v) (instance? java.time.Year v))
+                   (str "To place these on a calendar, map each to the day it starts: "
+                        (convert "#(.atDay % 1)") ".")
+                   "To place these on a calendar, map each to a date.")])]
+          (println (str "Warning: " aesthetic " names the column " (pr-str col)
+                        ", which holds " cls ". That is " what ", so"
+                        " it has no place on a calendar axis and is drawn as one"
+                        " tick per value. A temporal axis reads "
+                        temporal/accepted-names ". " hint)))))))
 
 (defn infer-column-types
   "Detect x and y column types (`:categorical`, `:numerical`, `:temporal`).

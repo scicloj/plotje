@@ -19,10 +19,6 @@
  ;; layouts. Set at 20px so dense 18-column facet grids still fit in
  ;; a 600px total width without tripping the check.
  :min-panel-size 20
- ;; Top/bottom legend layout: header pad + per-entry row height.
- ;; Previously hardcoded as magic numbers in compute-layout-dims.
- :legend-header-pad 20
- :legend-entry-height 18
 
  ;; Theme (visual identity — ggplot2-inspired with friendly feel)
  :theme {:bg "#E8E8E8" :grid "#F5F5F5" :font-size 11}

@@ -332,13 +332,38 @@
                            (and (= 1 (:panels s))
                                 (= 150 (:points s)))))])
 
-;; The offsets reach a third of the band to each side of its middle, and
-;; a number written for `:jitter` does not change that width.
+;; The offsets reach a third of the band to each side of its middle. A
+;; number written for `:jitter` sets the reach in drawing units instead.
 ;;
-;; Where `:x` is numeric, jitter moves each point along both axes, by up
-;; to 5 drawing units each way. A number replaces the 5. Miles per
-;; gallon are whole numbers in the mpg data, so many cars share a place,
-;; and a small jitter draws them apart:
+;; With the species on `:y`, the points move up and down within each
+;; band, and stay on their values along `:x`:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-point :sepal-width :species {:jitter true}))
+
+(kind/test-last
+ [(fn [v]
+    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
+          ;; Whether every point is drawn at one x, and at one y.
+          one-place? (fn [pose]
+                       (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
+                                           (pr-str (pj/plot pose)))]
+                         [(= 1 (count (distinct (map second drawn))))
+                          (= 1 (count (distinct (map last drawn))))]))
+          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
+      (and (= 150 (:points (pj/svg-summary v)))
+           ;; Along the categorical axis only, wherever it is drawn.
+           (= [false true] (one-place? (upright true)))
+           (= [true false] (one-place? (pj/lay-point data :value :category {:jitter true})))
+           (= [true false] (one-place? (pj/coord (upright true) :flip)))
+           ;; A number is read on a categorical axis, and zero is no jitter.
+           (not= (pj/plot (upright true)) (pj/plot (upright 10)))
+           (= (pj/plot (upright 0)) (pj/plot (upright false))))))])
+
+;; Where neither axis is categorical, jitter moves each point along both
+;; axes, by up to 5 drawing units each way. A number replaces the 5.
+;; Miles per gallon are whole numbers in the mpg data, so many cars share
+;; a place, and a small jitter draws them apart:
 
 (-> (rdatasets/ggplot2-mpg)
     (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
@@ -353,8 +378,8 @@
       (and (= 234 (:points (pj/svg-summary v)))
            (= (cars true) (cars 5))
            (not= (cars 5) (cars 3))
-           ;; on a categorical :x the number is not read
-           (= (strips true) (strips 10)))))])
+           ;; on a categorical :x the number is read too
+           (not= (strips true) (strips 10)))))])
 
 ;; ## Boxplot
 ;;

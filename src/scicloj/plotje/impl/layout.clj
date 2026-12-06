@@ -489,12 +489,19 @@
       :square  max-mag
       :segment size-legend-swatch-length)))
 
+;; The room a top or bottom legend reserves above its rows, and the
+;; least height of one row. Constants rather than configuration keys:
+;; the renderer places the rows by `legend-row-step`, so a setting here
+;; would move the reserved room and not the rows drawn in it.
+(def ^:private legend-header-pad 20.0)
+(def ^:private legend-entry-height 18.0)
+
 (defn size-legend-row-h
   "How tall one row of a size legend is: the entry height, or the
    widest swatch where that is taller. Asked by the layout, which
    reserves the room, and by the renderer, which places the rows."
   [size-legend cfg]
-  (let [row-h (max (double (:legend-entry-height cfg 18))
+  (let [row-h (max legend-entry-height
                    (+ 8.0 (legend-font-size cfg)))
         max-mag (reduce max 0.0 (map :magnitude (:entries size-legend)))]
     (max row-h (+ 2.0 (case (or (:swatch size-legend) :circle)
@@ -555,16 +562,15 @@
      0)))
 
 (defn- pad-legend-h
-  "Height reserved for top/bottom legends. Parameterized via cfg:
-   `:legend-header-pad` (default 20) and `:legend-entry-height`
-   (default 18) replace the old magic numbers."
+  "Height reserved for top/bottom legends: `legend-header-pad` above
+   the rows, and each row at least `legend-entry-height` tall."
   [legend-pos scene cfg]
   (if (#{:top :bottom} legend-pos)
     (let [{:keys [legend-entry-count legend-continuous? size-legend
                   size-legend-entry-count alpha-legend-entry-count
                   shape-row?]} scene
-          header (double (:legend-header-pad cfg 20))
-          row-h  (max (double (:legend-entry-height cfg 18))
+          header legend-header-pad
+          row-h  (max legend-entry-height
                       (+ 8.0 (legend-font-size cfg)))
           size-row-h (if size-legend (size-legend-row-h size-legend cfg) row-h)]
       (+ header

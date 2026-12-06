@@ -413,28 +413,28 @@
      (and
       (every?
        (fn*
-        [p1__11196#]
-        (re-find #"requires a categorical" (message p1__11196# :n :m)))
+        [p1__79297#]
+        (re-find #"requires a categorical" (message p1__79297# :n :m)))
        [pj/lay-violin pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (nil? (message pj/lay-violin :m :c))
       (every?
        (fn*
-        [p1__11197#]
+        [p1__79298#]
         (re-find
          #"requires a categorical :x"
-         (message p1__11197# :m :c)))
+         (message p1__79298# :m :c)))
        [pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (every?
        (fn*
-        [p1__11198#]
-        (re-find #"requires a numeric column" (message p1__11198# :c)))
+        [p1__79299#]
+        (re-find #"requires a numeric column" (message p1__79299# :c)))
        [pj/lay-histogram pj/lay-density])
       (every?
        (fn*
-        [p1__11199#]
+        [p1__79300#]
         (re-find
          #"requires a numeric column"
-         (message p1__11199# :c :m)))
+         (message p1__79300# :c :m)))
        [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))
    v61_l406)))
 
@@ -442,7 +442,7 @@
 (def
  v66_l447
  (->
-  {:year [2020 2021 2022 2023], :revenue [10 20 30 40]}
+  {:year [2020 2021 2023], :revenue [10 20 40]}
   (pj/lay-bar :year :revenue {:x-type :categorical})))
 
 
@@ -455,19 +455,19 @@
      [ticks (-> v pj/plan :panels first :x-ticks)]
      (and
       (true? (:categorical? ticks))
-      (= ["2020" "2021" "2022" "2023"] (vec (:labels ticks))))))
+      (= ["2020" "2021" "2023"] (vec (:labels ticks))))))
    v66_l447)))
 
 
 (def
- v69_l463
+ v69_l464
  (->
-  {:year [2020 2021 2022 2023], :revenue [10 20 30 40]}
+  {:year [2020 2021 2023], :revenue [10 20 40]}
   (pj/lay-bar :year :revenue)))
 
 
 (deftest
- t70_l466
+ t70_l467
  (is
   ((fn
     [v]
@@ -489,14 +489,14 @@
         count))]
      (and
       (false? (:categorical? ticks))
-      (contains? (set (:labels ticks)) "2020.5")
+      (= ["2020" "2021" "2022" "2023"] (vec (:labels ticks)))
       (= 1 (groups {:color :year}))
       (= 4 (groups {:color :year, :color-type :categorical})))))
-   v69_l463)))
+   v69_l464)))
 
 
 (def
- v72_l503
+ v72_l504
  (try
   (->
    {:species ["setosa" "versicolor"], :count [50 50]}
@@ -506,12 +506,12 @@
 
 
 (deftest
- t73_l510
- (is ((fn [m] (re-find #"which holds categorical values" m)) v72_l503)))
+ t73_l511
+ (is ((fn [m] (re-find #"which holds categorical values" m)) v72_l504)))
 
 
 (def
- v75_l521
+ v75_l522
  (->
   {:time [1700000000000 1700003600000 1700007200000 1700010800000],
    :level [3 5 4 6]}
@@ -519,12 +519,12 @@
   (tc/map-columns
    :time
    [:time]
-   (fn* [p1__11200#] (java.time.Instant/ofEpochMilli p1__11200#)))
+   (fn* [p1__79301#] (java.time.Instant/ofEpochMilli p1__79301#)))
   (pj/lay-line :time :level)))
 
 
 (deftest
- t76_l527
+ t76_l528
  (is
   ((fn
     [v]
@@ -533,7 +533,7 @@
      (and
       (false? (:categorical? ticks))
       (every?
-       (fn* [p1__11201#] (re-matches #"\d\d:\d\d" p1__11201#))
+       (fn* [p1__79302#] (re-matches #"\d\d:\d\d" p1__79302#))
        (:labels ticks))
       (try
        (->
@@ -546,21 +546,21 @@
         e
         (boolean
          (re-find #"which holds numerical values" (ex-message e))))))))
-   v75_l521)))
+   v75_l522)))
 
 
-(def v78_l567 (-> numerical (pj/lay-point :k :v) (pj/scale :x :log)))
+(def v78_l568 (-> numerical (pj/lay-point :k :v) (pj/scale :x :log)))
 
 
 (deftest
- t79_l571
+ t79_l572
  (is
   ((fn [v] (= :log (-> v pj/plan :panels first :x-scale :type)))
-   v78_l567)))
+   v78_l568)))
 
 
 (def
- v81_l583
+ v81_l584
  (try
   (->
    numerical
@@ -571,35 +571,35 @@
 
 
 (deftest
- t82_l591
+ t82_l592
  (is
   ((fn [m] (re-find #"set :x-type or :y-type to :categorical" m))
-   v81_l583)))
+   v81_l584)))
 
 
 (def
- v84_l597
+ v84_l598
  (try
   (-> categorical (pj/lay-point :k :v) (pj/scale :x :log) pj/plan)
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t85_l605
- (is ((fn [m] (re-find #"requires numeric data" m)) v84_l597)))
+ t85_l606
+ (is ((fn [m] (re-find #"requires numeric data" m)) v84_l598)))
 
 
 (def
- v87_l613
+ v87_l614
  (-> categorical (pj/lay-point :k :v) (pj/scale :x :linear)))
 
 
 (deftest
- t88_l617
+ t88_l618
  (is
   ((fn
     [v]
     (=
      (pj/svg-summary v)
      (pj/svg-summary (-> categorical (pj/lay-point :k :v)))))
-   v87_l613)))
+   v87_l614)))

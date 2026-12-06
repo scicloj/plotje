@@ -738,8 +738,11 @@
          bg-color (str "rgb(" (str/join ","
                                         (mapv #(int (* 255 (double %)))
                                               (take 3 (defaults/hex->rgba bg-hex)))) ")")
-         sw (double defaults/legend-swatch-size)
-         ;; Collect rects excluding those inside data-legend groups
+         ;; Collect rects excluding those inside data-legend groups.
+         ;; Every legend is drawn inside one, so this is what separates
+         ;; a legend swatch from a mark. Telling them apart by the
+         ;; swatch's size as well dropped every point drawn at that
+         ;; size: `{:size 4}` gave `:points 0`.
          rects (collect-elements-excluding-legend svg :rect)
          ;; Polygons and polylines skip legend subtrees for the same
          ;; reason rects do: a legend key that draws a triangle, diamond,
@@ -760,19 +763,13 @@
                                      (= bg-color (:fill a))))
                              rects)
          panel-set (set panel-rects)
-         ;; Points: rects carrying an rx, excluding legend swatches (known
-         ;; size). Point markers render as rounded rectangles, which always
-         ;; emit an rx -- a circle's rx is its radius, a :square marker's rx
+         ;; Points: rects carrying an rx. Point markers render as rounded
+         ;; rectangles, which always emit an rx -- a circle's rx is its radius, a :square marker's rx
          ;; is 0. Tiles and panels render as plain rectangles and carry no
          ;; rx at all, so the presence of the attribute (not its sign) is
          ;; what separates a point from a tile. Testing pos? here dropped
          ;; every square marker from the summary: it failed this filter and
          ;; the nil? test in tile-rects below, landing in no bucket.
-         legend-rects (filter #(let [a (second %)]
-                                 (and (= sw (double (or (:width a) 0)))
-                                      (= sw (double (or (:height a) 0)))))
-                              rects)
-         legend-set (set legend-rects)
          ;; A point marker is always drawn on a square bounding box
          ;; (`ui/rounded-rectangle d d r` for every shape symbol), so
          ;; requiring width = height separates markers from a label's
@@ -781,23 +778,20 @@
          square-rect? (fn [a] (and (number? (:width a)) (number? (:height a))
                                    (== (double (:width a)) (double (:height a)))))
          data-rects (filter #(let [a (second %)]
-                               (and (not (legend-set %))
-                                    (number? (:rx a))
+                               (and (number? (:rx a))
                                     (square-rect? a)))
                             rects)
          ;; Label boxes: rounded rects that are not square. Each label draws
          ;; a filled box and a stroked border over it; counting only the
          ;; filled one reports one box per label.
          label-box-rects (filter #(let [a (second %)]
-                                    (and (not (legend-set %))
-                                         (number? (:rx a))
+                                    (and (number? (:rx a))
                                          (not (square-rect? a))
                                          (not= "none" (:fill a))))
                                  rects)
          ;; Tiles: rects without rx that are not panels or legend swatches
          tile-rects (filter #(let [a (second %)]
                                (and (not (panel-set %))
-                                    (not (legend-set %))
                                     (nil? (:rx a))
                                     (number? (:width a))
                                     (number? (:height a))))

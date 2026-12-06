@@ -1123,7 +1123,7 @@
    Each entry maps a key to [category description]."
   {:width ["Layout" "Plot width"]
    :height ["Layout" "Plot height"]
-   :margin ["Layout" "Margin around single-panel plots"]
+   :margin ["Layout" "Space between the edge of each panel's drawing area and the range the scales place data values in, in every plot, with one panel or several"]
    :min-panel-size ["Layout" "Smallest width and height a panel is drawn at. A plot whose panels would be smaller reports an error naming the sizes; lower this for a sparkline-sized plot"]
    :legend-width ["Layout" "Width reserved for the legend column"]
    :legend-position ["Layout" "Legend placement -- :right, :bottom, :top, or :none"]

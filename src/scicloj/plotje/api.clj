@@ -2902,7 +2902,7 @@
 
 (defn lay-line
   "Add `:line` layer type -- connected line through data points.
-   Requires x (numerical) and y (numerical).
+   Requires x and y, each numerical, temporal or categorical.
    Accepts `:color`, `:alpha`, `:size` (stroke width), `:stroke-dash`
    (`:dashed`/`:dotted`/`:solid` or a raw `[dash gap]` vector), `:dx`,
    `:dy`."
@@ -2913,7 +2913,8 @@
 
 (defn lay-step
   "Add `:step` layer type -- staircase line (horizontal then vertical).
-   Requires x and y (both numerical). Accepts `:stroke-dash`."
+   Requires x, numerical, temporal or categorical, and a numerical y.
+   Accepts `:stroke-dash`."
   ([pose-or-data] (lay-layer-type :step pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :step pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :step pose-or-data x y-or-mapping))
@@ -2921,8 +2922,8 @@
 
 (defn lay-area
   "Add `:area` layer type -- filled region between y and the baseline.
-   Requires x and y (both numerical). Accepts `:color` (fill), `:alpha`,
-   and an opt-in outline on the top curve: `:stroke` (outline color),
+   Requires x, numerical, temporal or categorical, and a numerical y.
+   Accepts `:color` (fill), `:alpha`, and an opt-in outline on the top curve: `:stroke` (outline color),
    `:stroke-width`, `:stroke-dash`."
   ([pose-or-data] (lay-layer-type :area pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :area pose-or-data x-or-mapping))
@@ -3044,8 +3045,9 @@
 
 (defn lay-boxplot
   "Add `:boxplot` layer type -- box-and-whisker plot.
-   Requires categorical x and numerical y. Shows median, quartiles,
-   whiskers, and outliers. Accepts `:color` for grouped boxplots."
+   Requires one categorical column and one numerical one: categorical
+   x and numerical y draws upright boxes, numerical x and categorical y
+   draws them across. Shows median, quartiles, whiskers, and outliers. Accepts `:color` for grouped boxplots."
   ([pose-or-data] (lay-layer-type :boxplot pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :boxplot pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :boxplot pose-or-data x y-or-mapping))
@@ -3053,7 +3055,9 @@
 
 (defn lay-violin
   "Add `:violin` layer type -- mirrored density estimate by category.
-   Requires categorical x and numerical y. Accepts `:color`, `:bandwidth`."
+   Requires one categorical column and one numerical one: categorical x
+   and numerical y draws upright violins, numerical x and categorical y
+   draws them across. Accepts `:color`, `:bandwidth`."
   ([pose-or-data] (lay-layer-type :violin pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :violin pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :violin pose-or-data x y-or-mapping))
@@ -4126,9 +4130,12 @@
      categorical column is drawn in. Both take `:midpoint`, the value
      the middle of the gradient is drawn at.
 
-   A value outside `:domain` is drawn at the nearer end rather than
-   dropped, so a narrower domain says what the reader should compare
-   without leaving rows off the panel. On an axis a `:domain` is two
+   On an appearance aesthetic, a value outside `:domain` is drawn at
+   the nearer end rather than dropped, so a narrower domain says what
+   the reader should compare without leaving rows off the panel. On an
+   axis, a value outside `:domain` is placed past the edge of the
+   drawing area and cut off there; the row still counts in a stat such
+   as a smooth or a histogram. On an axis a `:domain` is two
    finite numbers, or two dates where the column is temporal; against a
    categorical column it is the list of categories, in the order they
    are to be drawn.
@@ -5580,6 +5587,15 @@
       (.endsWith lower ".png") :png
       :else nil)))
 
+(defn- path-extension
+  "The extension of a path's file name, without the dot, or nil where
+   the name has none."
+  [path-str]
+  (let [file-name (.getName (java.io.File. ^String path-str))
+        i (.lastIndexOf file-name ".")]
+    (when (pos? i)
+      (subs file-name (inc i)))))
+
 (defn save
   "Save a plot to a file. Format resolution, in precedence order:
    1. `:format` in the 3-arity `opts` map wins (must be `:svg` or
@@ -5592,7 +5608,9 @@
 
    When the resolved format and the path extension disagree, prints
    a warning -- the file still gets the bytes the resolved format
-   produces, but the extension is misleading.
+   produces, but the extension is misleading. An extension other than
+   `.svg` and `.png`, such as `.jpg` or `.pdf`, disagrees with both
+   formats and is warned about too.
 
    The save vocabulary names the file format. The plot vocabulary
    (`pj/plot`'s `:format`) names the JVM return type -- `:svg` for
@@ -5646,6 +5664,11 @@
        (println (str "Warning: pj/save writing " (name resolved-fmt)
                      " bytes to a path with extension suggesting "
                      (name path-fmt) ": " path-str)))
+     (when-let [ext (and (nil? path-fmt) (path-extension path-str))]
+       (println (str "Warning: pj/save writing " (name resolved-fmt)
+                     " bytes to a path with extension ." ext
+                     ", which is neither .svg nor .png, the two formats"
+                     " pj/save writes: " path-str)))
      (when-let [parent (.getParentFile (java.io.File. path-str))]
        (when-not (.isDirectory parent)
          (throw (ex-info (str "pj/save: cannot write to " path-str
