@@ -52,7 +52,7 @@
        (let
         [panel (-> pose pj/frames :panels first)]
         (mapv
-         (fn* [p1__78491#] (second (pj/to-drawing panel p1__78491# 1)))
+         (fn* [p1__11199#] (second (pj/to-drawing panel p1__11199# 1)))
          ["A" "B" "C"])))]
      (and
       (apply > (heights bars))
@@ -158,8 +158,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__78492#]
-         (-> p1__78492# :plan :panels first :layers first))
+         [p1__11200#]
+         (-> p1__11200# :plan :panels first :layers first))
         (:sub-plots (pj/plan pose))))]
      (and
       (re-find
@@ -297,7 +297,7 @@
         (not= (draw :identity) (draw :dodge))))]
      (and
       (not-any?
-       (fn* [p1__78493#] (dodges? p1__78493# {}))
+       (fn* [p1__11201#] (dodges? p1__11201# {}))
        [pj/lay-line
         pj/lay-step
         pj/lay-area
@@ -474,7 +474,7 @@
 
 
 (deftest
- t23_l522
+ t23_l520
  (is
   ((fn
     [_]
@@ -515,15 +515,14 @@
          data
          (pj/lay-point {:x {:column :a, :scale :log}, :y :b})
          (pj/lay-point {:x {:column :a, :scale :linear}, :y :b}))))
-      (= "" (with-out-str (pj/plan shapes)))
-      (=
-       [:cross :plus :diamond]
-       (mapv :shape (:entries (:shape-legend (pj/plan shapes))))))))
+      (re-find
+       #"Layers read :shape through different scales"
+       (message shapes)))))
    v3_l126)))
 
 
 (deftest
- t25_l553
+ t25_l549
  (is
   ((fn
     [_]
@@ -539,7 +538,7 @@
 
 
 (deftest
- t27_l576
+ t27_l572
  (is
   ((fn
     [_]
@@ -565,7 +564,7 @@
 
 
 (deftest
- t29_l613
+ t29_l609
  (is
   ((fn
     [_]
@@ -597,7 +596,7 @@
 
 
 (deftest
- t31_l685
+ t31_l681
  (is
   ((fn
     [_]
@@ -613,10 +612,10 @@
      (and
       (every?
        (fn*
-        [p1__78494#]
+        [p1__11202#]
         (re-find
          #"does not recognize \[:fill\]"
-         (printed p1__78494# {:fill :site})))
+         (printed p1__11202# {:fill :site})))
        [pj/lay-bar pj/lay-area pj/lay-violin])
       (= "" (printed pj/lay-tile {:fill :site}))
       (contains?
@@ -646,7 +645,7 @@
 
 
 (deftest
- t32_l708
+ t32_l704
  (is
   ((fn
     [_]
@@ -662,13 +661,13 @@
       (->>
        (mapv
         (fn*
-         [p1__78495#]
-         (-> p1__78495# :layers second :groups first :xs count)))))))
+         [p1__11203#]
+         (-> p1__11203# :layers second :groups first :xs count)))))))
    v3_l126)))
 
 
 (deftest
- t33_l726
+ t33_l722
  (is
   ((fn
     [_]

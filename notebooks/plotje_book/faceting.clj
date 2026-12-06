@@ -109,6 +109,27 @@
                  (= 3 (:panels (pj/svg-summary omitting)))
                  (re-find #":domain omits \[.4.\]" (with-out-str (pj/plan omitting))))))])
 
+;; ### Rows with a missing category
+;;
+;; Some penguins in the Palmer data have no recorded sex. Faceting by
+;; `:sex` keeps those rows, in a panel labelled "NA" drawn after the
+;; others, as ggplot2 draws it. An axis or a legend reading the same
+;; column drops such rows instead, with a warning.
+
+(-> (rdatasets/palmerpenguins-penguins)
+    (pj/lay-point :bill-length-mm :bill-depth-mm)
+    (pj/facet :sex))
+
+(kind/test-last
+ [(fn [v]
+    (and (= ["male" "female" "NA"]
+            (->> v
+                 pj/plan
+                 :panels
+                 (mapv :col-label)))
+         ;; The rows the "NA" panel draws are the ones with no sex.
+         (= 11 (count (filter nil? (:sex (rdatasets/palmerpenguins-penguins)))))))])
+
 ;; ### Wrapping the panels into rows
 ;;
 ;; A column with many categories gives many narrow panels in one row.

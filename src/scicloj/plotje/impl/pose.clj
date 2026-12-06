@@ -1799,6 +1799,12 @@
     (check-panel-domain! k v (:scale v))
     (check-panel-domain-key! k (mapping-source v) (panel-domain v))))
 
+(defn- has-missing?
+  "Whether a facet value -- one column's value, or the tuple of several
+   columns' values -- holds a missing value."
+  [v]
+  (if (sequential? v) (boolean (some nil? v)) (nil? v)))
+
 (defn- panel-order
   "The categories of a facet in the order its panels are drawn: the
    order of the data, or, where a `:domain` is specified, the listed
@@ -1812,10 +1818,14 @@
    (`expand-variation`)."
   [k col key-fn observed domain]
   (check-panel-domain-key! k col domain)
-  (if domain
-    (do (scale/warn-category-domain-mismatch! k (map key-fn observed) domain)
-        (scale/order-by-domain key-fn observed domain))
-    (vec observed)))
+  (let [ordered (if domain
+                  (do (scale/warn-category-domain-mismatch! k (map key-fn (remove has-missing? observed)) domain)
+                      (scale/order-by-domain key-fn observed domain))
+                  (vec observed))
+        ;; The panel of rows whose value is missing comes last, as
+        ;; ggplot2 draws it; within each part the order above holds.
+        {missing true present false} (group-by (comp boolean has-missing?) ordered)]
+    (into (vec present) missing)))
 
 (defn check-explicit-mapping!
   "Throw when an explicit mapping is malformed. Nothing here reads the
@@ -2224,11 +2234,21 @@
         cols  (mapv #(ds %) names)]
     (apply mapv vector cols)))
 
+(defn- facet-value-label
+  "A facet value as a strip prints it: \"NA\" for a missing value, as
+   ggplot2 labels that panel, and otherwise through the formatter a
+   category label goes through anywhere else. A facet keeps the rows
+   whose value is missing, in a panel of their own drawn last
+   (`panel-order`); formatted as a category, the missing value gave
+   that panel an empty strip."
+  [v]
+  (if (nil? v) "NA" (defaults/fmt-category-label v)))
+
 (defn- facet-label
-  "What a facet key prints as: each column's value in turn, through the
-   same formatter a category label goes through anywhere else."
+  "What a facet key prints as: each column's value in turn, through
+   `facet-value-label`."
   [key-tuple]
-  (str/join facet-label-separator (map defaults/fmt-category-label key-tuple)))
+  (str/join facet-label-separator (map facet-value-label key-tuple)))
 
 (defn- same-value?
   "Whether a column value `x` matches a value `v` written to select it.
@@ -4137,8 +4157,8 @@
                                                (defaults/strip-text
                                                 strip-mode %
                                                 (if (set? v)
-                                                  (str/join ", " (map defaults/fmt-category-label (sort-by str v)))
-                                                  (defaults/fmt-category-label v)))))
+                                                  (str/join ", " (map facet-value-label (sort-by str v)))
+                                                  (facet-value-label v)))))
                                           key-order)))))]
     (if (and (< 1 (count leaves)) (every? :plotje/where leaves))
       (reduce (fn [c leaf]
@@ -4190,7 +4210,7 @@
                                                            (fn [i o] (when (same-value? o x) i))
                                                            order))
                                                    (count order)))]
-                              (str/join ", " (map defaults/fmt-category-label
+                              (str/join ", " (map facet-value-label
                                                   (sort-by (juxt rank str) v))))
                             v))
             label (fn [cells]
@@ -4201,7 +4221,7 @@
                         (facet-label (keep #(when (contains? m %)
                                               (defaults/strip-text
                                                strip-mode %
-                                               (defaults/fmt-category-label (value-label % (m %)))))
+                                               (facet-value-label (value-label % (m %)))))
                                            key-order)))))
             n-rows (count grid)
             n-cols (count (first grid))

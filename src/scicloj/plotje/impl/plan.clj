@@ -2737,7 +2737,11 @@
     [:alpha #(and (resolve/column-ref? (:alpha %))
                   (reads-per-row? :alpha (:mark %)))]
     [:color resolve/scaled-color-column?]
-    [:fill #(resolve/column-ref? (:fill %))]]))
+    [:fill #(resolve/column-ref? (:fill %))]
+    ;; The symbols a category draws are decided once per plan
+    ;; (`collect-shapes`), from the first layer's scale, so a second
+    ;; scale was drawn through the first with no message.
+    [:shape #(resolve/column-ref? (:shape %))]]))
 
 (defn- warn-conflicting-specs
   "Warn when draft layers disagree about the coord.

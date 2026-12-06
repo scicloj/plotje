@@ -17,7 +17,7 @@
   gapminder-2007
   (->
    (rdatasets/gapminder-gapminder)
-   (tc/select-rows (fn* [p1__135569#] (= 2007 (:year p1__135569#)))))))
+   (tc/select-rows (fn* [p1__11199#] (= 2007 (:year p1__11199#)))))))
 
 
 (def v4_l41 gapminder-2007)
@@ -101,8 +101,8 @@
       :sub-plots
       (mapv
        (fn*
-        [p1__135570#]
-        (-> p1__135570# :plan :panels first :x-scale :type))))))
+        [p1__11200#]
+        (-> p1__11200# :plan :panels first :x-scale :type))))))
    v16_l147)))
 
 
@@ -814,7 +814,7 @@
 (def
  v121_l897
  (->
-  {:bin (map (fn* [p1__135571#] (str "bin-" p1__135571#)) (range 40)),
+  {:bin (map (fn* [p1__11201#] (str "bin-" p1__11201#)) (range 40)),
    :count (range 40)}
   (pj/lay-bar :bin :count)
   (pj/scale :x {:n-ticks 8})))
@@ -828,7 +828,7 @@
     (let
      [labels
       (filter
-       (fn* [p1__135572#] (.startsWith p1__135572# "bin-"))
+       (fn* [p1__11202#] (.startsWith p1__11202# "bin-"))
        (:texts (pj/svg-summary v)))]
      (= 8 (count labels))))
    v121_l897)))
@@ -1255,7 +1255,7 @@
         (update
          squares
          :n
-         (fn [ns] (mapv (fn* [p1__135573#] (* 100 p1__135573#)) ns)))
+         (fn [ns] (mapv (fn* [p1__11203#] (* 100 p1__11203#)) ns)))
         (pj/lay-point :step :row {:size :n})
         pj/plan
         :size-legend
@@ -1521,7 +1521,7 @@
    :row (range 40),
    :n
    (map
-    (fn* [p1__135574#] (Math/pow 10 (/ p1__135574# 10.0)))
+    (fn* [p1__11204#] (Math/pow 10 (/ p1__11204# 10.0)))
     (range 40))}
   (pj/lay-point :step :row {:color :n})
   (pj/scale :color {:type :log, :range :viridis})))
@@ -1876,25 +1876,28 @@
 
 
 (deftest
- t252_l1953
+ t252_l1950
  (is
   ((fn
     [_]
-    (let
-     [plan
-      (->
-       (rdatasets/datasets-iris)
-       (pj/pose :sepal-length :sepal-width)
-       (pj/lay-point
-        {:shape
-         {:column :species,
-          :scale {:values [:square :circle :cross]}}})
-       (pj/lay-point
-        {:shape
-         {:column :species,
-          :scale {:values [:diamond :triangle :cross]}}})
-       pj/plan)]
-     (=
-      [:square :circle :cross]
-      (mapv :shape (:entries (:shape-legend plan))))))
+    (try
+     (->
+      (rdatasets/datasets-iris)
+      (pj/pose :sepal-length :sepal-width)
+      (pj/lay-point
+       {:shape
+        {:column :species, :scale {:values [:square :circle :cross]}}})
+      (pj/lay-point
+       {:shape
+        {:column :species,
+         :scale {:values [:diamond :triangle :cross]}}})
+      pj/plan)
+     false
+     (catch
+      clojure.lang.ExceptionInfo
+      e
+      (boolean
+       (re-find
+        #"Layers read :shape through different scales"
+        (ex-message e))))))
    v249_l1912)))

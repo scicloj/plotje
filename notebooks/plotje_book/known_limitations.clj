@@ -502,11 +502,9 @@
 ;; ## Scales
 ;;
 ;; - One pose reads an aesthetic through one scale. Two layers asking
-;;   for different scales on `:size`, `:alpha`, `:color` or `:fill`
-;;   report an error rather than draw, since a plot has one legend per
-;;   aesthetic. Two layers asking for different scales on `:shape` are
-;;   drawn with no message, and the legend shows the symbols of the
-;;   first. Two layers naming different scales for `:x` or `:y`
+;;   for different scales on `:size`, `:alpha`, `:color`, `:fill` or
+;;   `:shape` report an error rather than draw, since a plot has one
+;;   legend per aesthetic. Two layers naming different scales for `:x` or `:y`
 ;;   report an error as well, because a panel has one of each axis.
 ;;   Workaround in every case: put the layers in separate poses with
 ;;   `pj/arrange`, and write each cell's scale on that cell. A cell
@@ -520,8 +518,7 @@
 ;;   `pj/arrange` again.
 
 (kind/test-last
- ;; Two layers, two scales: an error on every aesthetic but :shape, whose
- ;; legend shows the symbols of the first layer.
+ ;; Two layers, two scales: an error on every aesthetic.
  [(fn [_]
     (let [data {:a [1 2 3] :b [2 1 3] :n [1 10 100] :g ["p" "q" "r"]}
           message (fn [pose] (try (pj/plan pose) "" (catch Exception e (ex-message e))))
@@ -540,9 +537,8 @@
                     (message (-> data
                                  (pj/lay-point {:x {:column :a :scale :log} :y :b})
                                  (pj/lay-point {:x {:column :a :scale :linear} :y :b}))))
-           (= "" (with-out-str (pj/plan shapes)))
-           (= [:cross :plus :diamond]
-              (mapv :shape (:entries (:shape-legend (pj/plan shapes))))))))])
+           (re-find #"Layers read :shape through different scales"
+                    (message shapes)))))])
 
 ;; ## Options and Configuration
 ;;

@@ -3303,6 +3303,19 @@
   (let [fr (->pose pose caller)
         opts (retire-scales caller opts)
         opts (warn-and-strip-unknown-opts caller opts plot-options-keys)
+        ;; Keys are checked when the function given them is called, so
+        ;; a `:strict` arriving with the plot's options is read by
+        ;; nothing. Said and dropped, rather than accepted in silence.
+        strict-here? (fn [m] (and (map? m) (contains? m :strict)))
+        _ (when (or (strict-here? opts) (strict-here? (:config opts)))
+            (println (str "Warning: " caller " ignores :strict given with a plot's"
+                          " options: options are checked when each function is"
+                          " called, before the plot reads its own. Set :strict with"
+                          " pj/with-config, pj/set-config! or plotje.edn.")))
+        opts (cond-> opts
+               (contains? opts :strict) (dissoc :strict)
+               (strict-here? (:config opts)) (update :config dissoc :strict))
+        _ (defaults/validate-theme-keys! caller (:theme opts) (:strict (defaults/config)))
         opts (reduce (fn [m k]
                        (if-let [v (get m k)]
                          (do

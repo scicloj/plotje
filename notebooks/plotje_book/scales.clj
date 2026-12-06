@@ -1942,27 +1942,25 @@ gapminder-2007
 ;;
 ;; - Two layers of one pose cannot read an aesthetic through different
 ;;   scales, as just shown. Lifting this would need a plot to carry two
-;;   legends for one aesthetic. For `:shape` the difference is not
-;;   reported: two layers naming different `:shape` scales are drawn, and
-;;   the legend shows the symbols of the first. Set the scale once, with
-;;   `pj/scale`.
+;;   legends for one aesthetic.
 ;; - Facet panels share their scale types. Their axis domains can
 ;;   already differ: `{:share-scales #{}}` gives each panel its own `:x`
 ;;   and `:y` domains.
 
 (kind/test-last
  [(fn [_]
-    ;; The :shape case above. When two :shape scales report an error, as
-    ;; two :color scales do, the sentence goes.
-    (let [plan (-> (rdatasets/datasets-iris)
-                   (pj/pose :sepal-length :sepal-width)
-                   (pj/lay-point {:shape {:column :species
-                                          :scale {:values [:square :circle :cross]}}})
-                   (pj/lay-point {:shape {:column :species
-                                          :scale {:values [:diamond :triangle :cross]}}})
-                   pj/plan)]
-      (= [:square :circle :cross]
-         (mapv :shape (:entries (:shape-legend plan))))))])
+    ;; Two :shape scales report an error, as two :color scales do.
+    (try (-> (rdatasets/datasets-iris)
+             (pj/pose :sepal-length :sepal-width)
+             (pj/lay-point {:shape {:column :species
+                                    :scale {:values [:square :circle :cross]}}})
+             (pj/lay-point {:shape {:column :species
+                                    :scale {:values [:diamond :triangle :cross]}}})
+             pj/plan)
+         false
+         (catch clojure.lang.ExceptionInfo e
+           (boolean (re-find #"Layers read :shape through different scales"
+                             (ex-message e))))))])
 
 ;; ## See Also
 ;;

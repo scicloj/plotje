@@ -78,3 +78,62 @@
   (is (str/includes? (with-out-str
                        (pj/plan (pj/lay-line {:a [1 2] :b [1 2] :t ["x" "y"]} :a :b {:tooltip :t})))
                      ":segment")))
+
+(deftest stroke-dash-is-one-pattern-test
+  (let [d {:a [1 2 3 4] :b [1 3 2 4] :g ["p" "q" "p" "q"]}]
+    (doseq [v [:g :wavy "dashed" [] [0 2]]]
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #":stroke-dash is one dash pattern"
+                            (pj/plan (pj/lay-line d :a :b {:stroke-dash v})))))
+    (doseq [v [:solid :dashed :dotted [6 4]]]
+      (is (pj/plan (pj/lay-line d :a :b {:stroke-dash v}))))))
+
+(deftest an-unknown-theme-key-is-reported-test
+  (let [p (pj/lay-point {:a [1 2] :b [1 2]} :a :b)]
+    (is (str/includes? (with-out-str (pj/options p {:theme {:border true}}))
+                       ":theme does not recognize [:border]"))
+    (is (str/includes? (with-out-str (pj/with-config {:theme {:border true}} (pj/plan p)))
+                       ":theme does not recognize [:border]"))
+    (is (= "" (with-out-str (pj/options p {:theme {:bg "#FFFFFF"}}))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #":theme does not recognize"
+                          (pj/with-config {:strict true}
+                            (pj/options p {:theme {:border true}}))))))
+
+(deftest strict-in-plot-options-is-reported-test
+  (let [p (pj/lay-point {:a [1 2] :b [1 2]} :a :b)]
+    (is (str/includes? (with-out-str (pj/options p {:strict true})) "ignores :strict"))
+    (is (str/includes? (with-out-str (pj/options p {:config {:strict true}})) "ignores :strict"))
+    (is (not (contains? (:opts (binding [*out* (java.io.StringWriter.)]
+                                 (pj/options p {:strict true})))
+                        :strict)))))
+
+(deftest two-shape-scales-report-an-error-test
+  (let [d {:a [1 2 3] :b [1 2 3] :s ["p" "q" "r"]}]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Layers read :shape through different scales"
+                          (-> (pj/pose d :a :b)
+                              (pj/lay-point {:shape {:column :s :scale {:values [:square :circle :cross]}}})
+                              (pj/lay-point {:shape {:column :s :scale {:values [:diamond :triangle :cross]}}})
+                              pj/plan)))
+    (is (= [:square :circle :cross]
+           (->> (-> (pj/pose d :a :b)
+                    (pj/lay-point {:shape {:column :s :scale {:values [:square :circle :cross]}}})
+                    (pj/lay-point {:shape :s})
+                    pj/plan
+                    :shape-legend
+                    :entries)
+                (mapv :shape))))))
+
+(deftest a-missing-facet-value-is-a-panel-labelled-na-drawn-last-test
+  (let [d {:k ["b" nil "a" "b" "a" nil] :r ["u" "u" nil "v" "v" "u"]
+           :n [1 nil 2 1 2 nil] :x [1 2 3 4 5 6] :y [1 2 3 4 5 6]}
+        labels (fn [pose] (mapv (juxt :col-label :row-label) (:panels (pj/plan pose))))
+        base (pj/lay-point d :x :y)]
+    (is (= [["b" nil] ["a" nil] ["NA" nil]] (labels (pj/facet base :k))))
+    (is (= [["1" nil] ["2" nil] ["NA" nil]] (labels (pj/facet base :n))))
+    (testing "after the categories a :domain lists"
+      (is (= [["a" nil] ["b" nil] ["NA" nil]]
+             (labels (pj/facet base {:col {:column :k :scale {:domain ["a" "b"]}}})))))
+    (testing "in a grid, last in each direction"
+      (is (= ["b" "a" "NA"] (vec (distinct (map first (labels (pj/facet base {:col :k :row :r}))))))))
+    (testing "a compound key holding a missing value comes last"
+      (is (= ["b / u" "b / v" "a / v" "NA / u" "a / NA"]
+             (mapv first (labels (pj/facet base {:col [:k :r]}))))))))

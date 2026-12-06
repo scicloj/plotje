@@ -6,6 +6,7 @@
             [scicloj.plotje.impl.pose :as pose]
             [scicloj.plotje.impl.resolve :as resolve]
             [scicloj.plotje.impl.scale :as scale]
+            [clojure.string :as str]
             [tech.v3.datatype.functional :as dfn]
             [tablecloth.api :as tc]
             [tech.v3.datatype :as dtype]))
@@ -151,13 +152,23 @@
 (defn resolve-dash
   "Resolve a `:stroke-dash` value to a `[dash gap ...]` vector or nil.
    Accepts a named preset (`:solid`/`:dashed`/`:dotted`), a raw
-   `[dash gap ...]` vector (passed through), or nil (no dash)."
+   `[dash gap ...]` vector of positive numbers (passed through), or nil
+   (no dash). Anything else reports an error: a column name such as
+   `:g` was looked up among the presets, found nothing, and drew a
+   solid line with no message, while an area's `:stroke` naming a
+   column reports an error."
   [stroke-dash]
   (cond
     (nil? stroke-dash) nil
-    (keyword? stroke-dash) (get dash-presets stroke-dash)
-    (sequential? stroke-dash) (vec stroke-dash)
-    :else nil))
+    (contains? dash-presets stroke-dash) (get dash-presets stroke-dash)
+    (and (sequential? stroke-dash) (seq stroke-dash)
+         (every? #(and (number? %) (pos? %)) stroke-dash)) (vec stroke-dash)
+    :else (throw (ex-info (str ":stroke-dash is one dash pattern for the whole layer -- "
+                               (str/join ", " (map pr-str (sort (keys dash-presets))))
+                               ", or a vector of positive numbers such as [6 4] -- and "
+                               (pr-str stroke-dash) " is not one. It does not read a column.")
+                          {:stroke-dash stroke-dash
+                           :accepted (vec (sort (keys dash-presets)))}))))
 
 (defn- apply-shift
   "Apply a layer's `:dx`/`:dy` shift to its groups.

@@ -10,6 +10,8 @@ All notable changes to this project will be documented in this file. This change
 
 - **Bars, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the bars' zero or at the included value, unpadded, as the cell alone does.
 
+- **A facet over a column with missing values.** The rows with a missing value are drawn in a panel labelled "NA", after the other panels, also where a `:domain` orders the panels.
+
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
 ### Warnings and errors
@@ -17,6 +19,12 @@ All notable changes to this project will be documented in this file. This change
 - **`pj/save` to a path ending in another extension than `.svg` or `.png`**, such as `.jpg` or `.pdf`, warns that the file holds SVG or PNG.
 
 - **The warning for a `:tooltip` no mark draws** lists `:segment` among the marks that draw hover text. For a column of `LocalTime` or `Duration` values on an axis, the warning says what the values are and suggests a conversion that suits the type.
+
+- **Settings that change nothing are reported.** A `:theme` key other than `:bg`, `:grid` and `:font-size` warns, in plot options and in the configuration. `:strict` given in `pj/options` warns and is ignored; set it with `pj/with-config`, `pj/set-config!` or `plotje.edn`. Under `:strict` the `:theme` warning is an error.
+
+- **A `:stroke-dash` that is not a dash pattern reports an error**, such as a column name or an unknown preset. It takes `:solid`, `:dashed`, `:dotted` or a vector of positive numbers.
+
+- **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
 ### Fixed
 

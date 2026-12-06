@@ -1426,6 +1426,23 @@
                  pairs)
          (vec (sort-by first pairs))]))))
 
+(defn validate-theme-keys!
+  "Report keys in a `:theme` map that no part of Plotje reads, naming
+   `where` the map was written. Warns, or throws when `strict?`. The
+   accepted keys are the library default theme's. The map is returned
+   unchanged: nothing reads the unknown keys either way."
+  [where theme strict?]
+  (when (map? theme)
+    (let [accepted (set (keys (:theme @library-defaults)))
+          unknown (vec (sort (remove accepted (keys theme))))]
+      (when (seq unknown)
+        (let [msg (str where " :theme does not recognize " unknown
+                       ". Accepted: " (vec (sort accepted)) ".")]
+          (if strict?
+            (throw (ex-info msg {:caller where :unknown unknown :accepted accepted}))
+            (println (str "Warning: " msg)))))))
+  theme)
+
 (defn validate-config-keys!
   "Report configuration keys Plotje does not read, naming `where` they
    were written. Warns, or throws under `:strict`.
@@ -1472,7 +1489,8 @@
               (throw (ex-info msg {:caller where
                                    :unknown (vec (sort unknown))
                                    :accepted accepted}))
-              (println (str "Warning: " msg)))))))
+              (println (str "Warning: " msg)))))
+        (validate-theme-keys! where (:theme m) (config-strict? m))))
     m))
 
 (def ^:private flat-config-keys

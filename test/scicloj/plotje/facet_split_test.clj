@@ -18,18 +18,18 @@
         (:layers (pj/draft pose))))
 
 (deftest panels-keep-their-order-and-their-rows
-  (testing "one column: first appearance, a missing key as a panel of its own"
-    (is (= [["b" nil [1 4 8]] ["" nil [2 5]] ["a" nil [3 7 10]] ["c" nil [6 9]]]
+  (testing "one column: first appearance, a missing key as a panel of its own, labelled NA and last"
+    (is (= [["b" nil [1 4 8]] ["a" nil [3 7 10]] ["c" nil [6 9]] ["NA" nil [2 5]]]
            (panels (-> rows (pj/lay-point :v :v) (pj/facet :g))))))
   (testing "two columns crossed: a combination the data lacks keeps a panel with no rows"
-    (is (= [["b" "2" [1 8]] ["b" "1" [4]] ["b" "" []]
-            ["" "2" [5]] ["" "1" [2]] ["" "" []]
-            ["a" "2" [3 10]] ["a" "1" []] ["a" "" [7]]
-            ["c" "2" []] ["c" "1" [6 9]] ["c" "" []]]
+    (is (= [["b" "2" [1 8]] ["b" "1" [4]] ["b" "NA" []]
+            ["a" "2" [3 10]] ["a" "1" []] ["a" "NA" [7]]
+            ["c" "2" []] ["c" "1" [6 9]] ["c" "NA" []]
+            ["NA" "2" [5]] ["NA" "1" [2]] ["NA" "NA" []]]
            (panels (-> rows (pj/lay-point :v :v) (pj/facet {:col :g :row :h}))))))
   (testing "a compound key: one panel per combination the data holds"
-    (is (= [["b / 2" nil [1 8]] [" / 1" nil [2]] ["a / 2" nil [3 10]] ["b / 1" nil [4]]
-            [" / 2" nil [5]] ["c / 1" nil [6 9]] ["a / " nil [7]]]
+    (is (= [["b / 2" nil [1 8]] ["a / 2" nil [3 10]] ["b / 1" nil [4]] ["c / 1" nil [6 9]]
+            ["NA / 1" nil [2]] ["NA / 2" nil [5]] ["a / NA" nil [7]]]
            (panels (-> rows (pj/lay-point :v :v) (pj/facet [:g :h])))))))
 
 (deftest the-key-column-is-read-once

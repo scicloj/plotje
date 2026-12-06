@@ -51,8 +51,9 @@
   (testing ":solid and nil are no-dash"
     (is (nil? (extract/resolve-dash :solid)))
     (is (nil? (extract/resolve-dash nil))))
-  (testing "an unknown preset is dropped (no dash)"
-    (is (nil? (extract/resolve-dash :zigzag))))
+  (testing "an unknown preset, or a column name, reports an error"
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #":stroke-dash is one dash pattern"
+                          (extract/resolve-dash :zigzag))))
   (testing "a raw [dash gap ...] vector passes through"
     (is (= [8 3] (extract/resolve-dash [8 3])))
     (is (= [5 2 1 2] (extract/resolve-dash [5 2 1 2])))))
