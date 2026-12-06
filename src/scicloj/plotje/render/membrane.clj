@@ -663,38 +663,23 @@
                       base-y (+ content-top strip-h 20)]
                   (case legend-pos
                     :right
-                    (let [;; Color legend
-                          color-elems (when legend
-                                        (render-legend-from-plan legend legend-x base-y cfg))
-                          ;; Compute y offset after color legend
-                          color-h (cond
-                                    (nil? legend) 0
-                                    (= :continuous (:type legend)) (+ 160 (layout/legend-title-room cfg))
-                                    :else (let [step (layout/legend-row-step cfg)]
-                                            (+ step (* step (count (:entries legend))))))
-                          ;; Size legend
-                          size-y (+ base-y color-h (if legend 10 0))
-                          size-elems (when size-legend
-                                       (render-size-legend size-legend legend-x size-y cfg))
-                          size-h (if size-legend
-                                   (+ (layout/legend-row-step cfg)
-                                      (* (layout/size-legend-row-h size-legend cfg)
-                                            (count (:entries size-legend))))
-                                   0)
-                          ;; Alpha legend
-                          alpha-y (+ size-y size-h (if size-legend 10 0))
-                          alpha-elems (when alpha-legend
-                                        (render-alpha-legend alpha-legend legend-x alpha-y cfg))
-                          alpha-h (if alpha-legend
-                                    (let [step (layout/legend-row-step cfg)]
-                                      (+ step (* step (count (:entries alpha-legend)))))
-                                    0)
-                          ;; Shape legend
-                          shape-y (+ alpha-y alpha-h (if alpha-legend 10 0))
-                          shape-elems (when shape-legend
-                                        (render-shape-legend shape-legend legend-x shape-y cfg))]
-                      (concat (or color-elems []) (or size-elems [])
-                              (or alpha-elems []) (or shape-elems [])))
+                    ;; Stacked down a column, and into a next column where
+                    ;; the plot is too short to hold them, as the layout
+                    ;; reserved them (`layout/side-legend-layout`). A plan
+                    ;; carrying no columns is laid out here the same way.
+                    (let [columns (or (:legend-columns layout)
+                                      (:columns (layout/side-legend-layout
+                                                 {:legend legend :size-legend size-legend
+                                                  :alpha-legend alpha-legend :shape-legend shape-legend}
+                                                 cfg Double/MAX_VALUE)))
+                          draw {:color #(render-legend-from-plan legend %1 %2 cfg)
+                                :size #(render-size-legend size-legend %1 %2 cfg)
+                                :alpha #(render-alpha-legend alpha-legend %1 %2 cfg)
+                                :shape #(render-shape-legend shape-legend %1 %2 cfg)}]
+                      (vec (for [{:keys [x legends]} columns
+                                 {:keys [kind dy]} legends
+                                 elem ((draw kind) (+ legend-x (double x)) (+ base-y (double dy)))]
+                             elem)))
                     :top
                     ;; The reserved band runs from the title down to the
                     ;; panels; draw into it at the same inset the bottom

@@ -893,6 +893,24 @@ scatter
 (kind/test-last
  [(fn [d] (= [0 500000] d))])
 
+;; The end of a value axis at zero, where the bars rest, is not widened
+;; either. A label on a bar too short to hold it would reach below zero,
+;; and widening there would lift every bar off the bottom of the panel.
+;; The label sits on the baseline instead:
+
+(-> {:violation ["Meter Expired" "Fire Hydrant" "Stop Prohibited"]
+     :tickets [462389 12 163294]}
+    (pj/lay-bar :violation :tickets)
+    (pj/lay-text {:text :tickets}))
+
+(kind/test-last
+ [(fn [v] (= 0.0 (-> v
+                     pj/plan
+                     :panels
+                     first
+                     :y-domain
+                     first)))])
+
 ;; ## Composing an annotation
 ;;
 ;; The options in this chapter combine. A callout that names a single

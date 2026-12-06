@@ -299,19 +299,16 @@
 ;;   with `pj/lay-segment` and its `:x-end` and `:y-end`.
 ;;
 ;; - `:position :dodge` is accepted and draws no offset on `lay-line`,
-;;   `lay-step`, `lay-area`, `lay-tile`, `lay-rug`, `lay-summary`,
-;;   `lay-ridgeline`, `lay-histogram`, `lay-density`, `lay-smooth`,
-;;   `lay-density-2d` and `lay-contour`.
-;;   `lay-text` and `lay-label` are dodged along with a dodged layer of
-;;   the same panel, such as bars, and not on their own. `lay-point`
+;;   `lay-step`, `lay-area`, `lay-density` and `lay-smooth`. `lay-point`
 ;;   honours it on a categorical x, and ignores it on a numeric x,
 ;;   which has no bands to divide. `lay-bar` dodges by default, so
 ;;   asking for it there changes nothing rather than failing.
-;;   Workarounds: in place of `lay-summary`, compute the means and their
-;;   bounds with `tc/group-by` and `tc/aggregate`, and draw them with
-;;   `lay-point` and `lay-errorbar`, which both dodge. For `lay-line`,
-;;   `lay-text` and `lay-label`, draw each group as a layer of its own,
-;;   and use `:dx` to shift the layer by a fraction of its band.
+;;   `lay-histogram`, `lay-rug`, `lay-tile`, `lay-ridgeline`,
+;;   `lay-density-2d` and `lay-contour` take no `:position`, and one
+;;   written there prints a warning; histograms of two groups overlap
+;;   rather than stack or dodge. Workaround for `lay-line`: draw each
+;;   group as a layer of its own, and use `:dx` to shift the layer by a
+;;   fraction of its band.
 ;;
 ;; - Stacked bars don't split positive and negative values;
 ;;   all-positive data works, but mixed-sign data stacks
@@ -400,8 +397,7 @@
                                                               extra)))))]
                       (not= (draw :identity) (draw :dodge))))]
       (and (not-any? #(dodges? % {})
-                     [pj/lay-line pj/lay-step pj/lay-area pj/lay-tile pj/lay-summary
-                      pj/lay-ridgeline])
+                     [pj/lay-line pj/lay-step pj/lay-area])
            (let [measured {:n [1 2 3 4 5 6 7 8]
                            :v [2 3 1 4 3 5 2 6]
                            :site ["p" "p" "q" "q" "p" "p" "q" "q"]}
@@ -410,15 +406,25 @@
                                     (pj/plot (apply lay measured
                                                     (concat columns
                                                             [{:group :site
-                                                              :position position}]))))))]
-             (and (same? pj/lay-rug :n)
-                  (same? pj/lay-histogram :n)
-                  (same? pj/lay-density :n)
+                                                              :position position}]))))))
+                 ;; Reported by the `pj/lay-*` call that writes it.
+                 warns? (fn [lay & columns]
+                          (re-find #"does not recognize \[:position\]"
+                                   (with-out-str
+                                     (apply lay measured
+                                            (concat columns [{:group :site :position :dodge}])))))]
+             (and (same? pj/lay-density :n)
                   (same? pj/lay-smooth :n :v)
-                  (same? pj/lay-density-2d :n :v)
-                  (same? pj/lay-contour :n :v)))
-           (not (dodges? pj/lay-text {:text :site}))
-           (not (dodges? pj/lay-label {:text :site}))
+                  (warns? pj/lay-rug :n)
+                  (warns? pj/lay-histogram :n)
+                  (warns? pj/lay-tile :n :v)
+                  (warns? pj/lay-density-2d :n :v)
+                  (warns? pj/lay-contour :n :v)
+                  (re-find #"does not recognize \[:position\]"
+                           (with-out-str (pj/lay-ridgeline visits :day :count {:position :dodge})))))
+           (dodges? pj/lay-summary {})
+           (dodges? pj/lay-text {:text :site})
+           (dodges? pj/lay-label {:text :site})
            (dodges? pj/lay-point {})
            (dodges? pj/lay-errorbar {:y-min :lo :y-max :hi}))))])
 

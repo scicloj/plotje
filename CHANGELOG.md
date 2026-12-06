@@ -14,6 +14,12 @@ All notable changes to this project will be documented in this file. This change
 
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
+- **Value labels on bars**, as in `(-> data (pj/lay-bar :c :v) (pj/lay-text {:text :v}))`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
+
+- **A `:linear-model` smooth on a log axis** is fitted to the logarithms of the values on that axis, and is drawn as the straight line it is there. Rows with a value of zero or less on a log axis are left out of the fit.
+
+- **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high.
+
 - **Panels of a facet, or cells of an arrangement, sharing an axis where some hold whole numbers and some do not.** Every panel sharing the axis is ticked alike, at whole numbers only where every one of them holds whole numbers.
 
 ### Warnings and errors
@@ -28,9 +34,13 @@ All notable changes to this project will be documented in this file. This change
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
+- **A `:position` written on `pj/lay-histogram`, `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill.
+
 - **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, a near spelling of an accepted key, the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get the near-spelling line too.
 
 ### Fixed
+
+- **`:position :dodge` on `pj/lay-summary`, and on `pj/lay-text` or `pj/lay-label` alone,** dodges their groups, as it does for error bars.
 
 - **`pj/save` with `:tooltip` or `:brush`** writes the `<svg>` element alone, so the file opens as SVG, and warns that the file carries no hover script. Reported in [#64](https://github.com/scicloj/plotje/issues/64) - thanks, @cdhf.
 

@@ -3065,7 +3065,14 @@
    Each pass only widens and only by the overflow it still measures, so
    the sequence converges from below."
   [[d0 d1] items w log?]
-  (let [->space (if log? #(Math/log (double %)) double)
+  (let [;; An end at zero is a bar's baseline (`compute-global-y-domain`
+        ;; puts it there unpadded), and the bars rest on it. Widening
+        ;; past it for a label on a short bar lifted every bar off the
+        ;; bottom of the panel; the renderer moves such a label up onto
+        ;; the baseline instead (`render.mark`, the :text method).
+        keep-low? (and (not log?) (zero? (double d0)))
+        keep-high? (and (not log?) (zero? (double d1)))
+        ->space (if log? #(Math/log (double %)) double)
         <-space (if log? #(Math/exp %) identity)
         w (double w)
         items (->> items
@@ -3083,8 +3090,8 @@
         (loop [a a0 b b0 k 0]
           (let [rate (/ w (- b a))
                 px (fn [v] (* (- v a) rate))
-                low-over (reduce max 0.0 (map (fn [[v low _]] (- (+ (px v) low))) items))
-                high-over (reduce max 0.0 (map (fn [[v _ high]] (- (+ (px v) high) w)) items))]
+                low-over (if keep-low? 0.0 (reduce max 0.0 (map (fn [[v low _]] (- (+ (px v) low))) items)))
+                high-over (if keep-high? 0.0 (reduce max 0.0 (map (fn [[v _ high]] (- (+ (px v) high) w)) items)))]
             (if (or (>= k 10) (and (< low-over 0.25) (< high-over 0.25)))
               (if (and (== a a0) (== b b0))
                 [d0 d1]
@@ -4207,7 +4214,8 @@
                                            resolved-all)))
                :layout (select-keys padding [:x-label-pad :y-label-pad :title-pad
                                              :subtitle-pad :caption-pad
-                                             :legend-w :legend-h :strip-h :strip-w])})]
+                                             :legend-w :legend-h :strip-h :strip-w
+                                             :legend-columns])})]
          (validate-drawn-color-marks resolved-all panels)
          (warn-unread-tooltip-mappings resolved-all panels)
          (warn-monochrome-numeric-color! resolved-all panels)

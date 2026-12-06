@@ -145,8 +145,8 @@
       (is (= :dodge (plan-position pj/lay-point {:color :g :position :dodge})))
       (is (= :dodge (plan-position pj/lay-line {:color :g :position :dodge}))))
 
-    (testing "a summary loses it between the pose and the plan"
-      (is (nil? (plan-position pj/lay-summary {:color :g :position :dodge}))))))
+    (testing "a summary carries it to the plan"
+      (is (= :dodge (plan-position pj/lay-summary {:color :g :position :dodge}))))))
 
 (deftest every-adjustment-reaches-a-series-test
   (testing "a dodge divides the band into abutting slots"

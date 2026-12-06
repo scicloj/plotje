@@ -52,7 +52,7 @@
        (let
         [panel (-> pose pj/frames :panels first)]
         (mapv
-         (fn* [p1__11199#] (second (pj/to-drawing panel p1__11199# 1)))
+         (fn* [p1__11193#] (second (pj/to-drawing panel p1__11193# 1)))
          ["A" "B" "C"])))]
      (and
       (apply > (heights bars))
@@ -158,8 +158,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__11200#]
-         (-> p1__11200# :plan :panels first :layers first))
+         [p1__11194#]
+         (-> p1__11194# :plan :panels first :layers first))
         (:sub-plots (pj/plan pose))))]
      (and
       (re-find
@@ -192,7 +192,7 @@
 
 
 (deftest
- t13_l353
+ t13_l350
  (is
   ((fn
     [_]
@@ -227,7 +227,7 @@
 
 
 (deftest
- t14_l369
+ t14_l366
  (is
   ((fn
     [_]
@@ -245,7 +245,7 @@
 
 
 (deftest
- t15_l379
+ t15_l376
  (is
   ((fn
     [_]
@@ -269,7 +269,7 @@
 
 
 (deftest
- t16_l391
+ t16_l388
  (is
   ((fn
     [_]
@@ -297,13 +297,8 @@
         (not= (draw :identity) (draw :dodge))))]
      (and
       (not-any?
-       (fn* [p1__11201#] (dodges? p1__11201# {}))
-       [pj/lay-line
-        pj/lay-step
-        pj/lay-area
-        pj/lay-tile
-        pj/lay-summary
-        pj/lay-ridgeline])
+       (fn* [p1__11195#] (dodges? p1__11195# {}))
+       [pj/lay-line pj/lay-step pj/lay-area])
       (let
        [measured
         {:n [1 2 3 4 5 6 7 8],
@@ -320,25 +315,39 @@
             (apply
              lay
              measured
-             (concat
-              columns
-              [{:group :site, :position position}]))))))]
+             (concat columns [{:group :site, :position position}]))))))
+        warns?
+        (fn
+         [lay & columns]
+         (re-find
+          #"does not recognize \[:position\]"
+          (with-out-str
+           (apply
+            lay
+            measured
+            (concat columns [{:group :site, :position :dodge}])))))]
        (and
-        (same? pj/lay-rug :n)
-        (same? pj/lay-histogram :n)
         (same? pj/lay-density :n)
         (same? pj/lay-smooth :n :v)
-        (same? pj/lay-density-2d :n :v)
-        (same? pj/lay-contour :n :v)))
-      (not (dodges? pj/lay-text {:text :site}))
-      (not (dodges? pj/lay-label {:text :site}))
+        (warns? pj/lay-rug :n)
+        (warns? pj/lay-histogram :n)
+        (warns? pj/lay-tile :n :v)
+        (warns? pj/lay-density-2d :n :v)
+        (warns? pj/lay-contour :n :v)
+        (re-find
+         #"does not recognize \[:position\]"
+         (with-out-str
+          (pj/lay-ridgeline visits :day :count {:position :dodge})))))
+      (dodges? pj/lay-summary {})
+      (dodges? pj/lay-text {:text :site})
+      (dodges? pj/lay-label {:text :site})
       (dodges? pj/lay-point {})
       (dodges? pj/lay-errorbar {:y-min :lo, :y-max :hi}))))
    v3_l126)))
 
 
 (deftest
- t17_l425
+ t17_l431
  (is
   ((fn
     [_]
@@ -358,7 +367,7 @@
 
 
 (deftest
- t18_l435
+ t18_l441
  (is
   ((fn
     [_]
@@ -382,7 +391,7 @@
 
 
 (deftest
- t19_l450
+ t19_l456
  (is
   ((fn
     [_]
@@ -427,7 +436,7 @@
 
 
 (deftest
- t20_l467
+ t20_l473
  (is
   ((fn
     [_]
@@ -448,7 +457,7 @@
 
 
 (deftest
- t22_l496
+ t22_l502
  (is
   ((fn
     [_]
@@ -496,7 +505,7 @@
 
 
 (deftest
- t24_l525
+ t24_l531
  (is
   ((fn
     [_]
@@ -512,7 +521,7 @@
 
 
 (deftest
- t26_l548
+ t26_l554
  (is
   ((fn
     [_]
@@ -538,7 +547,7 @@
 
 
 (deftest
- t28_l585
+ t28_l591
  (is
   ((fn
     [_]
@@ -570,7 +579,7 @@
 
 
 (deftest
- t30_l657
+ t30_l663
  (is
   ((fn
     [_]
@@ -586,10 +595,10 @@
      (and
       (every?
        (fn*
-        [p1__11202#]
+        [p1__11196#]
         (re-find
          #"does not recognize \[:fill\]"
-         (printed p1__11202# {:fill :site})))
+         (printed p1__11196# {:fill :site})))
        [pj/lay-bar pj/lay-area pj/lay-violin])
       (= "" (printed pj/lay-tile {:fill :site}))
       (contains?
@@ -619,7 +628,7 @@
 
 
 (deftest
- t31_l680
+ t31_l686
  (is
   ((fn
     [_]
@@ -635,13 +644,13 @@
       (->>
        (mapv
         (fn*
-         [p1__11203#]
-         (-> p1__11203# :layers second :groups first :xs count)))))))
+         [p1__11197#]
+         (-> p1__11197# :layers second :groups first :xs count)))))))
    v3_l126)))
 
 
 (deftest
- t32_l698
+ t32_l704
  (is
   ((fn
     [_]

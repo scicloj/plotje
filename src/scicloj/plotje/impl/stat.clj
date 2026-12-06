@@ -927,13 +927,48 @@
      :x1 x-min :y1 (regr/predict model [x-min])
      :x2 x-max :y2 (regr/predict model [x-max])}))
 
+(defn- in-axis-units
+  "`fit` -- `fit-lm` or `fit-lm-with-se` -- run in the units each axis
+   draws: on a log axis the column is fitted as its base-10 logarithm,
+   and what the fit returns is read back as data values. The renderer
+   draws the line straight between its ends, and on a log axis only a
+   line fitted in log units is straight there; fitted in data units it
+   was drawn as a segment that was the model at its two ends alone.
+   ggplot2 fits a smooth after the scale's transformation too."
+  [fit log-x? log-y?]
+  (if-not (or log-x? log-y?)
+    fit
+    (fn [xs ys & args]
+      (let [to-log #(dtype/clone (dfn/log10 %))
+            back-1 #(Math/pow 10.0 (double %))
+            back #(dtype/clone (dfn/pow 10.0 %))
+            r (apply fit (if log-x? (to-log xs) xs) (if log-y? (to-log ys) ys) args)]
+        (cond-> r
+          log-x? (-> (update :x1 back-1)
+                     (update :x2 back-1)
+                     (cond-> (:xs r) (update :xs back)))
+          log-y? (-> (update :y1 back-1)
+                     (update :y2 back-1)
+                     (cond-> (:ys r) (update :ys back))
+                     (cond-> (:ymins r) (update :ymins back))
+                     (cond-> (:ymaxs r) (update :ymaxs back))))))))
+
 (defmethod compute-stat :linear-model [{:keys [data x y group cfg] :as draft-layer}]
   (validate-numeric-column draft-layer :x :linear-model)
   (validate-numeric-column draft-layer :y :linear-model)
   (let [se (:confidence-band draft-layer)
         level (or (:level draft-layer) 0.95)
         n-grid (or (:se-n-grid (or cfg defaults/defaults)) 80)
+        log-x? (= :log (get-in draft-layer [:x-scale :type]))
+        log-y? (= :log (get-in draft-layer [:y-scale :type]))
+        fit-lm (in-axis-units fit-lm log-x? log-y?)
+        fit-lm-with-se (in-axis-units fit-lm-with-se log-x? log-y?)
         clean (drawable-rows draft-layer data [x y])
+        ;; A row with no logarithm is not drawn on a log axis, and it
+        ;; is not fitted either.
+        clean (cond-> clean
+                log-x? (tc/select-rows (dfn/> (clean x) 0.0))
+                log-y? (as-> c (tc/select-rows c (dfn/> (c y) 0.0))))
         n (tc/row-count clean)
         dropped (too-few-rows :linear-model clean group 3)]
     (cond->

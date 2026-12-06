@@ -426,22 +426,28 @@
 (register! :line {:mark :line :stat :identity :accepts [:size :stroke-dash :dx :dy] :doc "Line -- connects data points in order."})
 (register! :step {:mark :step :stat :identity :accepts [:size :stroke-dash] :doc "Step -- horizontal-then-vertical connected points."})
 (register! :area {:mark :area :stat :identity :accepts [:stroke :stroke-width :stroke-dash] :doc "Area -- filled region under a line."})
-(register! :histogram {:mark :bar :stat :bin :x-only true :accepts [:normalize :bins :binwidth] :doc "Histogram -- bins numerical data into bars."})
+;; Each group is binned on its own edges, so bars of two groups do not
+;; share a bin to dodge or stack in; a written `:position` was accepted
+;; and drew the groups overlapping.
+(register! :histogram {:mark :bar :stat :bin :x-only true :accepts [:normalize :bins :binwidth] :rejects [:position] :doc "Histogram -- bins numerical data into bars."})
 (register! :bar {:mark :rect :column-counts #{1 2} :accepts [:bar-width] :doc "Bar -- counts categories (x only), or uses y as the bar height when a y column is given."})
 (register! :smooth {:mark :line :stat :loess :accepts [:confidence-band :level :bootstrap-resamples :bandwidth :size :stroke-dash :dx :dy] :doc "Smoothed trend line -- defaults to LOESS; pass {:stat :linear-model} for OLS."})
 (register! :density {:mark :area :stat :density :x-only true :accepts [:bandwidth :trim :stroke :stroke-width :stroke-dash] :doc "Density -- KDE (kernel density estimation) as filled area."})
-(register! :tile {:mark :tile :stat :bin2d :accepts [:fill :density-2d-grid] :doc "Tile/heatmap -- 2D grid binning."})
-(register! :density-2d {:mark :tile :stat :density-2d :accepts [:density-2d-grid] :doc "2D density -- kernel density estimation (KDE) smoothed heatmap."})
-(register! :contour {:mark :contour :stat :density-2d :accepts [:levels :size] :doc "Contour -- iso-density contour lines."})
+;; A tile, a 2D density, a contour, a ridgeline and a rug are drawn at
+;; their own places, with nothing to dodge, stack or fill, so a written
+;; `:position` is reported rather than accepted and ignored.
+(register! :tile {:mark :tile :stat :bin2d :accepts [:fill :density-2d-grid] :rejects [:position] :doc "Tile/heatmap -- 2D grid binning."})
+(register! :density-2d {:mark :tile :stat :density-2d :accepts [:density-2d-grid] :rejects [:position] :doc "2D density -- kernel density estimation (KDE) smoothed heatmap."})
+(register! :contour {:mark :contour :stat :density-2d :accepts [:levels :size] :rejects [:position] :doc "Contour -- iso-density contour lines."})
 (register! :boxplot {:mark :boxplot :stat :boxplot :accepts [:size :box-width] :doc "Boxplot -- median, quartiles, whiskers, outliers."})
 (register! :violin {:mark :violin :stat :violin :accepts [:bandwidth :trim :size] :doc "Violin -- mirrored density curve per category."})
-(register! :ridgeline {:mark :ridgeline :stat :violin :accepts [:bandwidth :trim] :doc "Ridgeline -- stacked density curves per category."})
+(register! :ridgeline {:mark :ridgeline :stat :violin :accepts [:bandwidth :trim] :rejects [:position] :doc "Ridgeline -- stacked density curves per category."})
 (register! :summary {:mark :pointrange :stat :summary :accepts [:size] :doc "Summary -- mean +/- standard error per category."})
 (register! :errorbar {:mark :errorbar :stat :identity :accepts [:y-min :y-max :size :cap-width :dx :dy] :doc "Errorbar -- vertical error bars."})
 (register! :lollipop {:mark :lollipop :stat :identity :accepts [:size] :doc "Lollipop -- stem with dot."})
 (register! :text {:mark :text :stat :identity :accepts [:text :font-size :font-weight :font-style :box :dx :dy :align-x :align-y] :doc "Text -- data-driven labels, optionally on a background box."})
 (register! :label {:mark :text :stat :identity :defaults {:box true} :accepts [:text :font-size :font-weight :font-style :box :dx :dy :align-x :align-y] :doc "Label -- text on a background box. The :text mark with :box preset on."})
-(register! :rug {:mark :rug :stat :identity :x-only true :accepts [:side :length] :doc "Rug -- axis-margin tick marks."})
+(register! :rug {:mark :rug :stat :identity :x-only true :accepts [:side :length] :rejects [:position] :doc "Rug -- axis-margin tick marks."})
 (register! :segment {:mark :segment :stat :identity :accepts [:x-end :y-end :arrow :size :stroke-dash :dx :dy]
                      ;; One straight line per row; there is no band to
                      ;; divide between rows, so no adjustment applies.

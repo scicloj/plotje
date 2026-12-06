@@ -535,7 +535,20 @@
         {:keys [n-groups]} (:dodge-ctx layer)
         dodge? (boolean (and n-groups
                              (try (ws/data band-s :bandwidth)
-                                  (catch Exception _ nil))))]
+                                  (catch Exception _ nil))))
+        ;; Where the value axis starts at zero -- the baseline bars rest
+        ;; on, which the text fit leaves in place (`plan/fit-domain`) --
+        ;; a label at or above zero whose box would reach past that edge
+        ;; is moved onto the drawing area, so the label on a short bar
+        ;; sits on the baseline rather than being cut off below it.
+        coord-flip? (= :flip (:coord-type ctx))
+        zero-start? (zero? (double (if flipped?
+                                     (:x-domain-min ctx 1)
+                                     (:y-domain-min ctx 1))))
+        value-of (fn [x y] (if (and flipped? (not coord-flip?)) x y))
+        at-zero (fn [x y] (if (and flipped? (not coord-flip?))
+                            (coord-fn 0.0 y)
+                            (coord-fn x 0.0)))]
     (vec
      (for [{:keys [color colors xs ys labels dodge-idx]} groups
            i (range (count xs))
@@ -547,6 +560,14 @@
                              (if flipped? [px mid] [mid py]))
                            [px py])
                  label (if labels (labels i) "")
+                 [left _ _ bottom] (text/extent style label)
+                 [px py] (let [v (value-of (xs i) (ys i))]
+                           (if (and zero-start? (number? v) (>= (double v) 0.0))
+                             (let [[zx zy] (at-zero (xs i) (ys i))]
+                               (if flipped?
+                                 [(max (double px) (- (double zx) (double left))) py]
+                                 [px (min (double py) (- (double zy) (double bottom)))]))
+                             [px py]))
                  [cr cg cb _] (if colors (colors i) color)
                  text-w (text/text-width fsize label)
                  [dx dy] (text/anchor-offset align-x align-y text-w fsize)

@@ -732,6 +732,10 @@
                      (resolve-font draft-layer))
        :groups (extract-xy-groups draft-layer stat all-colors cfg
                                   :with-labels? true :per-row-color? true)}
+      ;; A written `:position` reaches the plan layer, as on the error
+      ;; bar: dropped here, `{:position :dodge}` on a text layer of its
+      ;; own was accepted and drew every label at the band centre.
+      (cond-> (:position draft-layer) (assoc :position (:position draft-layer)))
       (apply-shift draft-layer)))
 
 (defmethod extract-layer :area [draft-layer stat all-colors cfg]
@@ -1125,12 +1129,17 @@
    :groups (extract-xy-groups draft-layer stat all-colors cfg :per-row-color? true)})
 
 (defmethod extract-layer :pointrange [draft-layer stat all-colors cfg]
-  {:mark :pointrange
-   :style {:radius (or (:fixed-size draft-layer) 3.5)
-           :stroke-width 1.5
-           :opacity (or (:fixed-alpha draft-layer) 1.0)}
-   :groups (extract-xy-groups draft-layer stat all-colors cfg
-                              :with-range? true :per-row-color? true)})
+  ;; The renderer dodges a point-range on a band; the written `:position`
+  ;; has to reach it, as on the error bar. Without it
+  ;; `(pj/lay-summary d :g :v {:color :k :position :dodge})` drew every
+  ;; group at the band centre with no message.
+  (cond-> {:mark :pointrange
+           :style {:radius (or (:fixed-size draft-layer) 3.5)
+                   :stroke-width 1.5
+                   :opacity (or (:fixed-alpha draft-layer) 1.0)}
+           :groups (extract-xy-groups draft-layer stat all-colors cfg
+                                      :with-range? true :per-row-color? true)}
+    (:position draft-layer) (assoc :position (:position draft-layer))))
 
 (defmethod extract-layer :interval-h [draft-layer stat all-colors cfg]
   (let [numeric-color? (= (:color-type draft-layer) :numerical)

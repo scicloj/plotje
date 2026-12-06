@@ -249,6 +249,10 @@
      ;; so there is nothing to measure until it is formatted, and that
      ;; needs the plot's separators.
      :alpha-legend alpha-legend
+     ;; Carried whole, as the size and alpha legends are, so the side
+     ;; column can be split by each legend's height (`side-legend-layout`).
+     :legend legend
+     :shape-legend shape-legend
      :size-legend-title-chars (title-chars size-legend)
      :alpha-legend-title-chars (title-chars alpha-legend)
      :alpha-legend-entry-count (count (:entries alpha-legend))}))
@@ -509,8 +513,103 @@
                         :square max-mag
                         :segment max-mag)))))
 
+(def side-legend-gap
+  "Space left between two legends stacked in a side column."
+  10)
+
+(defn side-legend-height
+  "How far one legend reaches down a side column: its title row and its
+   entries, the distance the next legend in the column starts below it.
+   A gradient bar is a fixed 160 under its title."
+  [kind l cfg]
+  (let [step (legend-row-step cfg)]
+    (case kind
+      :color (if (= :continuous (:type l))
+               (+ 160 (legend-title-room cfg))
+               (+ step (* step (count (:entries l)))))
+      :size (+ step (* (size-legend-row-h l cfg) (count (:entries l))))
+      (:alpha :shape) (+ step (* step (count (:entries l)))))))
+
+(defn- side-legend-needs
+  "The width each kind of legend needs in a side column, by kind."
+  [scene cfg]
+  (let [;; Swatch + gap takes ~24px; estimate label font advance as
+        ;; ~7px per char; leave ~8px right margin.
+        char-px (legend-scaled cfg 7)
+        chrome  (+ 24 (legend-swatch-size cfg))
+        margin  8
+        ;; The legend column itself starts this far past the panels
+        ;; (`legend-x` in render/membrane.clj), so the reserved width
+        ;; has to carry the gap as well as the content.
+        gap     10
+        ;; Each legend in the column is measured against its own
+        ;; swatch, because each places its labels to the right of
+        ;; that swatch rather than of a shared one. The size
+        ;; legend's swatch column is as wide as its widest mark,
+        ;; which the scale's range decides, so a wide range pushes
+        ;; its numbers further right than any colour label goes.
+        colour-need (+ chrome (* char-px (:legend-max-chars scene 0)))
+        ;; These entries carry a value and no label, so the number is
+        ;; formatted here exactly as the renderer formats it.
+        value-chars (fn [l]
+                      (reduce max 0 (map #(count (defaults/fmt-legend-number
+                                                  (:value %) cfg))
+                                         (:entries l))))
+        text-need (fn [l swatch-w title-n]
+                    (max (+ gap margin (* char-px title-n))
+                         (+ gap swatch-w 6 margin (* char-px (value-chars l)))))]
+    {:color colour-need
+     :shape colour-need
+     :size (if-let [sl (:size-legend scene)]
+             (text-need sl (size-legend-swatch-w sl)
+                        (:size-legend-title-chars scene 0))
+             0)
+     :alpha (if-let [al (:alpha-legend scene)]
+              (text-need al (legend-swatch-size cfg)
+                         (:alpha-legend-title-chars scene 0))
+              0)}))
+
+(defn side-legend-layout
+  "Where the legends at the side of a plot are drawn, as
+   `{:width w :columns [{:x dx :legends [{:kind k :dy dy} ...]} ...]}`:
+   the legends present, in the order colour, size, alpha, shape, are
+   stacked down a column, and one that would reach past `avail-h` starts
+   the next column to the right. `:x` is a column's distance from the
+   first column, `:dy` a legend's distance from the top of its column,
+   and `:width` the room the columns take together.
+
+   One answer for the layout, which reserves the width, and the
+   renderer, which places each legend: with one column and a fixed
+   ladder of offsets, a fourth legend on a short plot was drawn below
+   the canvas with no message."
+  [scene cfg avail-h]
+  (let [legends (keep (fn [k] (when-let [l (get scene ({:color :legend :size :size-legend
+                                                         :alpha :alpha-legend :shape :shape-legend} k))]
+                                (when (or (seq (:entries l)) (= :continuous (:type l)))
+                                  [k l])))
+                      [:color :size :alpha :shape])
+        columns (reduce (fn [cols [kind l]]
+                          (let [h (side-legend-height kind l cfg)
+                                col (peek cols)
+                                used (if-let [prev (peek col)]
+                                       (+ (:dy prev) (:h prev) side-legend-gap)
+                                       0.0)]
+                            (if (and (seq col) (> (+ used h) (double avail-h)))
+                              (conj cols [{:kind kind :dy 0.0 :h h}])
+                              (conj (pop cols) (conj col {:kind kind :dy (double used) :h h})))))
+                        [[]]
+                        legends)
+        needs (side-legend-needs scene cfg)
+        base (:legend-width cfg 100)
+        widths (mapv (fn [col] (reduce max base (map (comp needs :kind) col))) columns)]
+    {:width (reduce + 0 widths)
+     :columns (mapv (fn [col x] {:x (double x) :legends (mapv #(dissoc % :h) col)})
+                    columns
+                    (reductions + 0 widths))}))
+
 (defn- pad-legend-w
-  "Width reserved for a left- or right-positioned legend column.
+  "Width reserved for a left- or right-positioned legend column, or for
+   the columns `side-legend-layout` splits a tall stack of legends into.
    The base width from config (default 100) is extended when the
    longest legend label (title or category) exceeds what fits there,
    so long category names like 'tech.ml.dataset.dev' don't clip at
@@ -520,45 +619,14 @@
    drawing units, the mirror of `:min-y-label-pad` on the other side of
    the panel. A cell with no legend still reserves the column, so a
    panel beside one that has a legend keeps the same drawing area."
-  [legend-pos scene cfg opts]
+  [legend-pos scene cfg opts side-layout]
   (max
    (double (or (:min-legend-w opts) 0.0))
    (if (#{:left :right} legend-pos)
-     (let [base (:legend-width cfg 100)
-          ;; Swatch + gap takes ~24px; estimate label font advance as
-          ;; ~7px per char; leave ~8px right margin.
-           char-px (legend-scaled cfg 7)
-           chrome  (+ 24 (legend-swatch-size cfg))
-           margin  8
-          ;; The legend column itself starts this far past the panels
-          ;; (`legend-x` in render/membrane.clj), so the reserved width
-          ;; has to carry the gap as well as the content.
-           gap     10
-          ;; Each legend in the column is measured against its own
-          ;; swatch, because each places its labels to the right of
-          ;; that swatch rather than of a shared one. The size
-          ;; legend's swatch column is as wide as its widest mark,
-          ;; which the scale's range decides, so a wide range pushes
-          ;; its numbers further right than any colour label goes.
-           colour-need (+ chrome (* char-px (:legend-max-chars scene 0)))
-          ;; These entries carry a value and no label, so the number is
-          ;; formatted here exactly as the renderer formats it.
-           value-chars (fn [l]
-                         (reduce max 0 (map #(count (defaults/fmt-legend-number
-                                                     (:value %) cfg))
-                                            (:entries l))))
-           text-need (fn [l swatch-w title-n]
-                       (max (+ gap margin (* char-px title-n))
-                            (+ gap swatch-w 6 margin (* char-px (value-chars l)))))
-           size-need (if-let [sl (:size-legend scene)]
-                       (text-need sl (size-legend-swatch-w sl)
-                                  (:size-legend-title-chars scene 0))
-                       0)
-           alpha-need (if-let [al (:alpha-legend scene)]
-                        (text-need al (legend-swatch-size cfg)
-                                   (:alpha-legend-title-chars scene 0))
-                        0)]
-       (max base colour-need size-need alpha-need))
+     (if side-layout
+       (:width side-layout)
+       (let [needs (side-legend-needs scene cfg)]
+         (max (:legend-width cfg 100) (:color needs) (:size needs) (:alpha needs))))
      0)))
 
 (defn- pad-legend-h
@@ -693,15 +761,26 @@
         ;; overhangs, so an unrotated plot keeps its exact pads.
         {:keys [left right top bottom]} (end-label-overhang scene cfg opts)
         grow (fn [pad need] (if (> need (double pad)) need pad))
-        title-pad (pad-title scene cfg)]
-    {:title-pad          (if (pos? top) (+ title-pad top) title-pad)
+        title-pad (pad-title scene cfg)
+        title-pad (if (pos? top) (+ title-pad top) title-pad)
+        strip-h (pad-strip-h scene cfg)
+        ;; The side legends start 20 below the strips
+        ;; (`render/membrane.clj`, `base-y`) and have to end above the
+        ;; bottom of the canvas.
+        side-layout (when (= :right legend-pos)
+                      (side-legend-layout scene cfg
+                                          (- (double (:height opts 400))
+                                             (+ (double title-pad) (double strip-h) 20.0)
+                                             4.0)))]
+    {:title-pad          title-pad
      :subtitle-pad       (pad-subtitle scene cfg)
      :caption-pad        (pad-caption scene cfg)
      :x-label-pad        (grow (pad-x-label scene cfg opts) bottom)
      :y-label-pad        (grow (pad-y-label scene cfg opts) left)
-     :strip-h            (pad-strip-h scene cfg)
+     :strip-h            strip-h
      :strip-w            (pad-strip-w scene cfg)
-     :legend-w           (grow (pad-legend-w legend-pos scene cfg opts) right)
+     :legend-w           (grow (pad-legend-w legend-pos scene cfg opts side-layout) right)
+     :legend-columns     (:columns side-layout)
      :legend-h           legend-h
      :legend-position    legend-pos
      :top-legend-pad     top-pad
