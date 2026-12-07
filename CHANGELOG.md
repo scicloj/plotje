@@ -4,11 +4,11 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
-Mostly fixes to how plots draw: stats on a log axis are computed in log units, missing values get an NA panel or a grey NA colour, panels and cells sharing an axis are ticked and anchored alike, and the groups of a histogram share their bins and can be stacked or dodged. Several of these change how existing plots look, and are listed first.
+Mostly fixes to how plots draw: stats on a log axis are computed in log units, missing values get an NA panel or a grey NA colour, panels and cells sharing an axis are ticked and anchored alike, and the groups of a histogram share their bins and can be stacked or dodged. Several of these change how existing plots look, and are listed first. `:jitter` moves points by a random amount: `true` by up to 0.4 of each axis's resolution, as ggplot2 does; a number by up to that many drawing units along both axes; a map such as `{:x 0.2}` along only the axes it names, in each axis's data units. Text and labels can follow jittered points.
 
 ### Plots that look different after upgrading
 
-- **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach in drawing units on a categorical axis too, and `{:jitter 0}` moves no point.
+- **Points drawn with `:jitter true`, or with a number for `:jitter` where an axis is categorical.** `:jitter true` moves points along every axis, whatever its type, by up to 0.4 of the axis's resolution, as ggplot2's `geom_jitter` does. The resolution is the smallest gap between two distinct values, or one step on a categorical axis, and the axis widens to every value a point can move to. A number, such as `{:jitter 5}`, moves points along both axes by up to that many drawing units, on a categorical axis as on a numerical one; `{:jitter 0}` moves no point.
 
 - **Bars, areas, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the zero the bars or areas rest on, or at the included value, unpadded, as the cell alone does.
 
@@ -18,25 +18,25 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 - **Histograms with `:color` or `:group`.** Every group is counted on the same bins, chosen over the whole layer, so the bars of two groups cover the same intervals. The columns of a series, as in `{:x [:a :b]}`, are counted this way too, so a column with a narrow range falls into fewer bins; `:bins` sets how many. `:position :stack` piles the groups of a bin, `:dodge` sets them side by side, and `:fill` draws each group's share of the bin.
 
-- **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
+- **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers.
 
-- **Value labels on bars**, from `pj/lay-text` or `pj/lay-label`, as in `(-> data (pj/lay-bar :c :v) (pj/lay-text {:text :v}))`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
+- **Value labels on bars**, from `pj/lay-text` or `pj/lay-label`. The value axis starts at zero, where the bars rest, and a label on a bar too short to hold it sits on the baseline.
 
 - **Stats on a log axis**: smooths, histograms, densities, boxplots, violins, ridgelines, summaries, 2D bins, 2D densities and contours. Each is computed from the base-10 logarithms of the values on that axis, as ggplot2 computes them. A `:linear-model` smooth is drawn as a straight line, histogram bins are equal in width on the axis, and a summary is the geometric mean. A `:binwidth` or a bandwidth on a log axis is read in log units.
 
-- **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high, where the columns take at most a third of the plot's width.
+- **Legends that do not fit down the side of a plot** continue in a second column to the right, and the columns take at most a third of the plot's width.
 
 - **Panels of a facet, or cells of an arrangement, sharing an axis where some hold whole numbers and some do not.** Every panel sharing the axis is ticked alike, at whole numbers only where every one of them holds whole numbers.
 
 ### Added
 
-- **`:jitter` as a map from `:x` and `:y`**, such as `{:jitter {:y 0.4}}`, moves only the aesthetics it names, by up to a reach in the axis's own units: log10 units on a log axis, the step between two categories on a categorical axis. `true` in the map is 0.4 of the smallest gap between two distinct values on a numerical axis, as ggplot2's `geom_jitter` default, and a third of the band on a categorical axis; a temporal axis takes only `true`. The axis widens to every value a mark can move to. `pj/lay-text` and `pj/lay-label` accept `:jitter`, and a label written with the same `:jitter` as its point moves with it.
+- **`:jitter` as a map from `:x` and `:y`**, such as `{:jitter {:y 0.4}}`, moves points along only the axes it names. A number in the map is in that axis's data units, unlike a number given alone, which is in drawing units: log10 units on a log axis, a fraction of the step between two categories on a categorical axis. `true` in the map moves an axis by up to 0.4 of its resolution, as `:jitter true` does; on a temporal axis the map takes only `true`. The axis widens to every value a mark can move to. `pj/lay-text` and `pj/lay-label` accept `:jitter`, and a label written with the same `:jitter` as its point moves with it.
 
 ### Warnings and errors
 
 - **`pj/save` to a path ending in another extension than `.svg` or `.png`**, such as `.jpg` or `.pdf`, warns that the file holds SVG or PNG.
 
-- **The warning for a `:tooltip` no mark draws** lists `:segment` among the marks that draw hover text. For a column of `LocalTime` or `Duration` values on an axis, the warning says what the values are and suggests a conversion that suits the type.
+- **The warning for a `:tooltip` no mark draws** lists `:segment` among the marks that draw hover text.
 
 - **Settings that change nothing warn.** A `:theme` key other than `:bg`, `:grid` and `:font-size` warns, in plot options and in the configuration. `:strict` given in `pj/options` warns and is ignored; set it with `pj/with-config`, `pj/set-config!` or `plotje.edn`. Under `:strict` the `:theme` warning is an error.
 
@@ -44,11 +44,11 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
-- **A `:jitter` that is not `true`, `false`, a reach or a map of reaches reports an error**: a negative number, NaN or infinity, a map key other than `:x` and `:y`, a vector or a string. The message lists the accepted forms.
+- **A `:jitter` that is not `true`, `false`, a number, or a map from `:x` and `:y` reports an error**: a negative number, NaN or infinity, another map key, a number for a temporal axis in the map, a vector or a string. The message lists the accepted forms.
 
 - **A `:position` written on `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill. Under `:strict` it reports an error.
 
-- **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, an accepted key spelled the same but for hyphens, underscores or case (`:x_label` for `:x-label`), the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get that line too.
+- **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, an accepted key spelled the same but for hyphens, underscores or case, the new name of a renamed key, where other keys belong, and the accepted keys. Configuration keys get that line too.
 
 ### Fixed
 
@@ -62,9 +62,9 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 - **Value bars on a log axis** are drawn from the bottom of the panel, just below the smallest value, as counting bars and histograms are.
 
-- **A `LocalTime` or `Duration` column on an axis** is drawn as categories, after a warning, and reports an error under `{:x-type :temporal}`.
+- **A `LocalTime` or `Duration` column on an axis** is drawn as categories, after a warning that says what the values are and suggests a conversion that suits the type. Under `{:x-type :temporal}` it reports an error.
 
-- **Plotje loads with fastmath 3.0.0-alpha10 snapshots** from October 2026 on, where LOESS moved to `fastmath.interpolation.loess`. With the fastmath Plotje depends on, smooth curves are unchanged.
+- **Plotje loads with fastmath 3.0.0-alpha10 snapshots** from October 2026 on, where LOESS moved to `fastmath.interpolation.loess`.
 
 - **`pj/lay-step` and `pj/lay-area` with a categorical `:x`** join their points in the order the axis draws the categories, as `pj/lay-line` does.
 

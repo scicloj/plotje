@@ -224,7 +224,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__78898#] (= :text (:mark p1__78898#))))
+      (filter (fn* [p1__80853#] (= :text (:mark p1__80853#))))
       first
       :style
       :align-x)))
@@ -707,8 +707,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__78899#]
-         (mapv :mark (-> p1__78899# :plan :panels first :layers)))
+         [p1__80854#]
+         (mapv :mark (-> p1__80854# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -824,7 +824,7 @@
     [fr]
     (let
      [radii
-      (fn* [p1__78900#] (sort (:sizes (pj/svg-summary p1__78900#))))
+      (fn* [p1__80855#] (sort (:sizes (pj/svg-summary p1__80855#))))
       now
       (radii fr)
       before
@@ -1186,7 +1186,24 @@
 
 
 (def
- v186_l1285
+ v186_l1218
+ (with-out-str
+  (pj/save
+   (pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
+   (str (java.io.File/createTempFile "plotje-book" ".jpg")))))
+
+
+(deftest
+ t187_l1222
+ (is
+  ((fn
+    [out]
+    (re-find #"extension \.jpg, which is neither \.svg nor \.png" out))
+   v186_l1218)))
+
+
+(def
+ v189_l1303
  (try
   (pj/lay-point
    (rdatasets/datasets-iris)
@@ -1195,7 +1212,7 @@
 
 
 (deftest
- t187_l1290
+ t190_l1308
  (is
   ((fn
     [msg]
@@ -1203,11 +1220,11 @@
      (re-find #"was given pairs of columns" msg)
      (re-find #"pj/arrange" msg)
      (re-find #"pj/matrix data xs ys" msg)))
-   v186_l1285)))
+   v189_l1303)))
 
 
 (def
- v189_l1298
+ v192_l1316
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1215,7 +1232,7 @@
 
 
 (deftest
- t190_l1302
+ t193_l1320
  (is
   ((fn
     [v]
@@ -1241,11 +1258,11 @@
          (rdatasets/ggplot2-mpg)
          (pj/lay-point :displ :hwy)
          (pj/lay-point :displ :year)))))))
-   v189_l1298)))
+   v192_l1316)))
 
 
 (def
- v192_l1334
+ v195_l1352
  (pj/with-config
   {:theme {:bg "#1a1a2e"}}
   (->
@@ -1255,7 +1272,7 @@
 
 
 (deftest
- t193_l1339
+ t196_l1357
  (is
   ((fn
     [svg]
@@ -1263,12 +1280,12 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__78901#] (= "rgb(26,26,46)" (:fill p1__78901#))))))
-   v192_l1334)))
+     (some (fn* [p1__80856#] (= "rgb(26,26,46)" (:fill p1__80856#))))))
+   v195_l1352)))
 
 
 (def
- v195_l1357
+ v198_l1375
  (->
   (pj/arrange
    [(->
@@ -1283,7 +1300,7 @@
 
 
 (deftest
- t196_l1365
+ t199_l1383
  (is
   ((fn
     [v]
@@ -1296,14 +1313,14 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__78902#]
-        (mapv :mark (-> p1__78902# :plan :panels first :layers)))
+        [p1__80857#]
+        (mapv :mark (-> p1__80857# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
-   v195_l1357)))
+   v198_l1375)))
 
 
 (def
- v198_l1389
+ v201_l1407
  (->
   (pj/arrange
    [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1312,7 +1329,7 @@
 
 
 (deftest
- t199_l1393
+ t202_l1411
  (is
   ((fn
     [v]
@@ -1321,8 +1338,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__78903#]
-        (mapv :mark (-> p1__78903# :plan :panels first :layers)))
+        [p1__80858#]
+        (mapv :mark (-> p1__80858# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1340,8 +1357,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__78904#]
-        (mapv :mark (-> p1__78904# :plan :panels first :layers)))
+        [p1__80859#]
+        (mapv :mark (-> p1__80859# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1349,4 +1366,4 @@
         (pj/lay-histogram :displ)
         pj/plan
         :sub-plots)))))
-   v198_l1389)))
+   v201_l1407)))

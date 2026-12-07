@@ -52,7 +52,51 @@
 
 
 (def
- v6_l80
+ v6_l71
+ (with-out-str
+  (pj/plot
+   (pj/lay-line
+    {:day [1 2 3], :visits [3 5 4], :note ["a" "b" "c"]}
+    :day
+    :visits
+    {:tooltip :note}))))
+
+
+(deftest
+ t7_l75
+ (is
+  ((fn
+    [out]
+    (re-find #"The marks that do: :interval-h, :point, :segment" out))
+   v6_l71)))
+
+
+(def
+ v9_l81
+ (pj/arrange
+  [(->
+    (rdatasets/datasets-iris)
+    (pj/lay-point :sepal-length :sepal-width {:tooltip :species}))
+   (->
+    (rdatasets/datasets-iris)
+    (pj/lay-point :petal-length :petal-width {:tooltip :species}))]))
+
+
+(deftest
+ t10_l86
+ (is
+  ((fn
+    [v]
+    (let
+     [s (str (pj/plot v))]
+     (and
+      (= 300 (count (re-seq #":data-tooltip" s)))
+      (re-find #"nsk-tooltip" s))))
+   v9_l81)))
+
+
+(def
+ v12_l103
  (def
   sales
   (tc/dataset
@@ -61,18 +105,18 @@
     :margin [0.184 0.223 0.161 0.207]})))
 
 
-(def v7_l85 sales)
+(def v13_l108 sales)
 
 
 (def
- v9_l90
+ v15_l113
  (def
   sales-labelled
   (tc/add-column
    sales
    :hover
    (fn*
-    [p1__11199#]
+    [p1__82430#]
     (map
      (fn
       [month revenue margin]
@@ -82,16 +126,16 @@
        (format "%.1fM" (/ (double revenue) 1000000.0))
        " at "
        (format "%.1f%%" (* 100.0 margin))))
-     (:month p1__11199#)
-     (:revenue p1__11199#)
-     (:margin p1__11199#))))))
+     (:month p1__82430#)
+     (:revenue p1__82430#)
+     (:margin p1__82430#))))))
 
 
-(def v10_l98 sales-labelled)
+(def v16_l121 sales-labelled)
 
 
 (def
- v12_l102
+ v18_l125
  (->
   sales-labelled
   (pj/lay-point :margin :revenue {:tooltip :hover})
@@ -100,7 +144,7 @@
 
 
 (deftest
- t13_l107
+ t19_l130
  (is
   ((fn
     [pose]
@@ -110,18 +154,18 @@
       (re-find #"1.7M at 18.4%" s)
       (true? (:tooltip (pj/plan pose)))
       (re-find #"nsk-tooltip" s))))
-   v12_l102)))
+   v18_l125)))
 
 
 (def
- v15_l138
+ v21_l161
  (def
   sales-rich
   (tc/add-column
    sales
    :hover
    (fn*
-    [p1__11200#]
+    [p1__82431#]
     (map
      (fn
       [month revenue margin]
@@ -133,16 +177,16 @@
        [:br]
        "margin "
        [:code (format "%.1f%%" (* 100.0 margin))]])
-     (:month p1__11200#)
-     (:revenue p1__11200#)
-     (:margin p1__11200#))))))
+     (:month p1__82431#)
+     (:revenue p1__82431#)
+     (:margin p1__82431#))))))
 
 
-(def v16_l149 sales-rich)
+(def v22_l172 sales-rich)
 
 
 (def
- v18_l153
+ v24_l176
  (->
   sales-rich
   (pj/lay-point :margin :revenue {:tooltip :hover})
@@ -150,18 +194,18 @@
 
 
 (deftest
- t19_l158
+ t25_l181
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #"<b>Jan</b>" s) (re-find #"<code>1.7M</code>" s))))
-   v18_l153)))
+   v24_l176)))
 
 
 (def
- v21_l167
+ v27_l190
  (->
   sales
   (pj/lay-point
@@ -172,7 +216,7 @@
 
 
 (deftest
- t22_l171
+ t28_l194
  (is
   ((fn
     [pose]
@@ -182,17 +226,17 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__11201#]
-         (and (vector? p1__11201#) (map? (second p1__11201#)))))
+         [p1__82432#]
+         (and (vector? p1__82432#) (map? (second p1__82432#)))))
        (map second))]
      (=
       ["<b>one reading per point</b>"]
       (distinct (keep :data-tooltip-html attrs)))))
-   v21_l167)))
+   v27_l190)))
 
 
 (def
- v24_l182
+ v30_l205
  (->
   sales
   (pj/lay-point :margin :revenue {:tooltip "<b>not bold</b>"})
@@ -200,7 +244,7 @@
 
 
 (deftest
- t25_l186
+ t31_l209
  (is
   ((fn
     [pose]
@@ -210,17 +254,17 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__11202#]
-         (and (vector? p1__11202#) (map? (second p1__11202#)))))
+         [p1__82433#]
+         (and (vector? p1__82433#) (map? (second p1__82433#)))))
        (map second))]
      (and
       (some :data-tooltip attrs)
       (not-any? :data-tooltip-html attrs))))
-   v24_l182)))
+   v30_l205)))
 
 
 (def
- v27_l207
+ v33_l230
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -231,7 +275,7 @@
 
 
 (deftest
- t28_l213
+ t34_l236
  (is
   ((fn
     [pose]
@@ -241,11 +285,11 @@
       (re-find #"nsk-brush-sel" s)
       (re-find #"\"0\.15\"|0\.15\b" s)
       (re-find #"\(<\s*bw\s+3\)" s))))
-   v27_l207)))
+   v33_l230)))
 
 
 (def
- v30_l233
+ v36_l256
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:x :sepal-length})
@@ -259,7 +303,7 @@
 
 
 (deftest
- t31_l242
+ t37_l265
  (is
   ((fn
     [pose]
@@ -272,11 +316,11 @@
       (re-find #"nsk-brush-sel" s)
       (= 300 (count ids))
       (= 150 (count (distinct ids))))))
-   v30_l233)))
+   v36_l256)))
 
 
 (def
- v33_l264
+ v39_l287
  (->
   {:start
    [#inst "2024-01-01T00:00:00.000-00:00"
@@ -300,18 +344,18 @@
 
 
 (deftest
- t34_l275
+ t40_l298
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #":data-tooltip" s) (re-find #" → " s))))
-   v33_l264)))
+   v39_l287)))
 
 
 (def
- v36_l286
+ v42_l309
  (let
   [plot-svg
    (pj/plot
@@ -363,7 +407,7 @@
 
 
 (def
- v38_l330
+ v44_l353
  (with-out-str
   (->
    (rdatasets/datasets-iris)
@@ -373,7 +417,7 @@
 
 
 (deftest
- t39_l336
+ t45_l359
  (is
   ((fn
     [out]
@@ -393,11 +437,11 @@
          (pj/options {:tooltip true})
          (pj/plot {:format :bufimg}))))
       (instance? java.awt.image.BufferedImage (deref drawn)))))
-   v38_l330)))
+   v44_l353)))
 
 
 (def
- v41_l360
+ v47_l383
  (let
   [path
    (str (java.io.File/createTempFile "plotje-interactive" ".svg"))]
@@ -410,7 +454,7 @@
 
 
 (deftest
- t42_l367
+ t48_l390
  (is
   ((fn
     [out]
@@ -428,4 +472,4 @@
       (let
        [s (slurp path)]
        (and (re-find #"<svg" s) (not (re-find #"<script" s)))))))
-   v41_l360)))
+   v47_l383)))

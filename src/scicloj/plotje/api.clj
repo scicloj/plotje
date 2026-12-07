@@ -2522,13 +2522,14 @@
    - `(lay-point data :x :y {:color :c})` -- the same, with a mapping.
 
    `:jitter` moves points by a random amount, to draw apart points that
-   share a place. `true` moves them along each categorical axis by up to
-   a third of the band, or along both axes by up to 5 drawing units
-   where neither is categorical; a number replaces that reach, in
-   drawing units. A map moves only the aesthetics it names, in data
-   units: `{:jitter {:y 0.5}}` moves each value of `:y` by up to 0.5,
-   and `{:jitter {:y true}}` by 0.4 of the smallest gap between two
-   distinct values."
+   share a place. `true` moves them along every axis by up to 0.4 of the
+   axis's resolution -- the smallest gap between two distinct values,
+   one step on a categorical axis -- as ggplot2's `geom_jitter` does. A
+   number moves them along both axes by up to that many drawing units.
+   A map moves only the aesthetics it names, in data units:
+   `{:jitter {:y 0.5}}` moves each value of `:y` by up to 0.5, and
+   `{:jitter {:x true}}` moves along `:x` alone by 0.4 of its
+   resolution."
   ([pose-or-data] (lay-layer-type :point pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :point pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :point pose-or-data x y-or-mapping))

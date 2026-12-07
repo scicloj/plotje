@@ -613,6 +613,65 @@ gapminder-2007
 ;; A `:binwidth` there is a width in log units, and so is a density's
 ;; bandwidth.
 
+;; A `:linear-model` smooth on a log axis is fitted to the logarithms,
+;; so it is drawn as one straight line on the page:
+
+(-> gapminder-2007
+    (pj/lay-point :gdp-percap :life-exp)
+    (pj/lay-smooth :gdp-percap :life-exp {:stat :linear-model})
+    (pj/scale :x :log))
+
+(kind/test-last
+ [(fn [fr]
+    (let [smooth (-> fr
+                     pj/plan
+                     :panels
+                     first
+                     :layers
+                     second
+                     :groups
+                     first)]
+      ;; One segment, from one end to the other.
+      (every? number? ((juxt :x1 :y1 :x2 :y2) smooth))))])
+
+;; A summary on a log axis is the geometric mean. The values 1 and 100
+;; are summarized at 10, and the values 10 and 1000 at 100:
+
+(-> {:group ["a" "a" "b" "b"] :value [1 100 10 1000]}
+    (pj/lay-summary :group :value)
+    (pj/scale :y :log))
+
+(kind/test-last
+ [(fn [fr]
+    (= [10 100]
+       (->> fr
+            pj/plan
+            :panels
+            first
+            :layers
+            first
+            :groups
+            (mapcat :ys)
+            (mapv #(Math/round (double %))))))])
+
+;; A log axis has no zero, so a bar of a value rises from the bottom of
+;; the panel, a little below the smallest value, as counted bars and
+;; histograms do:
+
+(-> {:country ["a" "b" "c"] :population [2000 150000 9000000]}
+    (pj/lay-bar :country :population)
+    (pj/scale :y :log))
+
+(kind/test-last
+ [(fn [fr]
+    (let [[lo hi] (-> fr
+                      pj/plan
+                      :panels
+                      first
+                      :y-domain)]
+      (and (< 0 lo 2000)
+           (> hi 9000000))))])
+
 ;; ### What settles continuous or categorical
 ;;
 ;; Nothing above asked for a continuous scale or a categorical one. The
@@ -1915,8 +1974,8 @@ gapminder-2007
 ;; One legend per aesthetic is also the reason an aesthetic has one
 ;; scale. A panel has one of each axis, so two layers naming different
 ;; scales for `:x` report an error; a plot has one legend per
-;; appearance aesthetic, so two layers reading `:size` through
-;; different scales report an error in the same way.
+;; appearance aesthetic, so two layers reading `:size`, or `:shape`,
+;; through different scales report an error in the same way.
 ;;
 ;; A layer that names no scale does not disagree with the others, on
 ;; any aesthetic: the layer is drawn against whichever scale the plot
@@ -1935,7 +1994,17 @@ gapminder-2007
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #"read :size through different scales" m))])
+ [(fn [m]
+    (and (re-find #"read :size through different scales" m)
+         ;; And for :shape.
+         (try (-> {:a [1 2 3] :b [1 2 3] :s ["p" "q" "r"]}
+                  (pj/pose :a :b)
+                  (pj/lay-point {:shape {:column :s :scale {:values [:square :circle :cross]}}})
+                  (pj/lay-point {:shape {:column :s :scale {:values [:diamond :triangle :cross]}}})
+                  pj/plan)
+              false
+              (catch clojure.lang.ExceptionInfo e
+                (re-find #"read :shape through different scales" (ex-message e))))))])
 
 ;; The same two layers with the second naming nothing are drawn, and
 ;; both read the log scale the first one named:

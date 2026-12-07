@@ -500,6 +500,20 @@
 
 (kind/test-last [(fn [v] (contains? (:dash-patterns (pj/svg-summary v)) "12.00 4.00"))])
 
+;; `:stroke-dash` sets one pattern for the whole layer and does not read
+;; a column, so a column name, or a preset other than `:solid`,
+;; `:dashed` and `:dotted`, reports an error:
+
+(try
+  (-> {:x [1 2 3] :y [1 3 2] :g ["p" "q" "p"]}
+      (pj/lay-line :x :y {:stroke-dash :g})
+      pj/plan)
+  (catch Exception e
+    (ex-message e)))
+
+(kind/test-last
+ [(fn [m] (re-find #":stroke-dash is one dash pattern" m))])
+
 ;; Alpha works on bars and polygons too.
 
 (-> (rdatasets/datasets-iris)
@@ -893,6 +907,26 @@
                             (pj/options {:legend-position :none})))]
       (and (= 150 (:points s))
            (zero? (get-in plan [:layout :legend-w])))))])
+
+;; Legends that do not fit down the side of the plot continue in a
+;; second column to the right. The four legends below fit in one column
+;; on a plot 400 high, the default, and take two on a plot 300 high:
+
+(-> {:a [1 2 3 4] :b [1 2 3 4] :c ["p" "q" "r" "s"]
+     :z [1 2 3 4] :w [0.1 0.5 0.7 1] :h ["u" "v" "w" "x"]}
+    (pj/lay-point :a :b {:color :c :size :z :alpha :w :shape :h})
+    (pj/options {:height 300}))
+
+(kind/test-last
+ [(fn [v]
+    (let [columns (fn [pose]
+                    (->> pose
+                         pj/plan
+                         :layout
+                         :legend-columns
+                         (mapv #(mapv :kind (:legends %)))))]
+      (and (= [[:color :size] [:alpha :shape]] (columns v))
+           (= 1 (count (columns (pj/options v {:height 400})))))))])
 
 ;; ## Legend Text Size
 ;;

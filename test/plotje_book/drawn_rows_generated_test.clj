@@ -116,19 +116,40 @@
 
 
 (def
- v21_l135
+ v21_l127
+ (->
+  {:day ["mon" "mon" "tue" "tue" "tue" "mon"],
+   :site ["a" nil "b" nil "a" "a"]}
+  (pj/lay-bar :day {:color :site, :position :stack})))
+
+
+(deftest
+ t22_l131
+ (is
+  ((fn
+    [v]
+    (and
+     (contains? (:colors (pj/svg-summary v)) "rgb(127,127,127)")
+     (=
+      ["a" "b" "NA"]
+      (->> v pj/plan :legend :entries (mapv :label)))))
+   v21_l127)))
+
+
+(def
+ v24_l151
  (->
   {:step [1 2 3], :height [1 nil 3], :weight [4 5 6]}
   (pj/lay-point :step [:height :weight])))
 
 
 (deftest
- t22_l138
- (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v21_l135)))
+ t25_l154
+ (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v24_l151)))
 
 
 (def
- v24_l157
+ v27_l173
  (->
   {:height [1 2 3 4], :weight [1 2 3 40]}
   (pj/lay-point :height :weight)
@@ -136,11 +157,11 @@
 
 
 (deftest
- t25_l161
+ t28_l177
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 1 (:clips s)))))
-   v24_l157)))
+   v27_l173)))

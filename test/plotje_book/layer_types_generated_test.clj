@@ -72,7 +72,7 @@
       (=
        [:bar]
        (remove
-        (fn* [p1__132974#] (:stat (layer-type/lookup p1__132974#)))
+        (fn* [p1__82150#] (:stat (layer-type/lookup p1__82150#)))
         layer-type/layer-type-order))
       (=
        (pj/plot (pj/lay-bar sales :city))
@@ -123,9 +123,9 @@
  v15_l174
  (mapv
   (fn*
-   [p1__132975#]
+   [p1__82151#]
    (select-keys
-    (layer-type/lookup p1__132975#)
+    (layer-type/lookup p1__82151#)
     [:mark :stat :defaults]))
   [:text :label]))
 
@@ -223,16 +223,16 @@
     (and
      (apply
       distinct?
-      (map (fn* [p1__132976#] (get p1__132976# "Stat")) (:row-maps t)))
+      (map (fn* [p1__82152#] (get p1__82152# "Stat")) (:row-maps t)))
      (not-any?
       #{"(no description)"}
       (map
-       (fn* [p1__132977#] (get p1__132977# "What it computes"))
+       (fn* [p1__82153#] (get p1__82153# "What it computes"))
        (:row-maps t)))
      (every?
       seq
       (map
-       (fn* [p1__132978#] (get p1__132978# "Used by"))
+       (fn* [p1__82154#] (get p1__82154# "Used by"))
        (:row-maps t)))))
    v23_l239)))
 
@@ -285,15 +285,15 @@
           [s]
           (mapv
            (fn*
-            [p1__132979#]
-            (mapv parse-double (str/split p1__132979# #",")))
+            [p1__82155#]
+            (mapv parse-double (str/split p1__82155# #",")))
            (str/split s #" "))))))
       bar-centers
       (fn
        [pose]
        (->>
         (outlines pose)
-        (filter (fn* [p1__132980#] (= 5 (count p1__132980#))))
+        (filter (fn* [p1__82156#] (= 5 (count p1__82156#))))
         (map
          (fn
           [corners]
@@ -308,10 +308,10 @@
         (outlines pose)
         (filter
          (fn*
-          [p1__132981#]
+          [p1__82157#]
           (and
-           (= 2 (count p1__132981#))
-           (= (ffirst p1__132981#) (first (second p1__132981#))))))
+           (= 2 (count p1__82157#))
+           (= (ffirst p1__82157#) (first (second p1__82157#))))))
         (map ffirst)
         sort))
       aligned?
@@ -322,7 +322,7 @@
         (and
          (= 4 (count centers) (count xs))
          (every?
-          (fn* [p1__132982#] (< (abs p1__132982#) 0.1))
+          (fn* [p1__82158#] (< (abs p1__82158#) 0.1))
           (map - centers xs)))))]
      (and
       (aligned? v)
@@ -331,7 +331,81 @@
 
 
 (def
- v32_l329
+ v32_l324
+ (->
+  {:day ["mon" "tue" "mon" "tue"],
+   :site ["p" "p" "q" "q"],
+   :count [3 5 4 2]}
+  (pj/lay-text
+   :day
+   :count
+   {:text :site, :color :site, :position :dodge})))
+
+
+(deftest
+ t33_l327
+ (is
+  ((fn
+    [v]
+    (not=
+     (pj/plot v)
+     (pj/plot
+      (pj/lay-text
+       {:day ["mon" "tue" "mon" "tue"],
+        :site ["p" "p" "q" "q"],
+        :count [3 5 4 2]}
+       :day
+       :count
+       {:text :site, :color :site}))))
+   v32_l324)))
+
+
+(def
+ v35_l337
+ (->
+  {:hour [9 10 11 9 10 11],
+   :sales [3 5 2 1 2 4],
+   :shop ["a" "a" "a" "b" "b" "b"]}
+  (pj/lay-bar :hour :sales {:color :shop, :position :stack})))
+
+
+(deftest
+ t36_l340
+ (is
+  ((fn
+    [v]
+    (=
+     7.0
+     (->>
+      v
+      pj/plan
+      :panels
+      first
+      :layers
+      first
+      :groups
+      (mapcat :bars)
+      (map :y1)
+      (reduce max))))
+   v35_l337)))
+
+
+(def
+ v38_l360
+ (with-out-str (pj/lay-rug {:value [1 2 3]} :value {:position :dodge})))
+
+
+(deftest
+ t39_l363
+ (is
+  ((fn
+    [out]
+    (re-find #"pj/lay-rug does not recognize \[:position\]" out))
+   v38_l360)))
+
+
+(def
+ v41_l374
  (kind/table
   {:column-names ["Key" "Description"],
    :row-maps
@@ -341,11 +415,11 @@
      "Description" (get layer-type/layer-mapping-docs k)})}))
 
 
-(deftest t33_l336 (is ((fn [t] (pos? (count (:row-maps t)))) v32_l329)))
+(deftest t42_l381 (is ((fn [t] (pos? (count (:row-maps t)))) v41_l374)))
 
 
 (def
- v35_l344
+ v44_l389
  (kind/table
   {:column-names ["Layer type" "Additional keys"],
    :row-maps
@@ -360,16 +434,16 @@
 
 
 (deftest
- t36_l354
+ t45_l399
  (is
   ((fn
     [t]
     (= (count layer-type/layer-type-order) (count (:row-maps t))))
-   v35_l344)))
+   v44_l389)))
 
 
 (def
- v38_l359
+ v47_l404
  (kind/table
   {:column-names ["Key" "Description"],
    :row-maps
@@ -379,7 +453,7 @@
 
 
 (deftest
- t39_l366
+ t48_l411
  (is
   ((fn
     [t]
@@ -394,4 +468,4 @@
       (= (count documented) (count (:row-maps t)))
       (empty? (remove documented in-use))
       (empty? (remove in-use documented)))))
-   v38_l359)))
+   v47_l404)))

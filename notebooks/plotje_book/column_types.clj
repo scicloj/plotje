@@ -207,6 +207,33 @@
                  (some (fn [l] (re-find #"^[A-Z][a-z]{2}-\d\d$" l))
                        (:labels ticks)))))])
 
+;; A `LocalTime` -- a time of day with no date -- and a `Duration` have
+;; no place on a calendar, so a column of either is drawn as
+;; categories, after a warning that says what the values are and how
+;; to convert them:
+
+(def opening-times
+  {:time (map (fn [hour] (java.time.LocalTime/of hour 0)) [9 12 15])
+   :visitors [12 30 25]})
+
+(pj/lay-point opening-times :time :visitors)
+
+(kind/test-last
+ [(fn [v]
+    (and (= ["09:00" "12:00" "15:00"]
+            (-> v
+                pj/plan
+                :panels
+                first
+                :x-ticks
+                :labels))
+         (re-find #"holds LocalTime" (with-out-str (pj/plan v)))
+         (re-find #"holds Duration"
+                  (with-out-str
+                    (pj/plan (pj/lay-point {:wait (map #(java.time.Duration/ofMinutes %) [5 10 20])
+                                            :visitors [12 30 25]}
+                                           :wait :visitors))))))])
+
 ;; ## What the type decides about color
 
 ;; The same three columns, mapped to `:color` instead of to `:x`.

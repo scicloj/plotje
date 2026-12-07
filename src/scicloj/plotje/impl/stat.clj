@@ -614,33 +614,35 @@
       (reduce min (map - (rest sorted) sorted)))))
 
 (defn resolve-jitter
-  "The `:jitter` a layer draws, checked, with its map form resolved
-   into reaches the renderer applies.
+  "The `:jitter` a layer draws, checked, with `true` and the map form
+   resolved into reaches the renderer applies.
 
-   `true`, `false` and a number pass through: `true` moves a point
-   along each categorical axis by a third of the band, or along both
-   axes by 5 where neither is categorical, and a number replaces that
-   reach in drawing units.
+   `false` passes through, and so does a number: a reach in drawing
+   units, by which a mark moves along both axes.
 
    A map names the aesthetics that move, `:x` and `:y`; an aesthetic it
    leaves out does not move. Its values are in data units. On a
    categorical axis a number is a fraction of the step between two
-   categories, and `true` a third of the band, as `true` alone gives. On
-   a numerical axis a number is read in the axis's own units -- log10
-   units on a log axis, as a `:binwidth` is -- and `true` is 0.4 of the
-   data's resolution, the smallest gap between two distinct values, or
-   0.4 where there is one value: ggplot2's `geom_jitter` default. A
-   temporal axis takes only `true`, since its data units are
-   milliseconds.
+   categories. On a numerical axis a number is read in the axis's own
+   units -- log10 units on a log axis, as a `:binwidth` is. `true` is
+   0.4 of the axis's resolution: the smallest gap between two distinct
+   values, or 1 where there is one value, and one step on a categorical
+   axis -- ggplot2's `geom_jitter` default. A temporal axis takes only
+   `true`, since its data units are milliseconds.
 
-   Each resolved aesthetic is `{:band r}` (a fraction of the step),
-   `{:band-third true}`, or `{:data r :log? b}`; one with nothing to move
-   is left out. `stat` is the identity stat's result, whose `:points`
-   give the resolution."
+   `true` alone is `{:x true :y true}`: every axis moves by 0.4 of its
+   resolution, whatever its type, so a moved mark stays nearer its own
+   value than any other value of its column.
+
+   Each resolved aesthetic is `{:band r}` (a fraction of the step) or
+   `{:data r :log? b}`; one with nothing to move is left out. `stat` is
+   the identity stat's result, whose `:points` give the resolution."
   [draft-layer stat]
   (let [j (:jitter draft-layer)]
     (cond
-      (or (nil? j) (boolean? j)) j
+      (or (nil? j) (false? j)) j
+
+      (true? j) (resolve-jitter (assoc draft-layer :jitter {:x true :y true}) stat)
 
       (number? j)
       (if (finite-reach? j) j (throw (jitter-error j "A reach is a finite number, zero or more.")))
@@ -666,8 +668,9 @@
                           (throw (jitter-error j (str "On a temporal axis, as " aes " is here, the map takes only true:"
                                                       " its data units are milliseconds.")))
 
+                          ;; The resolution of a categorical axis is one step.
                           categorical?
-                          [aes (if (true? v) {:band-third true} {:band (double v)})]
+                          [aes {:band (if (true? v) 0.4 (double v))}]
 
                           (true? v)
                           (let [vs (cond->> (filter number? (values))

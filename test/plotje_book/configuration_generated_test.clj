@@ -334,12 +334,28 @@
 
 
 (def
- v73_l362
+ v73_l357
+ (with-out-str
+  (->
+   (rdatasets/datasets-iris)
+   (pj/lay-point :sepal-length :sepal-width)
+   (pj/options {:theme {:border true}}))))
+
+
+(deftest
+ t74_l362
+ (is
+  ((fn [out] (re-find #":theme does not recognize \[:border\]" out))
+   v73_l357)))
+
+
+(def
+ v76_l372
  (-> (base-plot) (pj/options {:theme {:bg "#F5F5DC"}}) pj/plot))
 
 
 (deftest
- t74_l366
+ t77_l376
  (is
   ((fn
     [v]
@@ -348,11 +364,11 @@
      (and
       (clojure.string/includes? s "rgb(245,245,220)")
       (clojure.string/includes? s "rgb(245,245,245)"))))
-   v73_l362)))
+   v76_l372)))
 
 
 (def
- v76_l376
+ v79_l386
  (->
   (base-plot)
   (pj/options
@@ -362,16 +378,16 @@
 
 
 (deftest
- t77_l381
+ t80_l391
  (is
   ((fn
     [v]
     (let [s (str v)] (clojure.string/includes? s "rgb(45,45,45)")))
-   v76_l376)))
+   v79_l386)))
 
 
 (def
- v79_l391
+ v82_l401
  (pj/arrange
   [(->
     (base-plot)
@@ -386,36 +402,36 @@
 
 
 (deftest
- t80_l399
+ t83_l409
  (is
   ((fn
     [v]
     (and (pj/pose? v) (= 2 (count (:poses (first (:poses v)))))))
-   v79_l391)))
+   v82_l401)))
 
 
-(def v82_l427 (-> (base-plot) (pj/options {:color-values :tableau-10})))
+(def v85_l437 (-> (base-plot) (pj/options {:color-values :tableau-10})))
 
 
 (deftest
- t83_l430
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v82_l427)))
+ t86_l440
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v85_l437)))
 
 
 (def
- v85_l435
+ v88_l445
  (->
   (base-plot)
   (pj/options {:color-values ["#E74C3C" "#3498DB" "#2ECC71"]})))
 
 
 (deftest
- t86_l438
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v85_l435)))
+ t89_l448
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v88_l445)))
 
 
 (def
- v88_l443
+ v91_l453
  (->
   (base-plot)
   (pj/options
@@ -426,37 +442,37 @@
 
 
 (deftest
- t89_l448
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v88_l443)))
+ t92_l458
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v91_l453)))
 
 
-(def v91_l453 (pj/set-config! {:color-values :pastel1}))
+(def v94_l463 (pj/set-config! {:color-values :pastel1}))
 
 
-(def v92_l455 (-> (base-plot) pj/plot))
+(def v95_l465 (-> (base-plot) pj/plot))
 
 
 (deftest
- t93_l458
+ t96_l468
  (is
   ((fn
     [v]
     (and
      (= 150 (:points (pj/svg-summary v)))
      (contains? (:colors (pj/svg-summary v)) "rgb(251,180,174)")))
-   v92_l455)))
+   v95_l465)))
 
 
-(def v94_l464 (pj/set-config! nil))
+(def v97_l474 (pj/set-config! nil))
 
 
 (def
- v96_l468
+ v99_l478
  (pj/with-config {:color-values :accent} (-> (base-plot) pj/plot)))
 
 
 (deftest
- t97_l472
+ t100_l482
  (is
   ((fn
     [v]
@@ -465,23 +481,23 @@
      (not=
       (:colors (pj/svg-summary v))
       (:colors (pj/svg-summary (base-plot))))))
-   v96_l468)))
+   v99_l478)))
 
 
 (def
- v99_l488
+ v102_l498
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})))
 
 
 (deftest
- t100_l491
- (is ((fn [v] (= 50 (:points (pj/svg-summary v)))) v99_l488)))
+ t103_l501
+ (is ((fn [v] (= 50 (:points (pj/svg-summary v)))) v102_l498)))
 
 
 (def
- v102_l497
+ v105_l507
  (->
   {:x (range 50), :y (range 50), :c (range 50)}
   (pj/lay-point :x :y {:color :c})
@@ -489,7 +505,7 @@
 
 
 (deftest
- t103_l501
+ t106_l511
  (is
   ((fn
     [v]
@@ -505,11 +521,11 @@
       (= 50 (:points (pj/svg-summary v)))
       (= :inferno (:color-range leg))
       (= :continuous (:type leg)))))
-   v102_l497)))
+   v105_l507)))
 
 
 (def
- v105_l512
+ v108_l522
  (pj/with-config
   {:color-range :plasma}
   (->
@@ -519,7 +535,7 @@
 
 
 (deftest
- t106_l517
+ t109_l527
  (is
   ((fn
     [v]
@@ -532,43 +548,43 @@
         (->
          {:x (range 50), :y (range 50), :c (range 50)}
          (pj/lay-point :x :y {:color :c})))))))
-   v105_l512)))
+   v108_l522)))
 
 
-(def v108_l546 (-> (base-plot) pj/plan pj/valid-plan?))
+(def v111_l556 (-> (base-plot) pj/plan pj/valid-plan?))
 
 
-(deftest t109_l550 (is (true? v108_l546)))
+(deftest t112_l560 (is (true? v111_l556)))
 
 
-(def v111_l554 (base-plot))
+(def v114_l564 (base-plot))
 
 
 (deftest
- t112_l556
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v111_l554)))
+ t115_l566
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v114_l564)))
 
 
-(def v114_l565 (def good-plan (pj/plan (base-plot) {:validate false})))
+(def v117_l575 (def good-plan (pj/plan (base-plot) {:validate false})))
 
 
-(def v115_l567 (pj/valid-plan? good-plan))
+(def v118_l577 (pj/valid-plan? good-plan))
 
 
-(deftest t116_l569 (is ((fn [v] (true? v)) v115_l567)))
+(deftest t119_l579 (is ((fn [v] (true? v)) v118_l577)))
 
 
-(def v118_l574 (def bad-plan (assoc good-plan :width "not-a-number")))
+(def v121_l584 (def bad-plan (assoc good-plan :width "not-a-number")))
 
 
-(def v119_l576 (pj/valid-plan? bad-plan))
+(def v122_l586 (pj/valid-plan? bad-plan))
 
 
-(deftest t120_l578 (is ((fn [v] (false? v)) v119_l576)))
+(deftest t123_l588 (is ((fn [v] (false? v)) v122_l586)))
 
 
 (def
- v122_l585
+ v125_l595
  (->
   (pj/explain-plan bad-plan)
   :errors
@@ -577,22 +593,22 @@
 
 
 (deftest
- t123_l590
+ t126_l600
  (is
   ((fn [m] (and (= [:width] (:in m)) (= "not-a-number" (:value m))))
-   v122_l585)))
+   v125_l595)))
 
 
 (def
- v125_l610
+ v128_l620
  (-> (base-plot) (pj/plan {:validate false}) pj/valid-plan?))
 
 
-(deftest t126_l614 (is (true? v125_l610)))
+(deftest t129_l624 (is (true? v128_l620)))
 
 
 (deftest
- t128_l637
+ t131_l647
  (is
   ((fn
     [_]
@@ -614,11 +630,11 @@
         (pj/lay-point table :a :b {:not-a-key 1}))
        false
        (catch clojure.lang.ExceptionInfo _ true)))))
-   v125_l610)))
+   v128_l620)))
 
 
 (def
- v130_l655
+ v133_l665
  (pj/with-config
   {:strict false}
   (->
@@ -629,12 +645,34 @@
 
 
 (deftest
- t131_l661
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v130_l655)))
+ t134_l671
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v133_l665)))
 
 
 (def
- v133_l665
+ v136_l679
+ (with-out-str
+  (->
+   (rdatasets/datasets-iris)
+   (pj/lay-point :sepal-length :sepal-width)
+   (pj/options
+    {:x_label "Length", :annotation-stroke "#0000ff", :alpha 0.5}))))
+
+
+(deftest
+ t137_l684
+ (is
+  ((fn
+    [out]
+    (and
+     (re-find #"Did you mean :x-label for :x_label\?" out)
+     (re-find #":annotation-stroke was renamed to :rule-color" out)
+     (re-find #"Mappings belong in pj/pose" out)))
+   v136_l679)))
+
+
+(def
+ v139_l692
  (pj/with-config
   {:strict true}
   (try
@@ -647,7 +685,7 @@
 
 
 (deftest
- t134_l673
+ t140_l700
  (is
   ((fn
     [msg]
@@ -683,4 +721,4 @@
         (fn* [] (pj/facet (base-plot) :species {:nonsense-key 42}))
         (fn* [] (pj/arrange [(base-plot)] {:nonsense-key 42}))
         (fn* [] (pj/plot (base-plot) {:nonsense-key 42}))]))))
-   v133_l665)))
+   v139_l692)))

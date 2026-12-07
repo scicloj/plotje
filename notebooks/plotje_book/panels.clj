@@ -440,6 +440,18 @@
                                                 pj/lay-point
                                                 (pj/facet :species)))))])
 
+;; A column named by a string is filtered the same way, as in
+;; `{:where {"species" "a"}}`:
+
+(-> {"species" ["a" "a" "b" "b"] "height" [1 2 3 4] "weight" [1 3 2 4]}
+    (pj/pose "height" "weight")
+    (pj/arrange [{:where {"species" "a"}}
+                 {:where {"species" "b"}}])
+    pj/lay-point)
+
+(kind/test-last
+ [(fn [v] (= 4 (:points (pj/svg-summary v))))])
+
 ;; A layer naming columns is drawn in every cell that splits the data,
 ;; as it is drawn in every panel of the facet. A line of `:weight`
 ;; against `:height` added to the cells above draws a line in each cell:

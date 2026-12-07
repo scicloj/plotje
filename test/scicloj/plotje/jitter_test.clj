@@ -33,9 +33,22 @@
       :y-domain))
 
 (deftest which-aesthetics-move-test
-  (testing "true and a number move along the categorical axis only"
-    (is (= [40 1] (spread (strip-with true))))
-    (is (= [40 1] (spread (strip-with 8)))))
+  (testing "true and a number move along every axis, whatever its type"
+    (is (= [40 40] (spread (strip-with true))))
+    (is (every? #(> % 30) (spread (strip-with 8))))
+    (is (= [40 40] (spread (pj/lay-point {:a (repeat 40 1) :b (repeat 40 1)} :a :b {:jitter true})))))
+  (testing "true is {:x true :y true}: 0.4 of a step, and 0.4 of the resolution"
+    (is (= (pj/plot (strip-with true))
+           (pj/plot (strip-with {:x true :y true}))))
+    (is (= {:x {:band 0.4} :y {:data 0.4 :log? false}}
+           (-> (pj/lay-point {:cls ["a" "b" "a"] :n [1 2 3]} :cls :n {:jitter true})
+               pj/plan
+               :panels
+               first
+               :layers
+               first
+               :style
+               :jitter))))
   (testing "a map moves only the aesthetics it names"
     (is (= [1 40] (spread (strip-with {:y true}))))
     (is (= [40 1] (spread (strip-with {:x true}))))

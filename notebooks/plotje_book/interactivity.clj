@@ -65,6 +65,29 @@
                                 (tips (pj/lay-line trips :start :km
                                                    {:tooltip :name}))])))))])
 
+;; A tooltip written on a layer that draws none warns, and the warning
+;; lists the marks that do:
+
+(with-out-str
+  (pj/plot (pj/lay-line {:day [1 2 3] :visits [3 5 4] :note ["a" "b" "c"]}
+                        :day :visits {:tooltip :note})))
+
+(kind/test-last
+ [(fn [out] (re-find #"The marks that do: :interval-h, :point, :segment" out))])
+
+;; The cells of `pj/arrange` carry their tooltips as a pose alone does.
+;; Hover over a point in either cell:
+
+(pj/arrange [(-> (rdatasets/datasets-iris)
+                 (pj/lay-point :sepal-length :sepal-width {:tooltip :species}))
+             (-> (rdatasets/datasets-iris)
+                 (pj/lay-point :petal-length :petal-width {:tooltip :species}))])
+
+(kind/test-last
+ [(fn [v] (let [s (str (pj/plot v))]
+            (and (= 300 (count (re-seq #":data-tooltip" s)))
+                 (re-find #"nsk-tooltip" s))))])
+
 ;; ### Writing the tooltip yourself
 ;;
 ;; The built-in text names the columns the layer drew and their values,

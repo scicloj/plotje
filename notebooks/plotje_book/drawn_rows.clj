@@ -121,6 +121,22 @@
                          (mapv :label)))
                  (not (re-find #"Removed" (with-out-str (pj/plan v)))))))])
 
+;; Every layer type draws that grey category. Counted bars, stacked,
+;; draw the rows with no site as a grey segment of each stack:
+
+(-> {:day ["mon" "mon" "tue" "tue" "tue" "mon"]
+     :site ["a" nil "b" nil "a" "a"]}
+    (pj/lay-bar :day {:color :site :position :stack}))
+
+(kind/test-last
+ [(fn [v] (and (contains? (:colors (pj/svg-summary v)) "rgb(127,127,127)")
+               (= ["a" "b" "NA"]
+                  (->> v
+                       pj/plan
+                       :legend
+                       :entries
+                       (mapv :label)))))])
+
 ;; ## Dropped: a measure with no value to read as a series
 
 ;; Several columns written where one goes are read as several series:

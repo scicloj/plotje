@@ -352,6 +352,16 @@ precedence-point-radius
 
 (kind/test-last [(fn [s] (= #{:bg :grid :font-size} s))])
 
+;; Any other key in a `:theme` changes nothing, and warns:
+
+(with-out-str
+  (-> (rdatasets/datasets-iris)
+      (pj/lay-point :sepal-length :sepal-width)
+      (pj/options {:theme {:border true}})))
+
+(kind/test-last
+ [(fn [out] (re-find #":theme does not recognize \[:border\]" out))])
+
 ;; At every level (`pj/options`, `pj/with-config`, `pj/set-config!`,
 ;; and `plotje.edn`) a `:theme` is merged key by key into the one below
 ;; it, so you only need to specify the theme keys you want to change.
@@ -659,6 +669,23 @@ precedence-point-radius
       pj/plot))
 
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
+
+;; The warning names what it can about each key: an accepted key
+;; spelled the same but for hyphens, underscores or case, the new name
+;; of a renamed key, and where a key belongs that belongs elsewhere.
+;; Below, `:x_label` is spelled with an underscore, `:annotation-stroke`
+;; was renamed, and `:alpha` is a mapping:
+
+(with-out-str
+  (-> (rdatasets/datasets-iris)
+      (pj/lay-point :sepal-length :sepal-width)
+      (pj/options {:x_label "Length" :annotation-stroke "#0000ff" :alpha 0.5})))
+
+(kind/test-last
+ [(fn [out]
+    (and (re-find #"Did you mean :x-label for :x_label\?" out)
+         (re-find #":annotation-stroke was renamed to :rule-color" out)
+         (re-find #"Mappings belong in pj/pose" out)))])
 
 ;; With `:strict true`, the same call throws.
 

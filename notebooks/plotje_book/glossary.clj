@@ -804,10 +804,14 @@ my-pose
 ;;
 ;; **Jitter** moves each mark by its own small random amount, so that
 ;; marks drawn at one place are drawn apart. `true` moves the marks along
-;; each categorical axis by up to a third of the band, or along both axes
-;; by up to 5 drawing units where neither is categorical; a number
-;; replaces that reach, in drawing units. A map such as `{:y 0.4}` moves
-;; only the aesthetics it names, by a reach in the axis's own units.
+;; every axis by up to 0.4 of the axis's resolution, the smallest gap
+;; between two distinct values of its column, or one step on a
+;; categorical axis; that reach is in data units (see
+;; [Data Space](#data-space)). A number moves them along both axes by up
+;; to that many drawing units (see [Drawing Space](#drawing-space)). A
+;; map such as `{:y 0.4}` moves only the aesthetics it names, by up to
+;; that many data units of each axis, so `{:jitter 0.4}` and
+;; `{:jitter {:x 0.4 :y 0.4}}` move marks by different distances.
 ;; Jitter is deterministic -- seeded by a hash of the group's color, so
 ;; repeated renders produce identical output. Every form is described in
 ;; [Placing Marks](./plotje_book.placing_marks.html#jitter-moving-marks-apart-by-a-random-amount).

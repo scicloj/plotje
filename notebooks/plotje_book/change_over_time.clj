@@ -163,6 +163,33 @@
                            (and (= 1 (:panels s))
                                 (= 1 (:polygons s)))))])
 
+;; ## Lines, Steps and Areas over Categories
+
+;; Along a categorical `:x`, such as named days, a line, a step and an
+;; area join their points in the order the axis draws the categories --
+;; the order of the data, Monday first:
+
+(-> {:day ["mon" "tue" "wed" "thu"] :visits [3 5 4 6]}
+    (pj/lay-step :day :visits))
+
+(-> {:day ["mon" "tue" "wed" "thu"] :visits [3 5 4 6]}
+    (pj/lay-area :day :visits))
+
+(kind/test-last
+ [(fn [v]
+    (let [paths (fn [days]
+                  (re-seq #":d \"[^\"]*\""
+                          (pr-str (pj/plot (pj/lay-area {:day days :visits [3 5 4 6]} :day :visits)))))]
+      (and (= ["mon" "tue" "wed" "thu"]
+              (-> v
+                  pj/plan
+                  :panels
+                  first
+                  :x-ticks
+                  :labels))
+           ;; Drawn as the same days named in alphabetical order are.
+           (= (paths ["a" "b" "c" "d"]) (paths ["mon" "tue" "wed" "thu"])))))])
+
 ;; ## [Stacked Area](https://en.wikipedia.org/wiki/Area_chart)
 
 ;; The bands pile up in the order the legend lists them, the first on

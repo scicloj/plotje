@@ -371,6 +371,49 @@ weighted
                  (apply = domains)
                  (< limit (second (first domains))))))])
 
+;; Bars and areas rest on zero, and a cell of bars drawn alone has a
+;; value axis that starts at zero, with no padding below it. A shared
+;; axis starts there too, in every cell sharing it -- here a cell of
+;; points beside a cell of bars:
+
+(def site-visits {:site ["north" "south" "east"] :visits [3 5 2]})
+
+(pj/arrange [(pj/lay-bar site-visits :site :visits)
+             (pj/lay-point site-visits :site :visits)]
+            {:share-scales #{:y}})
+
+(kind/test-last
+ [(fn [v]
+    (= [0.0 0.0]
+       (mapv #(-> %
+                  :plan
+                  :panels
+                  first
+                  :y-domain
+                  first)
+             (:sub-plots (pj/plan v)))))])
+
+;; A value one cell's scale includes, with `:include`, is reached by
+;; every cell sharing the axis in the same way. The first cell below
+;; includes 0, and both cells start there:
+
+(pj/arrange [(-> site-visits
+                 (pj/lay-point :site :visits)
+                 (pj/scale :y {:include 0}))
+             (pj/lay-point site-visits :site :visits)]
+            {:share-scales #{:y}})
+
+(kind/test-last
+ [(fn [v]
+    (= [0.0 0.0]
+       (mapv #(-> %
+                  :plan
+                  :panels
+                  first
+                  :y-domain
+                  first)
+             (:sub-plots (pj/plan v)))))])
+
 ;; A `:domain` that one cell specifies for a shared axis is the domain
 ;; of every cell sharing that axis, since a shared axis is one axis.
 ;; Below, the second cell specifies 0 to 10 for `:x`, and both cells are

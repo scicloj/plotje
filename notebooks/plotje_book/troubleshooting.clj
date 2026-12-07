@@ -1207,6 +1207,24 @@
 ;; data. [Scales](./plotje_book.scales.html#making-an-axis-reach-a-value)
 ;; works through the difference.
 
+;; ## A Saved File That Will Not Open
+;;
+;; **Symptom**: A file written by `pj/save` to a path ending in `.jpg`
+;; or `.pdf` does not open, and `pj/save` prints a warning.
+;;
+;; **Cause**: `pj/save` writes two formats, SVG and PNG. A path ending
+;; in another extension gets SVG, and the warning says so:
+
+(with-out-str
+  (pj/save (pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
+           (str (java.io.File/createTempFile "plotje-book" ".jpg"))))
+
+(kind/test-last
+ [(fn [out] (re-find #"extension \.jpg, which is neither \.svg nor \.png" out))])
+
+;; **Fix**: End the path in `.svg` or `.png`, and convert the file with
+;; another tool where a third format is needed.
+
 ;; ## Upgrading from an Earlier Release
 ;;
 ;; A plot written for an earlier release can draw differently, and

@@ -406,19 +406,16 @@
    written with the same `:jitter` over the same rows as its points
    moves with them.
 
-   `true` and a number (`stat/resolve-jitter`) move along each axis
-   drawn with bands, by a third of the band for `true` or by the number
-   in drawing units; with no band on the panel they move along both,
-   by 5 for `true`. A map, resolved, moves only the aesthetics it
-   names: a band reach is a fraction of the step between categories,
-   on whichever side `:coord :flip` draws that aesthetic; a data reach
-   moves the value itself, through a log10 step on a log axis, and the
-   mark is drawn at the moved value. Each reach is the most a mark
+   A number (`stat/resolve-jitter` passes it through) moves a mark
+   along both drawn axes by up to that many drawing units. A resolved
+   map moves only the aesthetics it names: a band reach is a fraction
+   of the step between categories, on whichever side `:coord :flip`
+   draws that aesthetic; a data reach moves the value itself, through a
+   log10 step on a log axis, and the mark is drawn at the moved value.
+   `true` reaches here resolved to a map. Each reach is the most a mark
    moves either way, uniformly."
   [jitter ctx]
   (let [{:keys [coord-fn sx sy]} ctx
-        x-bandwidth (try (ws/data sx :bandwidth) (catch Exception _ nil))
-        y-bandwidth (try (ws/data sy :bandwidth) (catch Exception _ nil))
         flip? (= :flip (:coord-type ctx))
         spread (fn [rng reach] (* (double reach) (- (* 2.0 (rng/drandom rng)) 1.0)))]
     (cond
@@ -429,13 +426,11 @@
       (let [;; The drawn scale and side of each aesthetic.
             drawn {:x (if flip? [sy :vertical] [sx :horizontal])
                    :y (if flip? [sx :horizontal] [sy :vertical])}
-            band-reach (fn [aes {:keys [band band-third]}]
+            band-reach (fn [aes {:keys [band]}]
                          (let [[s _] (drawn aes)
                                data (try (ws/data s) (catch Exception _ nil))]
                            (when data
-                             (if band-third
-                               (/ (Math/abs (double (:bandwidth data))) 3.0)
-                               (* (double band) (Math/abs (double (:step data))))))))
+                             (* (double band) (Math/abs (double (:step data)))))))
             moved (fn [v d log?]
                     (if log? (* (double v) (Math/pow 10.0 d)) (+ (double v) d)))]
         (fn [group]
@@ -472,25 +467,14 @@
                         [px py]
                         [:x :y]))))))
 
-      :else
-      (let [amount (fn [bandwidth]
-                     (cond (number? jitter) (double jitter)
-                           ;; The vertical scale's range runs downward, so
-                           ;; its bandwidth is negative.
-                           bandwidth (/ (Math/abs (double bandwidth)) 3.0)
-                           :else 5.0))
-            any-band? (or x-bandwidth y-bandwidth)
-            ;; Along each drawn axis with bands only, never along a value
-            ;; axis, where it would draw the mark off its value; with no
-            ;; band on the panel, along both.
-            jitter-x (if (or x-bandwidth (not any-band?)) (amount x-bandwidth) 0.0)
-            jitter-y (if (or y-bandwidth (not any-band?)) (amount y-bandwidth) 0.0)]
-        (when (or (pos? jitter-x) (pos? jitter-y))
-          (fn [group]
-            (let [rng (rng/rng :jdk (hash (:color group)))]
-              (fn [_ _ px py]
-                [(if (pos? jitter-x) (+ (double px) (spread rng jitter-x)) px)
-                 (if (pos? jitter-y) (+ (double py) (spread rng jitter-y)) py)]))))))))
+      (and (number? jitter) (pos? (double jitter)))
+      (fn [group]
+        (let [rng (rng/rng :jdk (hash (:color group)))]
+          (fn [_ _ px py]
+            [(+ (double px) (spread rng jitter))
+             (+ (double py) (spread rng jitter))])))
+
+      :else nil)))
 
 ;; ---- Point ----
 

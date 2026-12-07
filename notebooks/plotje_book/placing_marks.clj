@@ -358,85 +358,41 @@ cars
 ;; `:jitter` is accepted by `pj/lay-point`, `pj/lay-text` and
 ;; `pj/lay-label`. Its value takes one of three forms, and the form
 ;; decides which axes move and which of the two spaces the reach is
-;; measured in:
+;; measured in -- data space or drawing space, as defined in
+;; [Data space and drawing space](#data-space-and-drawing-space) above
+;; and in the Glossary under [Data Space](./plotje_book.glossary.html#data-space) and
+;; [Drawing Space](./plotje_book.glossary.html#drawing-space):
 ;;
-;; | `:jitter` | Moves along | Reach |
-;; |:--|:--|:--|
-;; | `true` | each categorical axis; both axes where neither is categorical | a third of the band; 5 drawing units on a numerical axis |
-;; | a number | the same axes as `true` | that many drawing units |
-;; | a map from `:x` and `:y` | only the aesthetics the map names | in the axis's own units, as `:dx` is |
+;; | `:jitter` | Moves along | Reach | Measured in |
+;; |:--|:--|:--|:--|
+;; | `true` | every axis | 0.4 of the axis's resolution | data units |
+;; | a number | both axes | that many drawing units | drawing units |
+;; | a map from `:x` and `:y` | only the aesthetics the map names | `true` as above, or a number, as `:dx` is | data units |
 ;;
-;; `false`, a reach of 0 and an empty map `{}` move no mark.
-
-;; ### `true` and a number
+;; A number alone and a number inside a map are measured in different
+;; spaces. `{:jitter 0.4}` moves a mark by up to 0.4 drawing units on
+;; the page, whatever the axes measure. `{:jitter {:x 0.4 :y 0.4}}` moves
+;; a mark by up to 0.4 data units along each axis -- 0.4 miles per gallon
+;; on an axis of miles per gallon, 0.4 of a step on a categorical axis.
+;; The section on a map below draws both on the same cars.
 ;;
-;; Plotted against a categorical column, the values of a numerical
-;; column are drawn in one line per category. `:jitter true` moves each
-;; point along the categorical axis, by up to a third of the band, and
-;; leaves it on its value along the numerical one:
+;; The **resolution** of an axis is the smallest gap between two
+;; distinct values of its column, and one step -- the distance from one
+;; category to the next -- on a categorical axis. `false`, a reach of 0
+;; and an empty map `{}` move no mark.
 
-(-> (rdatasets/datasets-iris)
-    (pj/lay-point :species :sepal-width {:jitter true}))
-
-(kind/test-last
- [(fn [v]
-    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
-          ;; Whether every point is drawn at one x, and at one y.
-          one-place? (fn [pose]
-                       (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
-                                           (pr-str (pj/plot pose)))]
-                         [(= 1 (count (distinct (map second drawn))))
-                          (= 1 (count (distinct (map last drawn))))]))
-          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
-      (and (= 150 (:points (pj/svg-summary v)))
-           ;; Along the categorical axis only, wherever it is drawn.
-           (= [false true] (one-place? (upright true)))
-           (= [true false] (one-place? (pj/lay-point data :value :category {:jitter true})))
-           (= [true false] (one-place? (pj/coord (upright true) :flip)))
-           ;; A number is read on a categorical axis, and zero is no jitter.
-           (not= (pj/plot (upright true)) (pj/plot (upright 10)))
-           (= (pj/plot (upright 0)) (pj/plot (upright false)))
-           (= (pj/plot (upright {})) (pj/plot (upright false))))))])
-
-;; Where neither axis is categorical, `true` moves each point along both
-;; axes, by up to 5 drawing units each way. A number replaces the 5, and
-;; on a categorical axis a number replaces the third of the band. A
-;; number is a distance on the page, measured in drawing units as
-;; `:offset-x` is, so it moves a mark the same distance whatever the axis
-;; measures. City miles per gallon and highway miles per gallon are both
-;; whole numbers in the mpg data, so many cars share a place, and a small
-;; jitter draws them apart:
+;; ### `true`: every axis, by its resolution
+;;
+;; `:jitter true` moves each mark along every axis by up to 0.4 of that
+;; axis's resolution, the reach ggplot2's `geom_jitter` uses. A mark
+;; moved by less than half the gap to the next value stays nearer its own
+;; value than any other, so a moved mark is never read as another value.
+;; Highway miles per gallon are whole numbers, so within one class of car
+;; many points share a value; `true` spreads them across the class's band
+;; and up and down by up to 0.4 miles per gallon:
 
 (-> (rdatasets/ggplot2-mpg)
-    (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
-
-(kind/test-last
- [(fn [v]
-    (let [cars (fn [jitter]
-                 (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))]
-      (and (= 234 (:points (pj/svg-summary v)))
-           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :cty))
-           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :hwy))
-           (= (cars true) (cars 5))
-           (not= (cars 5) (cars 3)))))])
-
-;; ### A map: chosen aesthetics, in data units
-;;
-;; `true` and a number never move a mark along a numerical axis that has
-;; a categorical axis beside it. Sometimes that is the axis that needs
-;; it: highway miles per gallon are whole numbers, so within one class
-;; of car many points are drawn on top of each other even after they are
-;; spread across the band.
-;;
-;; A map names the aesthetics that move, `:x` and `:y`, and gives each
-;; one `true` or a reach. On a numerical axis, `true` is 0.4 of the
-;; smallest gap between two distinct values of the axis's column -- the
-;; reach ggplot2's `geom_jitter` uses by default. On a categorical axis,
-;; `true` is a third of the band, as `:jitter true` alone gives. Here
-;; both aesthetics move:
-
-(-> (rdatasets/ggplot2-mpg)
-    (pj/lay-point :class :hwy {:jitter {:x true :y true} :alpha 0.5}))
+    (pj/lay-point :class :hwy {:jitter true :alpha 0.5}))
 
 (kind/test-last
  [(fn [v]
@@ -453,10 +409,92 @@ cars
            (== 0.4 (-> reach
                        :y
                        :data))
-           (= {:band-third true} (:x reach)))))])
+           (= {:band 0.4} (:x reach))
+           (= (pj/plot v)
+              (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :class :hwy
+                                     {:jitter {:x true :y true} :alpha 0.5}))))))])
 
-;; A number in a map is a reach in the axis's own units, as a `:dx` is,
-;; and not in drawing units as a number alone is. `{:y 0.4}` moves each
+;; The reach follows the data. Sepal widths are given to a tenth of a
+;; centimetre, so in the strip plot below `true` moves each point up or
+;; down by up to 0.04 cm while spreading the points across each species'
+;; band. The rows of widths a tenth apart blur into one band, and no
+;; point is drawn nearer another width than its own:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-point :species :sepal-width {:jitter true}))
+
+(kind/test-last
+ [(fn [v]
+    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
+          ;; Whether every point is drawn at one x, and at one y.
+          one-place? (fn [pose]
+                       (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
+                                           (pr-str (pj/plot pose)))]
+                         [(= 1 (count (distinct (map second drawn))))
+                          (= 1 (count (distinct (map last drawn))))]))
+          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
+      (and (= 150 (:points (pj/svg-summary v)))
+           (< (Math/abs (- 0.04 (-> v
+                                    pj/plan
+                                    :panels
+                                    first
+                                    :layers
+                                    first
+                                    :style
+                                    :jitter
+                                    :y
+                                    :data)))
+              1e-9)
+           ;; Along every axis, whatever its type.
+           (= [false false] (one-place? (upright true)))
+           (= [false false] (one-place? (pj/lay-point data :value :category {:jitter true})))
+           ;; Zero and an empty map are no jitter.
+           (= (pj/plot (upright 0)) (pj/plot (upright false)))
+           (= (pj/plot (upright {})) (pj/plot (upright false))))))])
+
+;; ### A number: drawing units on both axes
+;;
+;; A number is a distance on the page, measured in
+;; [drawing units](./plotje_book.glossary.html#drawing-space) as `:offset-x` is, so it moves a mark along both axes by the same
+;; distance whatever the axes measure. City miles per gallon and highway
+;; miles per gallon are both whole numbers in the mpg data, so many cars
+;; share a place, and a small jitter draws them apart:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [cars (fn [jitter]
+                 (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :cty))
+           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :hwy))
+           (not= (cars true) (cars 3))
+           (not= (cars 5) (cars 3)))))])
+
+;; ### A map: chosen aesthetics, in data units
+;;
+;; A map names the aesthetics that move, `:x` and `:y`, and gives each
+;; one `true` or a reach; an aesthetic the map leaves out does not move.
+;; `true` in a map is the reach `:jitter true` gives that axis. A strip
+;; plot whose values must stay exact moves along the categories alone:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-point :species :sepal-width {:jitter {:x true}}))
+
+(kind/test-last
+ [(fn [v]
+    (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
+                        (pr-str (pj/plot (pj/lay-point {:c (repeat 30 "a") :n (repeat 30 1)}
+                                                       :c :n {:jitter {:x true}}))))]
+      (and (= 150 (:points (pj/svg-summary v)))
+           (= 1 (count (distinct (map last drawn))))
+           (< 1 (count (distinct (map second drawn)))))))])
+
+;; A number in a map is a reach in the axis's own units -- in
+;; [data space](./plotje_book.glossary.html#data-space), as a `:dx` is -- and not in drawing
+;; units as a number alone is. `{:y 0.4}` moves each
 ;; highway figure by up to 0.4 miles per gallon. On a categorical axis
 ;; the unit is the step from one category to the next, so `{:x 0.25}`
 ;; moves a point up to a quarter of the way to the next category. Both
@@ -483,6 +521,31 @@ cars
       (and (= 234 (:points (pj/svg-summary v)))
            (= {:x {:data 0.4 :log? false} :y {:data 0.4 :log? false}} reach)
            (not= (strip {:x 0.25}) (strip {:x 0.5})))))])
+
+;; The same 0.4 written alone is in drawing units. `{:jitter 0.4}` moves
+;; each car by at most 0.4 drawing units on the page, too little to
+;; see, so the cars sharing a place still look like one mark:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :cty :hwy {:jitter 0.4 :alpha 0.5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [;; Each point's drawn place, in row order.
+          drawn (fn [pose]
+                  (map (fn [[_ a b]] [(parse-double a) (parse-double b)])
+                       (re-seq #"translate\(([-0-9.]+),([-0-9.]+)\)\", :data-row-idx"
+                               (pr-str (pj/plot pose)))))
+          ;; The furthest any point is drawn from its unjittered place.
+          furthest (fn [jitter]
+                     (reduce max (map (fn [[a b] [c d]]
+                                        (max (Math/abs (- a c)) (Math/abs (- b d))))
+                                      (drawn (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {}))
+                                      (drawn (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           ;; Rounding in the drawn places allows a hair over 0.4.
+           (<= (furthest 0.4) (+ 0.4 1e-9))
+           (< 1.0 (furthest {:x 0.4 :y 0.4})))))])
 
 ;; Only the aesthetics a map names move. `{:jitter {:y true}}` beside a
 ;; categorical `:x` keeps every point on its category and moves it along

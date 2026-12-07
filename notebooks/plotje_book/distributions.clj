@@ -51,7 +51,7 @@
             (and (= 1 (:panels s))
                  (pos? (:polygons s)))))])
 
-;; ## Stacked and Dodged Histograms
+;; ## Stacked, Dodged and Filled Histograms
 ;;
 ;; Overlapping bars hide each other where two species share a bin. The
 ;; species of one histogram are counted on the same bins, so the bars of
@@ -100,6 +100,28 @@
             first
             :groups
             (mapv :dodge-idx))))])
+
+;; `{:position :fill}` draws every bin to the same height and divides
+;; it among the species, so each bar shows a species' share of the bin:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-histogram :sepal-length {:color :species :position :fill}))
+
+(kind/test-last
+ [(fn [v]
+    (let [tops (reduce (fn [m {:keys [lo hi y1]}]
+                         (update m [lo hi] (fnil max 0) y1))
+                       {}
+                       (->> v
+                            pj/plan
+                            :panels
+                            first
+                            :layers
+                            first
+                            :groups
+                            (mapcat :bars)))]
+      ;; Every bin reaches 1, the whole of its rows.
+      (every? #(< (Math/abs (- 1.0 %)) 1e-9) (vals tops))))])
 
 ;; ## Petal Width Histogram
 ;;
@@ -378,14 +400,29 @@
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :species :sepal-width {:jitter true}))
 
-(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)
+                               reach (-> v
+                                         pj/plan
+                                         :panels
+                                         first
+                                         :layers
+                                         first
+                                         :style
+                                         :jitter)]
                            (and (= 1 (:panels s))
-                                (= 150 (:points s)))))])
+                                (= 150 (:points s))
+                                (= {:band 0.4} (:x reach))
+                                (< (Math/abs (- 0.04 (-> reach
+                                                         :y
+                                                         :data)))
+                                   1e-9))))])
 
-;; The points move by up to a third of the band to each side of its
-;; middle, and stay on their values along `:y`. A number for `:jitter`,
-;; a map moving only `:x` or `:y`, the units each form is read in, and
-;; labels that follow jittered points are in
+;; Each point moves across its species' band by up to 0.4 of the step
+;; between two species, and up or down by up to 0.4 of the smallest gap
+;; between two sepal widths, 0.04 cm, so the rows of widths a tenth
+;; apart blur into one band. A number for
+;; `:jitter`, a map moving only `:x` or `:y`, the units each form is read
+;; in, and labels that follow jittered points are in
 ;; [Placing Marks](./plotje_book.placing_marks.html#jitter-moving-marks-apart-by-a-random-amount).
 
 ;; ## Boxplot
@@ -462,6 +499,23 @@
                  (= 3 (:polygons s))
                  (pos? (:lines s)))))])
 
+;; Writing the categories on `:y` draws the same boxes across, without
+;; `pj/coord`:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-boxplot :sepal-width :species))
+
+(kind/test-last
+ [(fn [v] (let [s (pj/svg-summary v)]
+            (and (= 3 (:polygons s))
+                 (= ["setosa" "versicolor" "virginica"]
+                    (-> v
+                        pj/plan
+                        :panels
+                        first
+                        :y-ticks
+                        :labels)))))])
+
 ;; ## Violin Plot
 ;;
 ;; A violin shows the full density shape per category -- more
@@ -528,6 +582,14 @@
  [(fn [v] (let [s (pj/svg-summary v)]
             (and (= 1 (:panels s))
                  (= 3 (:polygons s)))))])
+
+;; The categories on `:y` draw the violins across in the same way:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-violin :petal-length :species))
+
+(kind/test-last
+ [(fn [v] (= 3 (:polygons (pj/svg-summary v))))])
 
 ;; ## [Ridgeline](https://en.wikipedia.org/wiki/Ridgeline_plot) Plot
 ;;

@@ -318,6 +318,51 @@
            ;; Without :position on the error bars, they are not.
            (not (aligned? (update-in v [:layers 1] dissoc :position))))))])
 
+;; A summary, text and labels are dodged the same way when their layer
+;; says so: the labels below sit over each site's place within its day.
+
+(-> {:day ["mon" "tue" "mon" "tue"] :site ["p" "p" "q" "q"] :count [3 5 4 2]}
+    (pj/lay-text :day :count {:text :site :color :site :position :dodge}))
+
+(kind/test-last
+ [(fn [v]
+    (not= (pj/plot v)
+          (pj/plot (pj/lay-text {:day ["mon" "tue" "mon" "tue"] :site ["p" "p" "q" "q"] :count [3 5 4 2]}
+                                :day :count {:text :site :color :site}))))])
+
+;; Bars standing at numerical `:x` values take `:stack`, `:dodge` and
+;; `:fill` at each value. Without a `:position` the groups at one value
+;; overlap; stacked, they pile up:
+
+(-> {:hour [9 10 11 9 10 11] :sales [3 5 2 1 2 4] :shop ["a" "a" "a" "b" "b" "b"]}
+    (pj/lay-bar :hour :sales {:color :shop :position :stack}))
+
+(kind/test-last
+ [(fn [v]
+    ;; The tallest stack is 5 plus 2, at hour 10.
+    (= 7.0
+       (->> v
+            pj/plan
+            :panels
+            first
+            :layers
+            first
+            :groups
+            (mapcat :bars)
+            (map :y1)
+            (reduce max))))])
+
+;; A layer type that draws no dodge, stack or fill does not accept
+;; `:position`: on `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`,
+;; `pj/lay-density-2d` and `pj/lay-contour` it warns, and under
+;; `:strict` it reports an error.
+
+(with-out-str
+  (pj/lay-rug {:value [1 2 3]} :value {:position :dodge}))
+
+(kind/test-last
+ [(fn [out] (re-find #"pj/lay-rug does not recognize \[:position\]" out))])
+
 ;; ## A Layer's Mapping
 ;;
 ;; The mapping passed to a `pj/lay-*` function takes that layer's
