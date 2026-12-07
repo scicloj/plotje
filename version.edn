@@ -1,4 +1,4 @@
 ;; The version of the release being prepared, or of the last release
 ;; between releases. Read by build.clj (the jar and the deploy) and by
 ;; the book's Quickstart (the install line), so it is written once.
-{:version "0.18.0"}
+{:version "0.19.0"}

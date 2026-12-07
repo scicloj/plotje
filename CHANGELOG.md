@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+## [0.19.0 - 2026-12-07]
+
 Mostly fixes to how plots draw: stats on a log axis are computed in log units, missing values get an NA panel or a grey NA colour, panels and cells sharing an axis are ticked and anchored alike, and the groups of a histogram share their bins and can be stacked or dodged. Several of these change how existing plots look, and are listed first. `:jitter` moves points by a random amount: `true` by up to 0.4 of each axis's resolution, as ggplot2 does; a number by up to that many drawing units along both axes; a map such as `{:x 0.2}` along only the axes it names, in each axis's data units. Text and labels can follow jittered points.
 
 ### Plots that look different after upgrading
