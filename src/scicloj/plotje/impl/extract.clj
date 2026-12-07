@@ -461,7 +461,7 @@
                   ;; radius and opacity it sits with. A per-row `:shapes`
                   ;; buffer still wins where there is one.
                   (:fixed-shape draft-layer) (assoc :shape (:fixed-shape draft-layer))
-                  (:jitter draft-layer) (assoc :jitter (:jitter draft-layer))
+                  (:jitter draft-layer) (assoc :jitter (:jitter stat))
                   (and (:point-stroke cfg)
                        (not= (:point-stroke cfg) "none"))
                   (assoc :stroke (:point-stroke cfg)
@@ -735,11 +735,15 @@
 
 (defmethod extract-layer :text [draft-layer stat all-colors cfg]
   (-> {:mark :text
-       :style (merge {:font-size (or (:font-size draft-layer) 10)
-                      :box (resolve-box draft-layer)
-                      :opacity (or (:fixed-alpha draft-layer) 1.0)}
-                     (resolve-align draft-layer)
-                     (resolve-font draft-layer))
+       :style (cond-> (merge {:font-size (or (:font-size draft-layer) 10)
+                              :box (resolve-box draft-layer)
+                              :opacity (or (:fixed-alpha draft-layer) 1.0)}
+                             (resolve-align draft-layer)
+                             (resolve-font draft-layer))
+                ;; Resolved by the stat (`stat/resolve-jitter`) as on a
+                ;; point, so a label written with the point's `:jitter`
+                ;; follows it (`render.mark/jitterer`).
+                (:jitter draft-layer) (assoc :jitter (:jitter stat)))
        :groups (extract-xy-groups draft-layer stat all-colors cfg
                                   :with-labels? true :per-row-color? true)}
       ;; A written `:dodge` reaches the plan layer, as on the error bar:

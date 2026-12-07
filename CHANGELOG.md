@@ -8,7 +8,7 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 ### Plots that look different after upgrading
 
-- **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach on a categorical axis too, and `{:jitter 0}` moves no point.
+- **`:jitter` with categories on `:y`, under `(pj/coord :flip)`, or on both axes.** Points move along each categorical axis only, and stay on their values along a numerical one. A number written for `:jitter` sets the reach in drawing units on a categorical axis too, and `{:jitter 0}` moves no point.
 
 - **Bars, areas, or a scale with `:include`, in one cell of an arrangement sharing an axis.** Every cell sharing the axis ends at the zero the bars or areas rest on, or at the included value, unpadded, as the cell alone does.
 
@@ -16,7 +16,7 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 - **A categorical colour column with missing values.** The rows with a missing value are drawn in grey and listed last in the legend as NA, by every layer type, as ggplot2 draws them. Where the colour column is also on `:x` or `:y`, those rows are removed with a warning, as on the axis alone.
 
-- **Histograms with `:color` or `:group`.** Every group is counted on the same bins, chosen over the whole layer, so the bars of two groups cover the same intervals. `:position :stack` piles the groups of a bin, `:dodge` sets them side by side, and `:fill` draws each group's share of the bin.
+- **Histograms with `:color` or `:group`.** Every group is counted on the same bins, chosen over the whole layer, so the bars of two groups cover the same intervals. The columns of a series, as in `{:x [:a :b]}`, are counted this way too, so a column with a narrow range falls into fewer bins; `:bins` sets how many. `:position :stack` piles the groups of a bin, `:dodge` sets them side by side, and `:fill` draws each group's share of the bin.
 
 - **Bars along a numerical `:x` of whole numbers** are ticked at whole numbers: bars at hours 9 to 12 are ticked 9, 10, 11, 12.
 
@@ -27,6 +27,10 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 - **Legends that do not fit down the side of a plot** continue in a second column to the right, as four legends do on a plot 300 high, where the columns take at most a third of the plot's width.
 
 - **Panels of a facet, or cells of an arrangement, sharing an axis where some hold whole numbers and some do not.** Every panel sharing the axis is ticked alike, at whole numbers only where every one of them holds whole numbers.
+
+### Added
+
+- **`:jitter` as a map from `:x` and `:y`**, such as `{:jitter {:y 0.4}}`, moves only the aesthetics it names, by up to a reach in the axis's own units: log10 units on a log axis, the step between two categories on a categorical axis. `true` in the map is 0.4 of the smallest gap between two distinct values on a numerical axis, as ggplot2's `geom_jitter` default, and a third of the band on a categorical axis; a temporal axis takes only `true`. The axis widens to every value a mark can move to. `pj/lay-text` and `pj/lay-label` accept `:jitter`, and a label written with the same `:jitter` as its point moves with it.
 
 ### Warnings and errors
 
@@ -40,9 +44,11 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 
 - **Two layers reading `:shape` through different scales report an error**, as two `:color` scales do.
 
+- **A `:jitter` that is not `true`, `false`, a reach or a map of reaches reports an error**: a negative number, NaN or infinity, a map key other than `:x` and `:y`, a vector or a string. The message lists the accepted forms.
+
 - **A `:position` written on `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`, `pj/lay-density-2d` or `pj/lay-contour` warns**, since these layer types draw no dodge, stack or fill. Under `:strict` it reports an error.
 
-- **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, a near spelling of an accepted key, the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get the near-spelling line too.
+- **One warning for a key that is not recognized**, in plot options, in the configuration and in a `:theme`. It names the keys, an accepted key spelled the same but for hyphens, underscores or case (`:x_label` for `:x-label`), the new name of a renamed key (`:annotation-stroke was renamed to :rule-color`), where other keys belong, and the accepted keys. Configuration keys get that line too.
 
 ### Fixed
 
@@ -59,6 +65,10 @@ Mostly fixes to how plots draw: stats on a log axis are computed in log units, m
 - **A `LocalTime` or `Duration` column on an axis** is drawn as categories, after a warning, and reports an error under `{:x-type :temporal}`.
 
 - **Plotje loads with fastmath 3.0.0-alpha10 snapshots** from October 2026 on, where LOESS moved to `fastmath.interpolation.loess`. With the fastmath Plotje depends on, smooth curves are unchanged.
+
+- **`pj/lay-step` and `pj/lay-area` with a categorical `:x`** join their points in the order the axis draws the categories, as `pj/lay-line` does.
+
+- **A histogram with `:binwidth`** draws its last bin whole: the axis reaches the far edge of the last bin.
 
 - **`pj/svg-summary` counts points of radius 4.**
 

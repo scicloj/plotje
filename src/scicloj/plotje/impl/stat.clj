@@ -587,6 +587,118 @@
       (seq x-dom) (assoc :x-domain (vec x-dom))
       (seq y-dom) (assoc :y-domain (vec y-dom)))))
 
+(defn- finite-reach?
+  "A reach a point can be moved by: a finite number, zero or more."
+  [v]
+  (and (number? v)
+       (not (Double/isNaN (double v)))
+       (not (Double/isInfinite (double v)))
+       (>= (double v) 0.0)))
+
+(defn- jitter-error
+  "The error for a `:jitter` value Plotje does not read, naming the
+   forms it does."
+  [written why]
+  (ex-info (str ":jitter is true, false, a reach in drawing units such as 5, or a map"
+                " from :x and :y to true or to a reach in data units, such as {:y 0.4}. "
+                (when (seq why) (str why " ")) "Got " (pr-str written) ".")
+           {:jitter written}))
+
+(defn- data-resolution
+  "The smallest gap between two distinct values in `vs`, or nil when
+   they hold fewer than two -- the resolution ggplot2 reads a jitter's
+   default reach from."
+  [vs]
+  (let [sorted (vec (sort (distinct (map double vs))))]
+    (when (> (count sorted) 1)
+      (reduce min (map - (rest sorted) sorted)))))
+
+(defn resolve-jitter
+  "The `:jitter` a layer draws, checked, with its map form resolved
+   into reaches the renderer applies.
+
+   `true`, `false` and a number pass through: `true` moves a point
+   along each categorical axis by a third of the band, or along both
+   axes by 5 where neither is categorical, and a number replaces that
+   reach in drawing units.
+
+   A map names the aesthetics that move, `:x` and `:y`; an aesthetic it
+   leaves out does not move. Its values are in data units. On a
+   categorical axis a number is a fraction of the step between two
+   categories, and `true` a third of the band, as `true` alone gives. On
+   a numerical axis a number is read in the axis's own units -- log10
+   units on a log axis, as a `:binwidth` is -- and `true` is 0.4 of the
+   data's resolution, the smallest gap between two distinct values, or
+   0.4 where there is one value: ggplot2's `geom_jitter` default. A
+   temporal axis takes only `true`, since its data units are
+   milliseconds.
+
+   Each resolved aesthetic is `{:band r}` (a fraction of the step),
+   `{:band-third true}`, or `{:data r :log? b}`; one with nothing to move
+   is left out. `stat` is the identity stat's result, whose `:points`
+   give the resolution."
+  [draft-layer stat]
+  (let [j (:jitter draft-layer)]
+    (cond
+      (or (nil? j) (boolean? j)) j
+
+      (number? j)
+      (if (finite-reach? j) j (throw (jitter-error j "A reach is a finite number, zero or more.")))
+
+      (map? j)
+      (do
+        (when-let [bad (seq (remove #{:x :y} (keys j)))]
+          (throw (jitter-error j (str "A map names the aesthetics :x and :y, and "
+                                      (pr-str (vec bad)) " is neither."))))
+        (doseq [[_ v] j]
+          (when-not (or (boolean? v) (finite-reach? v))
+            (throw (jitter-error j "Each value in the map is true, false, or a finite reach, zero or more."))))
+        (into {}
+              (keep (fn [[aes v]]
+                      (let [categorical? (= :categorical (get draft-layer (if (= aes :x) :x-type :y-type)))
+                            temporal? (get draft-layer (if (= aes :x) :x-temporal? :y-temporal?))
+                            log? (= :log (get-in draft-layer [(if (= aes :x) :x-scale :y-scale) :type]))
+                            values (fn [] (mapcat (if (= aes :x) :xs :ys) (:points stat)))]
+                        (cond
+                          (or (false? v) (and (number? v) (zero? (double v)))) nil
+
+                          (and temporal? (number? v))
+                          (throw (jitter-error j (str "On a temporal axis, as " aes " is here, the map takes only true:"
+                                                      " its data units are milliseconds.")))
+
+                          categorical?
+                          [aes (if (true? v) {:band-third true} {:band (double v)})]
+
+                          (true? v)
+                          (let [vs (cond->> (filter number? (values))
+                                     log? (keep #(when (pos? (double %)) (Math/log10 (double %)))))]
+                            [aes {:data (* 0.4 (double (or (data-resolution vs) 1.0)))
+                                  :log? log?}])
+
+                          :else [aes {:data (double v) :log? log?}]))))
+              j))
+
+      :else (throw (jitter-error j "")))))
+
+(defn- widen-by-jitter
+  "`result`'s numerical domains widened by the data reach a resolved
+   `:jitter` map moves values by, so a moved value is drawn inside the
+   panel, as ggplot2 trains its scales on the jittered values. A reach
+   on a log axis is a log10 step, so the ends are divided and
+   multiplied by a power of 10."
+  [result jitter]
+  (reduce (fn [r aes]
+            (let [{:keys [data log?]} (get jitter aes)
+                  k (if (= aes :x) :x-domain :y-domain)
+                  [lo hi :as dom] (get r k)]
+              (if (and data (pos? data) (= 2 (count dom)) (number? lo) (number? hi))
+                (assoc r k (if log?
+                             [(/ (double lo) (Math/pow 10.0 data)) (* (double hi) (Math/pow 10.0 data))]
+                             [(- (double lo) data) (+ (double hi) data)]))
+                r)))
+          result
+          [:x :y]))
+
 (defmethod compute-stat :identity [{:keys [mark x y x-type] :as draft-layer}]
   (when (and (#{:lollipop :errorbar :pointrange} mark)
              (or (nil? y) (= x y))
@@ -595,7 +707,12 @@
                     {:mark mark :x x :y y})))
   (if (resolve/written-position-marks mark)
     (written-extent draft-layer)
-    (prepare-points draft-layer)))
+    (let [result (prepare-points draft-layer)]
+      (if (contains? draft-layer :jitter)
+        (let [jitter (resolve-jitter draft-layer result)]
+          (cond-> (assoc result :jitter jitter)
+            (map? jitter) (widen-by-jitter jitter)))
+        result))))
 
 ;; ---- Binning ----
 
@@ -776,7 +893,7 @@
                               (cond-> {:bin-maps bin-maps}
                                 ;; What separated these rows, kept whole,
                                 ;; for a dodge to tell the groups apart
-                                ;; by (`position/cohort-key`).
+                                ;; by, as `cohort-key` reads it.
                                 (some? gv) (assoc :group-key gv)
                                 ;; A group of one value is drawn as a bin
                                 ;; widened around it. It reports the
@@ -829,10 +946,22 @@
                  ;; (`widen-degenerate-bins`), past the values, and an axis
                  ;; shared with other panels has to reach it.
                  :x-domain (let [[lo hi] (numeric-extent xs-col)
-                                 reach (mapcat :reach all-bin-data)]
-                             (if (seq reach)
-                               [(reduce min (double lo) reach)
-                                (reduce max (double hi) reach)]
+                                 reach (mapcat :reach all-bin-data)
+                                 edges (when user-binwidth
+                                         (for [bd all-bin-data
+                                               b (:bin-maps bd)
+                                               e [(:min b) (:max b)]]
+                                           (double e)))]
+                             ;; Bins of a written width start at the
+                             ;; smallest value and end past the largest,
+                             ;; so the axis reaches the last bin's far
+                             ;; edge and the bar is drawn whole. The
+                             ;; values and a degenerate group's reach are
+                             ;; kept, so one value's bar stays its width.
+                             (if (or (seq edges) (seq reach))
+                               (let [ends (concat edges reach)]
+                                 [(reduce min (double lo) ends)
+                                  (reduce max (double hi) ends)])
                                [lo hi]))
                  :y-domain [min-y max-count]}
           log-x? (-> (update :x-domain #(mapv from-log10 %))

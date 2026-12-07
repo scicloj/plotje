@@ -159,9 +159,11 @@
                            (pos? (:polygons s))))])
 
 ;; Several columns in the mapping, `{:x [...]}`, are read as a series
-;; on one panel, a colour per column:
+;; on one panel, a colour per column. The columns share one set of bins
+;; over their combined range, and `:bins` sets how many:
 
-(pj/lay-histogram (rdatasets/datasets-iris) {:x [:sepal-length :sepal-width]})
+(pj/lay-histogram (rdatasets/datasets-iris) {:x [:sepal-length :sepal-width]
+                                             :bins 20})
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 1 (:panels s))

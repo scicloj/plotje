@@ -802,17 +802,15 @@ my-pose
 
 ;; ## Jitter
 ;;
-;; **Jitter** adds random offsets in drawing units to reduce
-;; overplotting. A `:dx` shift and the `:stack` and `:fill` positions
-;; change values in data space; jitter moves the marks after the scales
-;; have run. Jitter is deterministic -- seeded by a hash of the group's
-;; color, so repeated renders produce identical output.
-;;
-;; Jitter moves the marks along each categorical axis only, by up to a
-;; third of the band each way, whether the categories are on `:x` or on
-;; `:y`. Where neither axis is categorical it moves them along both axes,
-;; by up to 5 drawing units each way. A number written for `:jitter`
-;; replaces either amount.
+;; **Jitter** moves each mark by its own small random amount, so that
+;; marks drawn at one place are drawn apart. `true` moves the marks along
+;; each categorical axis by up to a third of the band, or along both axes
+;; by up to 5 drawing units where neither is categorical; a number
+;; replaces that reach, in drawing units. A map such as `{:y 0.4}` moves
+;; only the aesthetics it names, by a reach in the axis's own units.
+;; Jitter is deterministic -- seeded by a hash of the group's color, so
+;; repeated renders produce identical output. Every form is described in
+;; [Placing Marks](./plotje_book.placing_marks.html#jitter-moving-marks-apart-by-a-random-amount).
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :species :sepal-length {:jitter true}))

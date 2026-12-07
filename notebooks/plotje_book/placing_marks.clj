@@ -4,19 +4,21 @@
 ;; numbers that place it are measured in.
 ;;
 ;; A scale turns each data value into a place on the page, and for most
-;; plots that is all the placement anyone needs to think about. Three
+;; plots that is all the placement anyone needs to think about. These
 ;; situations call for more control:
 ;;
 ;; - a label that would otherwise be drawn on top of the point it names
 ;; - a note that belongs at an `:x` and `:y` that no row of the data holds
 ;; - code that needs to know where a value was drawn, so that it can draw
 ;;   something else beside it
+;; - many rows holding the same values, whose marks are drawn at one place
 ;;
 ;; Most of what follows works on any layer type. The exceptions are
 ;; marked where they appear: `:dx` and `:dy` are accepted by seven layer
 ;; types, and two things here are text-only, the anchor options
 ;; `:align-x` and `:align-y`, and the `:fit-text-domain` setting that
-;; makes room for a label at the end of an axis. Text runs into placement
+;; makes room for a label at the end of an axis. `:jitter` is accepted by
+;; points and by the two text layer types. Text runs into placement
 ;; problems first, because a label is drawn at the coordinates of another
 ;; mark and takes up room of its own.
 
@@ -341,6 +343,277 @@ cars
 ;; close together as they were. Moving them apart individually is not
 ;; something Plotje does yet -- see
 ;; [Known Limitations](./plotje_book.known_limitations.html#layout-and-visuals).
+
+;; ## Jitter: moving marks apart by a random amount
+;;
+;; When many rows hold the same values, their marks are drawn at one
+;; place, and a reader sees one mark where there are many. **Jitter**
+;; moves each mark by a small random amount, so that marks sharing a
+;; place are drawn apart. A shift moves a whole layer by one amount;
+;; jitter moves each mark by its own amount. The cost is that a moved
+;; mark no longer sits exactly on its value, so the amount is kept small
+;; and stated: the **reach** is the most a mark moves to either side of
+;; its value, and each mark moves by a random amount up to that reach.
+;;
+;; `:jitter` is accepted by `pj/lay-point`, `pj/lay-text` and
+;; `pj/lay-label`. Its value takes one of three forms, and the form
+;; decides which axes move and which of the two spaces the reach is
+;; measured in:
+;;
+;; | `:jitter` | Moves along | Reach |
+;; |:--|:--|:--|
+;; | `true` | each categorical axis; both axes where neither is categorical | a third of the band; 5 drawing units on a numerical axis |
+;; | a number | the same axes as `true` | that many drawing units |
+;; | a map from `:x` and `:y` | only the aesthetics the map names | in the axis's own units, as `:dx` is |
+;;
+;; `false`, a reach of 0 and an empty map `{}` move no mark.
+
+;; ### `true` and a number
+;;
+;; Plotted against a categorical column, the values of a numerical
+;; column are drawn in one line per category. `:jitter true` moves each
+;; point along the categorical axis, by up to a third of the band, and
+;; leaves it on its value along the numerical one:
+
+(-> (rdatasets/datasets-iris)
+    (pj/lay-point :species :sepal-width {:jitter true}))
+
+(kind/test-last
+ [(fn [v]
+    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
+          ;; Whether every point is drawn at one x, and at one y.
+          one-place? (fn [pose]
+                       (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
+                                           (pr-str (pj/plot pose)))]
+                         [(= 1 (count (distinct (map second drawn))))
+                          (= 1 (count (distinct (map last drawn))))]))
+          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
+      (and (= 150 (:points (pj/svg-summary v)))
+           ;; Along the categorical axis only, wherever it is drawn.
+           (= [false true] (one-place? (upright true)))
+           (= [true false] (one-place? (pj/lay-point data :value :category {:jitter true})))
+           (= [true false] (one-place? (pj/coord (upright true) :flip)))
+           ;; A number is read on a categorical axis, and zero is no jitter.
+           (not= (pj/plot (upright true)) (pj/plot (upright 10)))
+           (= (pj/plot (upright 0)) (pj/plot (upright false)))
+           (= (pj/plot (upright {})) (pj/plot (upright false))))))])
+
+;; Where neither axis is categorical, `true` moves each point along both
+;; axes, by up to 5 drawing units each way. A number replaces the 5, and
+;; on a categorical axis a number replaces the third of the band. A
+;; number is a distance on the page, measured in drawing units as
+;; `:offset-x` is, so it moves a mark the same distance whatever the axis
+;; measures. City miles per gallon and highway miles per gallon are both
+;; whole numbers in the mpg data, so many cars share a place, and a small
+;; jitter draws them apart:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [cars (fn [jitter]
+                 (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :cty))
+           (every? #(== % (Math/rint %)) ((rdatasets/ggplot2-mpg) :hwy))
+           (= (cars true) (cars 5))
+           (not= (cars 5) (cars 3)))))])
+
+;; ### A map: chosen aesthetics, in data units
+;;
+;; `true` and a number never move a mark along a numerical axis that has
+;; a categorical axis beside it. Sometimes that is the axis that needs
+;; it: highway miles per gallon are whole numbers, so within one class
+;; of car many points are drawn on top of each other even after they are
+;; spread across the band.
+;;
+;; A map names the aesthetics that move, `:x` and `:y`, and gives each
+;; one `true` or a reach. On a numerical axis, `true` is 0.4 of the
+;; smallest gap between two distinct values of the axis's column -- the
+;; reach ggplot2's `geom_jitter` uses by default. On a categorical axis,
+;; `true` is a third of the band, as `:jitter true` alone gives. Here
+;; both aesthetics move:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :class :hwy {:jitter {:x true :y true} :alpha 0.5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [reach (-> v
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first
+                    :style
+                    :jitter)]
+      (and (= 234 (:points (pj/svg-summary v)))
+           ;; The smallest gap between two highway figures is 1.
+           (== 0.4 (-> reach
+                       :y
+                       :data))
+           (= {:band-third true} (:x reach)))))])
+
+;; A number in a map is a reach in the axis's own units, as a `:dx` is,
+;; and not in drawing units as a number alone is. `{:y 0.4}` moves each
+;; highway figure by up to 0.4 miles per gallon. On a categorical axis
+;; the unit is the step from one category to the next, so `{:x 0.25}`
+;; moves a point up to a quarter of the way to the next category. Both
+;; columns of the cars plotted above are whole numbers, so a reach under
+;; one half keeps every moved point nearer its own value than any other
+;; value:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :cty :hwy {:jitter {:x 0.4 :y 0.4} :alpha 0.5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [reach (-> v
+                    pj/plan
+                    :panels
+                    first
+                    :layers
+                    first
+                    :style
+                    :jitter)
+          ;; The reach on a categorical axis is a fraction of the step.
+          strip (fn [jitter]
+                  (pj/plot (pj/lay-point {:c ["a" "b"] :n [1 2]} :c :n {:jitter jitter})))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           (= {:x {:data 0.4 :log? false} :y {:data 0.4 :log? false}} reach)
+           (not= (strip {:x 0.25}) (strip {:x 0.5})))))])
+
+;; Only the aesthetics a map names move. `{:jitter {:y true}}` beside a
+;; categorical `:x` keeps every point on its category and moves it along
+;; `:y` only; `{:x 0.2 :y 0}` and `{:x 0.2}` are the same request.
+;;
+;; The map names aesthetics, not sides of the page. Under
+;; `(pj/coord :flip)`, `:y` is drawn across the page, and `{:y true}`
+;; moves the marks across:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/lay-point :class :hwy {:jitter {:y true} :alpha 0.5})
+    (pj/coord :flip))
+
+(kind/test-last
+ [(fn [v]
+    (let [data {:c (repeat 40 "a") :n (repeat 40 1)}
+          ;; How many distinct drawn x and y places the points take.
+          spread (fn [pose]
+                   (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
+                                       (pr-str (pj/plot pose)))]
+                     [(count (distinct (map second drawn)))
+                      (count (distinct (map last drawn)))]))
+          strip (fn [jitter] (pj/lay-point data :c :n {:jitter jitter}))]
+      (and (= 234 (:points (pj/svg-summary v)))
+           (= [1 40] (spread (strip {:y true})))
+           (= [40 1] (spread (pj/coord (strip {:y true}) :flip)))
+           (= (pj/plot (strip {:x 0.2 :y 0}))
+              (pj/plot (strip {:x 0.2}))))))])
+
+;; A reach in data units widens the axis, so that every value a mark can
+;; move to lies inside the panel: a column holding values from 10 to 20,
+;; with `{:y 2}`, has an axis reaching at least from 8 to 22. A number
+;; alone, in drawing units, leaves the axis as it is.
+;;
+;; On a log axis the reach is in log10 units, as a `:binwidth` is there:
+;; `{:y 0.1}` moves a value by up to a factor of 10 to the power 0.1,
+;; about 1.26, either way. On a temporal axis the data units are
+;; milliseconds, which no one writes as a reach, so a map takes only
+;; `true` there, and 0.4 of the smallest gap between two distinct times
+;; -- within 0.4 of a day, for daily data.
+
+(kind/test-last
+ [(fn [_]
+    (let [y-domain (fn [pose]
+                     (-> pose
+                         pj/plan
+                         :panels
+                         first
+                         :y-domain))
+          [lo hi] (y-domain (pj/lay-point {:c ["a" "a"] :n [10 20]} :c :n {:jitter {:y 2}}))
+          [log-lo log-hi] (y-domain (-> (pj/lay-point {:c ["a" "a"] :n [10 100]} :c :n {:jitter {:y 0.1}})
+                                        (pj/scale :y :log)))
+          day (fn [d] (java.time.LocalDate/of 2020 1 d))
+          daily {:day [(day 1) (day 2) (day 2)] :n [1 1 1]}]
+      (and (<= lo 8.0)
+           (>= hi 22.0)
+           (= (y-domain (pj/lay-point {:c ["a" "a"] :n [10 20]} :c :n))
+              (y-domain (pj/lay-point {:c ["a" "a"] :n [10 20]} :c :n {:jitter 30})))
+           (<= log-lo (/ 10 (Math/pow 10 0.1)))
+           (>= log-hi (* 100 (Math/pow 10 0.1)))
+           (== (* 0.4 86400000) (-> (pj/lay-point daily :day :n {:jitter {:x true}})
+                                    pj/plan
+                                    :panels
+                                    first
+                                    :layers
+                                    first
+                                    :style
+                                    :jitter
+                                    :x
+                                    :data))
+           (try (pj/plan (pj/lay-point daily :day :n {:jitter {:x 1}}))
+                false
+                (catch Exception _ true)))))])
+
+;; ### Labels that follow their points
+;;
+;; A label drawn at a jittered point has to move with the point. A text
+;; or label layer written with the same `:jitter` as a point layer, over
+;; the same rows and the same groups, moves each label by the same amount
+;; as its point. Eight cars from `mtcars`, plotted by cylinders and
+;; gears, include several sharing one place; jitter draws them apart, and
+;; `:offset-x` clears each name of its marker:
+
+(-> (rdatasets/datasets-mtcars)
+    (tc/select-rows (range 0 32 4))
+    (pj/pose {:x :cyl :y :gear})
+    (pj/lay-point {:jitter {:x 0.3 :y 0.4}})
+    (pj/lay-text {:text :rownames :jitter {:x 0.3 :y 0.4} :offset-x 5}))
+
+(kind/test-last
+ [(fn [v]
+    (let [cars (tc/select-rows (rdatasets/datasets-mtcars) (range 0 32 4))
+          svg (pr-str (pj/plot v))
+          points (map (fn [[_ a b]] [(parse-double a) (parse-double b)])
+                      (re-seq #"translate\(([-0-9.]+),([-0-9.]+)\)\", :data-row-idx" svg))
+          labels (map (fn [[_ a b]] [(parse-double a) (parse-double b)])
+                      (re-seq #"translate\(([-0-9.]+),([-0-9.]+)\)\"\} \[:g \[:text \{[^}]*\} \"[A-Z][^\"]*\"" svg))
+          ;; How far each label is drawn from the corner of its point.
+          gaps (map (fn [[px py] [lx ly]]
+                      [(Math/round (- lx px)) (Math/round (- ly py))])
+                    points labels)]
+      (and (= 8 (tc/row-count cars) (count points) (count labels))
+           ;; Several cars share a cylinder count and a gear count.
+           (< (count (distinct (map vector (cars :cyl) (cars :gear)))) 8)
+           ;; Every label sits at one distance from its point.
+           (= 1 (count (distinct gaps))))))])
+
+;; A random amount does not promise that labels clear each other: two
+;; labels can land close together. A larger reach makes that rarer, at
+;; the cost of marks drawn further from their values.
+
+;; ### Values that report an error
+;;
+;; A reach is a finite number, zero or more, so a negative number, NaN
+;; and infinity report an error, in a map and alone. So do a map key
+;; other than `:x` and `:y`, a map value that is neither `true`, `false`
+;; nor a number, and any other form, such as a vector or a string:
+
+(try
+  (pj/plan (pj/lay-point {:c ["a" "b"] :n [1 2]} :c :n {:jitter [0.2 0.4]}))
+  (catch Exception e
+    (ex-message e)))
+
+(kind/test-last
+ [(fn [_]
+    (every? (fn [bad]
+              (try (pj/plan (pj/lay-point {:c ["a" "b"] :n [1 2]} :c :n {:jitter bad}))
+                   false
+                   (catch Exception e
+                     (some? (re-find #"^:jitter is true, false" (ex-message e))))))
+            [-1 ##NaN ##Inf {:z 1} {:y -0.2} {:y "a"} [0.2 0.4] "x"]))])
 
 ;; ## Giving `:x` and `:y` as values
 ;;
@@ -946,7 +1219,7 @@ scatter
 ;; Sometimes marks overlap because of what the data says, rather than
 ;; because of how a label is drawn -- two bars in the same category, for
 ;; example. Those are separated by a **position adjustment**: `:dodge`,
-;; `:stack`, `:fill`, and the related `:jitter`. A position adjustment
+;; `:stack` and `:fill`. A position adjustment
 ;; moves marks relative to each other by a rule, and the [Layer Types](./plotje_book.layer_types.html#positions) and
 ;; [Core Concepts](./plotje_book.core_concepts.html#mark-stat-and-position) chapters cover them.
 ;; An offset is different: it moves a whole layer by one fixed distance

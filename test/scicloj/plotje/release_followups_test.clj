@@ -347,3 +347,37 @@
       (is (== 7 (tallest (pj/lay-bar d :hour :n {:color :shop :position :stack}))))
       (is (not= (drawn nil) (drawn :dodge)))
       (is (not= (drawn nil) (drawn :stack))))))
+
+(deftest step-and-area-join-categories-in-axis-order-test
+  ;; The days are in data order and not in dictionary order; renamed to
+  ;; letters in dictionary order, the drawn path must be the same.
+  (let [visits [3 5 4 6]
+        drawn (fn [lay days flip?]
+                (pr-str (pj/plot (cond-> (lay {:day days :visits visits} :day :visits)
+                                   flip? (pj/coord :flip)))))
+        paths (fn [svg] (re-seq #":d \"[^\"]*\"" svg))]
+    (doseq [lay [pj/lay-step pj/lay-area pj/lay-line]
+            flip? [false true]]
+      (is (= (paths (drawn lay ["a" "b" "c" "d"] flip?))
+             (paths (drawn lay ["mon" "tue" "wed" "thu"] flip?)))))))
+
+(deftest fill-keeps-whole-x-ticks-test
+  (let [d {:hour [9 10 11 9 10 11] :sales [3 5 2 1 2 4] :shop ["a" "a" "a" "b" "b" "b"]}]
+    (is (= ["9" "10" "11"]
+           (-> (pj/lay-bar d :hour :sales {:color :shop :position :fill})
+               pj/plan
+               :panels
+               first
+               :x-ticks
+               :labels)))))
+
+(deftest binwidth-histogram-draws-its-last-bin-test
+  (let [d {:v [0.0 0.4 1.1 2.3 2.9]}
+        plan-of (fn [pose] (-> pose pj/plan :panels first))]
+    (let [panel (plan-of (pj/lay-histogram d :v {:binwidth 1}))
+          edges (->> panel :layers first :groups (mapcat :bars) (map :hi))]
+      (is (>= (second (:x-domain panel)) (reduce max edges))))
+    (let [panel (plan-of (-> (pj/lay-histogram {:v [1 3 10 40 300]} :v {:binwidth 0.5})
+                             (pj/scale :x :log)))
+          edges (->> panel :layers first :groups (mapcat :bars) (map :hi))]
+      (is (>= (* 1.0000001 (second (:x-domain panel))) (reduce max edges))))))

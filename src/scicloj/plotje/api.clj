@@ -2519,7 +2519,16 @@
    - `(lay-point pose {:color :species})` -- the same, with a mapping.
    - `(lay-point data :x :y)` -- the data becomes a pose, and the layer
      names its columns.
-   - `(lay-point data :x :y {:color :c})` -- the same, with a mapping."
+   - `(lay-point data :x :y {:color :c})` -- the same, with a mapping.
+
+   `:jitter` moves points by a random amount, to draw apart points that
+   share a place. `true` moves them along each categorical axis by up to
+   a third of the band, or along both axes by up to 5 drawing units
+   where neither is categorical; a number replaces that reach, in
+   drawing units. A map moves only the aesthetics it names, in data
+   units: `{:jitter {:y 0.5}}` moves each value of `:y` by up to 0.5,
+   and `{:jitter {:y true}}` by 0.4 of the smallest gap between two
+   distinct values."
   ([pose-or-data] (lay-layer-type :point pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :point pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :point pose-or-data x y-or-mapping))
@@ -3075,7 +3084,10 @@
    inside a bar's end, extending leftward.
    `:box` puts the text on a background box: `true` for the default box,
    or a map of box properties (`{:corner-radius 8}`). `pj/lay-label` is
-   this layer with the box on."
+   this layer with the box on.
+   `:jitter` takes the forms `pj/lay-point` takes; written the same as
+   on a point layer with the same rows and the same groups, it moves
+   each label with its point."
   ([pose-or-data] (lay-layer-type :text pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :text pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :text pose-or-data x y-or-mapping))
@@ -3089,7 +3101,8 @@
    draws through the same mark and takes the same options, including
    `:align-x`/`:align-y` (defaults `:left`/`:center`); the box follows the
    anchored text. Pass `:box` to shape it -- `{:box {:corner-radius 0}}`
-   for square corners, `{:box false}` for bare text."
+   for square corners, `{:box false}` for bare text. `:jitter` moves
+   each label as `pj/lay-text` describes."
   ([pose-or-data] (lay-layer-type :label pose-or-data))
   ([pose-or-data x-or-mapping] (lay-layer-type :label pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :label pose-or-data x y-or-mapping))

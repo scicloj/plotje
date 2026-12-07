@@ -2920,12 +2920,20 @@
           (is (< (Math/abs (- (first spans) (/ (panel-width fr) 2.0))) 1.0))))
 
       (testing "an explicit :binwidth still decides the width itself"
-      ;; This path builds its own edges and was never affected, so the
-      ;; bar is the user's width and not half the panel.
+      ;; This path builds its own edges, so the bar is the user's bin,
+      ;; 2 to 2.5, and not pad-domain's half panel. The axis reaches
+      ;; the bin's far edge, so the bar is drawn whole.
         (let [fr (-> {:v [2 2 2]} (pj/lay-histogram :v {:binwidth 0.5 :color "#cc3311"}))
-              spans (drawn-bar-spans fr red)]
+              spans (drawn-bar-spans fr red)
+              [lo hi] (-> fr
+                          pj/plan
+                          :panels
+                          first
+                          :x-domain)]
           (is (= 1 (count spans)))
-          (is (< (first spans) (/ (panel-width fr) 2.0)))))
+          (is (<= lo 2.0))
+          (is (>= hi 2.5))
+          (is (> (first spans) (/ (panel-width fr) 2.0)))))
 
       (testing "a value written on a histogram draws one bar, one place wide"
       ;; The categorical case the 0.14.0 notes describe: a written value

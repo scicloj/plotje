@@ -167,7 +167,7 @@
    [:box-width {:optional true} number?]
    [:cap-width {:optional true} number?]
    [:length {:optional true} number?]
-   [:jitter {:optional true} [:or boolean? number?]]])
+   [:jitter {:optional true} [:or boolean? number? map?]]])
 
 (def FiniteNumber
   "A finite number. Rejects NaN and Infinity, which would place a mark

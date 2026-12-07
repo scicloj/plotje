@@ -382,54 +382,11 @@
                            (and (= 1 (:panels s))
                                 (= 150 (:points s)))))])
 
-;; The offsets reach a third of the band to each side of its middle. A
-;; number written for `:jitter` sets the reach in drawing units instead.
-;;
-;; With the species on `:y`, the points move up and down within each
-;; band, and stay on their values along `:x`:
-
-(-> (rdatasets/datasets-iris)
-    (pj/lay-point :sepal-width :species {:jitter true}))
-
-(kind/test-last
- [(fn [v]
-    (let [data {:category (repeat 50 "a") :value (repeat 50 1)}
-          ;; Whether every point is drawn at one x, and at one y.
-          one-place? (fn [pose]
-                       (let [drawn (re-seq #"translate\(([0-9.]+),([0-9.]+)\)\", :data-row-idx"
-                                           (pr-str (pj/plot pose)))]
-                         [(= 1 (count (distinct (map second drawn))))
-                          (= 1 (count (distinct (map last drawn))))]))
-          upright (fn [jitter] (pj/lay-point data :category :value {:jitter jitter}))]
-      (and (= 150 (:points (pj/svg-summary v)))
-           ;; Along the categorical axis only, wherever it is drawn.
-           (= [false true] (one-place? (upright true)))
-           (= [true false] (one-place? (pj/lay-point data :value :category {:jitter true})))
-           (= [true false] (one-place? (pj/coord (upright true) :flip)))
-           ;; A number is read on a categorical axis, and zero is no jitter.
-           (not= (pj/plot (upright true)) (pj/plot (upright 10)))
-           (= (pj/plot (upright 0)) (pj/plot (upright false))))))])
-
-;; Where neither axis is categorical, jitter moves each point along both
-;; axes, by up to 5 drawing units each way. A number replaces the 5.
-;; Miles per gallon are whole numbers in the mpg data, so many cars share
-;; a place, and a small jitter draws them apart:
-
-(-> (rdatasets/ggplot2-mpg)
-    (pj/lay-point :cty :hwy {:jitter 3 :alpha 0.5}))
-
-(kind/test-last
- [(fn [v]
-    (let [cars (fn [jitter]
-                 (pj/plot (pj/lay-point (rdatasets/ggplot2-mpg) :cty :hwy {:jitter jitter})))
-          strips (fn [jitter]
-                   (pj/plot (pj/lay-point (rdatasets/datasets-iris)
-                                          :species :sepal-width {:jitter jitter})))]
-      (and (= 234 (:points (pj/svg-summary v)))
-           (= (cars true) (cars 5))
-           (not= (cars 5) (cars 3))
-           ;; on a categorical :x the number is read too
-           (not= (strips true) (strips 10)))))])
+;; The points move by up to a third of the band to each side of its
+;; middle, and stay on their values along `:y`. A number for `:jitter`,
+;; a map moving only `:x` or `:y`, the units each form is read in, and
+;; labels that follow jittered points are in
+;; [Placing Marks](./plotje_book.placing_marks.html#jitter-moving-marks-apart-by-a-random-amount).
 
 ;; ## Boxplot
 ;;
@@ -612,13 +569,30 @@
 ;;
 ;; Name several columns in the mapping, `{:x [...]}`, to read them as a
 ;; series on one panel, a color per column -- here with
-;; `pj/lay-histogram`.
+;; `pj/lay-histogram`. The columns are counted on one set of bins over
+;; their combined range, as the groups of any histogram are, so a column
+;; with a narrow range falls into a few of them. Ask for more bins with
+;; `:bins` to keep the shape of each column.
 
 (pj/lay-histogram (rdatasets/datasets-iris)
-                  {:x [:sepal-length :sepal-width :petal-length]})
+                  {:x [:sepal-length :sepal-width :petal-length]
+                   :bins 20})
 
 (kind/test-last
  [(fn [v] (and (= 1 (:panels (pj/svg-summary v)))
+               ;; Every column is counted on the same 20 bins.
+               (= 20
+                  (->> v
+                       pj/plan
+                       :panels
+                       first
+                       :layers
+                       first
+                       :groups
+                       (mapcat :bars)
+                       (map (juxt :lo :hi))
+                       distinct
+                       count))
                (= ["sepal length" "sepal width" "petal length"]
                   (->> v
                        pj/plan

@@ -394,6 +394,104 @@
 (defmethod mark-clip-region :default [_] :drawing-area)
 (defmethod mark-clip-region :rug [_] :panel-box)
 
+;; ---- Jitter ----
+
+(defn- jitterer
+  "How a layer's `:jitter` moves its marks: a function of a group that
+   returns a function of a mark's data values and its drawn place,
+   `[x y px py]`, giving the place to draw it.
+
+   The point and the text marks call this one function, and seed one
+   random sequence per group from the group's colour, so a label
+   written with the same `:jitter` over the same rows as its points
+   moves with them.
+
+   `true` and a number (`stat/resolve-jitter`) move along each axis
+   drawn with bands, by a third of the band for `true` or by the number
+   in drawing units; with no band on the panel they move along both,
+   by 5 for `true`. A map, resolved, moves only the aesthetics it
+   names: a band reach is a fraction of the step between categories,
+   on whichever side `:coord :flip` draws that aesthetic; a data reach
+   moves the value itself, through a log10 step on a log axis, and the
+   mark is drawn at the moved value. Each reach is the most a mark
+   moves either way, uniformly."
+  [jitter ctx]
+  (let [{:keys [coord-fn sx sy]} ctx
+        x-bandwidth (try (ws/data sx :bandwidth) (catch Exception _ nil))
+        y-bandwidth (try (ws/data sy :bandwidth) (catch Exception _ nil))
+        flip? (= :flip (:coord-type ctx))
+        spread (fn [rng reach] (* (double reach) (- (* 2.0 (rng/drandom rng)) 1.0)))]
+    (cond
+      (or (not jitter) (and (map? jitter) (empty? jitter)))
+      nil
+
+      (map? jitter)
+      (let [;; The drawn scale and side of each aesthetic.
+            drawn {:x (if flip? [sy :vertical] [sx :horizontal])
+                   :y (if flip? [sx :horizontal] [sy :vertical])}
+            band-reach (fn [aes {:keys [band band-third]}]
+                         (let [[s _] (drawn aes)
+                               data (try (ws/data s) (catch Exception _ nil))]
+                           (when data
+                             (if band-third
+                               (/ (Math/abs (double (:bandwidth data))) 3.0)
+                               (* (double band) (Math/abs (double (:step data))))))))
+            moved (fn [v d log?]
+                    (if log? (* (double v) (Math/pow 10.0 d)) (+ (double v) d)))]
+        (fn [group]
+          (let [rng (rng/rng :jdk (hash (:color group)))]
+            (fn [x y px py]
+              (let [draws (into {}
+                                (for [aes [:x :y]
+                                      :let [spec (get jitter aes)]
+                                      :when spec]
+                                  [aes [spec (spread rng 1.0)]]))
+                    ;; Values moved in data units, drawn where they land.
+                    x' (if-let [[{:keys [data log?]} u] (draws :x)]
+                         (if data (moved x (* data u) log?) x)
+                         x)
+                    y' (if-let [[{:keys [data log?]} u] (draws :y)]
+                         (if data (moved y (* data u) log?) y)
+                         y)
+                    [px py] (if (and (identical? x x') (identical? y y'))
+                              [px py]
+                              (let [[ax ay] (coord-fn x y)
+                                    [bx by] (coord-fn x' y')]
+                                [(+ (double px) (- (double bx) (double ax)))
+                                 (+ (double py) (- (double by) (double ay)))]))]
+                ;; Categories moved along their bands, in drawing units.
+                (reduce (fn [[px py] aes]
+                          (if-let [[spec u] (draws aes)]
+                            (if (:data spec)
+                              [px py]
+                              (let [d (* u (double (or (band-reach aes spec) 0.0)))]
+                                (if (= :horizontal (second (drawn aes)))
+                                  [(+ (double px) d) py]
+                                  [px (+ (double py) d)])))
+                            [px py]))
+                        [px py]
+                        [:x :y]))))))
+
+      :else
+      (let [amount (fn [bandwidth]
+                     (cond (number? jitter) (double jitter)
+                           ;; The vertical scale's range runs downward, so
+                           ;; its bandwidth is negative.
+                           bandwidth (/ (Math/abs (double bandwidth)) 3.0)
+                           :else 5.0))
+            any-band? (or x-bandwidth y-bandwidth)
+            ;; Along each drawn axis with bands only, never along a value
+            ;; axis, where it would draw the mark off its value; with no
+            ;; band on the panel, along both.
+            jitter-x (if (or x-bandwidth (not any-band?)) (amount x-bandwidth) 0.0)
+            jitter-y (if (or y-bandwidth (not any-band?)) (amount y-bandwidth) 0.0)]
+        (when (or (pos? jitter-x) (pos? jitter-y))
+          (fn [group]
+            (let [rng (rng/rng :jdk (hash (:color group)))]
+              (fn [_ _ px py]
+                [(if (pos? jitter-x) (+ (double px) (spread rng jitter-x)) px)
+                 (if (pos? jitter-y) (+ (double py) (spread rng jitter-y)) py)]))))))))
+
 ;; ---- Point ----
 
 (defmethod layer->membrane :point [layer ctx]
@@ -403,29 +501,10 @@
          layer-shape :shape} style
         stroke-rgba (when stroke (defaults/hex->rgba stroke))
         stroke-w (when stroke (or stroke-width 1))
-        ;; `sx` and `sy` are the drawn horizontal and vertical scales,
-        ;; so a band on either one is a categorical axis as drawn,
-        ;; whichever data aesthetic it came from and under a flip too.
+        ;; `sx` is the drawn horizontal scale, so a band on it is a
+        ;; categorical axis as drawn.
         x-bandwidth (try (ws/data sx :bandwidth) (catch Exception _ nil))
-        y-bandwidth (try (ws/data sy :bandwidth) (catch Exception _ nil))
-        ;; Jitter moves a point along each categorical drawn axis only,
-        ;; never along a value axis, where it would draw the point off
-        ;; its value. With no categorical axis it moves along both.
-        ;; A number is the amount in drawing units on every axis it
-        ;; moves along; `true` is a third of the band there, or 5 on a
-        ;; numerical panel.
-        jitter-amount-for (fn [bandwidth]
-                            (cond (number? jitter) (double jitter)
-                                  (not jitter) 0.0
-                                  ;; The vertical scale's range runs
-                                  ;; downward, so its bandwidth is
-                                  ;; negative.
-                                  bandwidth (/ (Math/abs (double bandwidth)) 3.0)
-                                  :else 5.0))
-        any-band? (or x-bandwidth y-bandwidth)
-        jitter-x (if (or x-bandwidth (not any-band?)) (jitter-amount-for x-bandwidth) 0.0)
-        jitter-y (if (or y-bandwidth (not any-band?)) (jitter-amount-for y-bandwidth) 0.0)
-        jitter? (or (pos? jitter-x) (pos? jitter-y))
+        jitter-for (jitterer jitter ctx)
         ;; Dodge support: when dodge-ctx present and x is categorical band scale
         {:keys [n-groups]} (:dodge-ctx layer)
         dodge? (and n-groups x-bandwidth)
@@ -444,21 +523,15 @@
         shape-map (:shape-map layer)]
     (vec
      (for [{:keys [color colors xs ys sizes alphas shapes row-indices label dodge-idx] :as group} groups
-           :let [;; One seeded RNG per group for deterministic jitter
-                 jitter-rng (when jitter? (rng/rng :jdk (hash (:color group))))]
+           :let [jitter-at (when jitter-for (jitter-for group))]
            i (range (clojure.core/count xs))
            :let [[px py] (coord-fn (xs i) (ys i))
                  ;; For dodged points on categorical axis, override px
                  px (if dodge?
                       (:mid (band-position sx (xs i) (or dodge-idx 0) n-groups 0.8))
                       px)
-                 [px py] (if jitter?
-                           [(if (pos? jitter-x)
-                              (+ (double px) (* jitter-x (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
-                              px)
-                            (if (pos? jitter-y)
-                              (+ (double py) (* jitter-y (- (* 2.0 (rng/drandom jitter-rng)) 1.0)))
-                              py)]
+                 [px py] (if jitter-at
+                           (jitter-at (xs i) (ys i) px py)
                            [px py])
                  pt-r (if sizes (size-scale (sizes i)) radius)
                  pt-alpha (if alphas (alpha-scale (alphas i)) (or opacity 1.0))
@@ -519,7 +592,7 @@
 (defmethod layer->membrane :text [layer ctx]
   (let [{:keys [style groups]} layer
         {:keys [coord-fn]} ctx
-        {:keys [font-size opacity align-x align-y font-weight font-style box]} style
+        {:keys [font-size opacity align-x align-y font-weight font-style box jitter]} style
         fsize (or font-size 10)
         op (or opacity 1.0)
         font (text-font fsize font-weight font-style)
@@ -563,9 +636,11 @@
         zero-fn (or (:panel-coord-fn ctx) coord-fn)
         at-zero (fn [x y] (if (and flipped? (not coord-flip?))
                             (zero-fn 0.0 y)
-                            (zero-fn x 0.0)))]
+                            (zero-fn x 0.0)))
+        jitter-for (jitterer jitter ctx)]
     (vec
-     (for [{:keys [color colors xs ys labels dodge-idx]} groups
+     (for [{:keys [color colors xs ys labels dodge-idx] :as group} groups
+           :let [jitter-at (when jitter-for (jitter-for group))]
            i (range (count xs))
            :let [[px py] (coord-fn (xs i) (ys i))
                  ;; The category is on `:y` when the categories are drawn
@@ -576,6 +651,9 @@
                                                           (or dodge-idx 0)
                                                           n-groups 0.8))]
                              (if flipped? [px mid] [mid py]))
+                           [px py])
+                 [px py] (if jitter-at
+                           (jitter-at (xs i) (ys i) px py)
                            [px py])
                  label (if labels (labels i) "")
                  [left right top bottom] (text/extent style label)
@@ -600,6 +678,19 @@
                      (if box
                        (conj (text-box text-w fsize radius op pad-x pad-y) glyphs)
                        glyphs))))))
+
+(defn- in-drawn-x-order
+  "The `[x y]` pairs of a group in the order their `:x` is drawn along
+   its axis. Sorted after projection, so a categorical `:x` keeps the
+   order of its band, as the axis draws it; `:x` is drawn vertically
+   under `:coord :flip`, horizontally otherwise. Sorting the data values
+   instead put category names in dictionary order while the axis drew
+   them in data order. The line, the step and the area are joined in
+   this one order."
+  [ctx xs ys]
+  (let [coord-fn (:coord-fn ctx)
+        along (if (= :flip (:coord-type ctx)) second first)]
+    (sort-by (fn [[x y]] (along (coord-fn x y))) (map vector xs ys))))
 
 ;; ---- Area ----
 
@@ -649,7 +740,7 @@
       (vec
        (mapcat
         (fn [{:keys [color xs ys]}]
-          (let [sorted (sort-by first (map vector xs ys))
+          (let [sorted (in-drawn-x-order ctx xs ys)
                 top-pts (map (fn [[x y]] (coord-fn x y)) sorted)
                 x-first (ffirst sorted)
                 x-last (first (last sorted))
@@ -1311,13 +1402,11 @@
                             (ui/with-stroke-width (or stroke-width 2)
                               (ui/with-style ::ui/style-stroke
                                 (ui/path [px1 py1] [px2 py2]))))))
-            ;; Polyline (connected points), joined in order of data x.
-            ;; The points are sorted after projection so that a
-            ;; categorical x keeps its band order; data x is drawn
-            ;; vertically under `:coord :flip`, horizontally otherwise.
+            ;; Polyline (connected points), joined in the order its
+            ;; `:x` is drawn (`in-drawn-x-order`).
             (let [{:keys [xs ys]} group
-                  projected (sort-by (if (= :flip (:coord-type ctx)) second first)
-                                     (map coord-fn xs ys))]
+                  projected (map (fn [[x y]] (coord-fn x y))
+                                 (in-drawn-x-order ctx xs ys))]
               (maybe-dash dash
                           (ui/with-color [cr cg cb op]
                             (ui/with-stroke-width (or stroke-width 2)
@@ -1335,7 +1424,7 @@
     (vec
      (for [{:keys [color xs ys]} groups
            :let [[cr cg cb _] color
-                 sorted (sort-by first (map vector xs ys))
+                 sorted (in-drawn-x-order ctx xs ys)
                  ;; Build step path: for each pair of consecutive points,
                  ;; go horizontal first, then vertical
                  step-pts (loop [pts []

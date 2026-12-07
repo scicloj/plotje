@@ -3290,8 +3290,9 @@
         ;; their extents: decided per cell, two cells sharing one
         ;; domain were ticked at whole numbers on one and in tenths on
         ;; the other.
-        x-whole? (and (not fills?)
-                      (get shared-domains :x-whole? true)
+        ;; A fill rescales `:y` alone, to shares of 1; the places
+        ;; along `:x` keep their values, and their ticks.
+        x-whole? (and (get shared-domains :x-whole? true)
                       (whole-axis-values? whole-srs :x-domain :xs x-scale-spec))
         y-whole? (and (not fills?)
                       (get shared-domains :y-whole? true)
