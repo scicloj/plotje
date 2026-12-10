@@ -606,9 +606,7 @@
                                  ;; A series on :x names the value column
                                  ;; its pivot invents, which a form
                                  ;; written here would print.
-                                 (if-let [t (pose/pivoted-series-title
-                                             (:x draft-layer)
-                                             (get-in draft-layer [:__scale :x]))]
+                                 (if-let [t (some-> (:__x-columns draft-layer) pose/series-title)]
                                    (str "Write the layer with " (pr-str (:y draft-layer))
                                         " first and the series " t " second, which puts"
                                         " the category on :x, and add (pj/coord :flip).")

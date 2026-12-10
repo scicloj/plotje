@@ -2625,6 +2625,8 @@
                             axis))))))
               layers)))))
 
+(declare series-title)
+
 (defn overlay-labels
   "The column each layer of a panel draws where its layers disagree, as
    a vector aligned with `(:layers leaf)`, or nil where they all draw
@@ -2642,9 +2644,15 @@
    after whichever layer came first, which is a picture that shows
    less than the writer asked for and says nothing about it.
 
-   The label is the column a layer draws where the layers disagree.
-   Answered nil where nothing distinguishes them, which is the ordinary
-   case of layers drawing one place."
+   The label is the column a layer draws where the layers disagree:
+   the column itself, which is what a series' key column holds for each
+   of its columns, so a layer drawing `:revenue` beside a series of
+   `[:revenue :cost]` takes the revenue colour. Where the layers disagree
+   on both axes, a text naming the two. A series is read as the columns
+   it was pivoted from (`series-columns`), never as the value column the
+   pivot invented, so its columns and a one-column layer's are told
+   apart by one rule. Answered nil where nothing distinguishes them,
+   which is the ordinary case of layers drawing one place."
   [leaf]
   (let [layers (vec (:layers leaf))
         leaf-mapping (:mapping leaf)
@@ -2659,22 +2667,36 @@
         ;; A layer placed in the drawing area reads drawing units, not
         ;; a column of the panel's axes, so it names nothing an axis
         ;; title or a legend entry could.
+        ;; A series' columns in place of the value column the pivot
+        ;; invented for them: a vector, where a one-column layer has one.
+        as-written (fn [layer p]
+                     (when p
+                       (mapv (fn [axis c]
+                               (let [cols (series-columns leaf layer axis c)]
+                                 (if (next cols) cols (first cols))))
+                             [:x :y] p)))
         places (mapv #(when-not (or (= :drawing-area (:in (:mapping %)))
                                     (written-place? %))
-                        (or (layer-position-key leaf-mapping %
-                                                (or (:data %) (:data leaf)))
-                            place))
+                        (as-written % (or (layer-position-key leaf-mapping %
+                                                              (or (:data %) (:data leaf)))
+                                          place)))
                      layers)
         relevant (keep-indexed (fn [i p] (when p i)) places)
-        sources (fn [axis] (vec (distinct (keep #(nth (nth places %) axis nil) relevant))))]
+        sources (fn [axis] (vec (distinct (keep #(nth (nth places %) axis nil) relevant))))
+        place-name (fn [c] (if (vector? c)
+                             (series-title c)
+                             (defaults/fmt-name c)))]
     (when (seq relevant)
       (let [disagreeing (vec (keep (fn [axis] (when (< 1 (count (sources axis))) axis))
                                    [0 1]))]
         (when (seq disagreeing)
           (mapv (fn [i place]
                   (when place
-                    (str/join " / " (map #(defaults/fmt-name (nth place % nil))
-                                         disagreeing))))
+                    (let [c (nth place (first disagreeing) nil)]
+                      (if (and (not (next disagreeing)) (or (keyword? c) (string? c)))
+                        c
+                        (str/join " / " (map #(place-name (nth place % nil))
+                                             disagreeing))))))
                 (range (count layers))
                 places))))))
 
@@ -2708,6 +2730,17 @@
               (when-let [ds (when data (coerce-dataset data))]
                 (contains? (set (tc/column-names ds)) src)))))))
 
+(defn- series-key-column?
+  "Whether `col` is the key column a series pivot made in `data`: the
+   column holding, for each row, the name of the column the row came
+   from (`pivot-mapping` tags it)."
+  [data col]
+  (boolean
+   (when (and data (some? col) (not (map? col)))
+     (let [ds (coerce-dataset data)]
+       (when (contains? (set (tc/column-names ds)) col)
+         (= col (:plotje/series-key (meta (get ds col)))))))))
+
 (defn- default-color-layers
   "Which layers of a leaf take the default colour, as a vector of
    booleans aligned with `(:layers leaf)`.
@@ -2720,13 +2753,27 @@
 
    No layer takes the default on a panel where a layer is coloured by a
    column. The entries of that legend are the column's values, and a
-   column name listed among them would read as one more value."
+   column name listed among them would read as one more value. A
+   series' key column is not such a column: its values are the names of
+   the series' columns, the entries a one-column layer drawing each
+   column takes (`series-key-column?`). Nor is the `nil` the pivot
+   writes on `:color` for a layer beside a series that reads the data
+   as written, which keeps the key column off rows that do not hold it
+   (`:plotje/unkeyed-color`, `read-series-column`)."
   [leaf]
   (let [leaf-mapping (or (:mapping leaf) {})
-        resolved (mapv #(merge-mappings leaf-mapping (:mapping %)) (:layers leaf))
-        by-column? (some true? (map #(color-column? %1 (or (:data %2) (:data leaf)))
-                                    resolved (:layers leaf)))]
-    (mapv #(and (not by-column?) (not (color-specified? %))) resolved)))
+        layers (:layers leaf)
+        resolved (mapv #(merge-mappings leaf-mapping (:mapping %)) layers)
+        data-of #(or (:data %) (:data leaf))
+        by-column? (some true? (map #(and (color-column? %1 (data-of %2))
+                                          (not (series-key-column? (data-of %2)
+                                                                   (mapping-source (:color %1)))))
+                                    resolved layers))]
+    (mapv (fn [m l]
+            (and (not by-column?)
+                 (or (not (color-specified? m))
+                     (and (:plotje/unkeyed-color l) (nil? (:color m))))))
+          resolved layers)))
 
 (defn- default-color
   "The default colour of a layer labelled `label`, in the form a pose
@@ -2759,6 +2806,21 @@
    there."
   :series)
 
+(defn- series-key-named?
+  "Whether a series on the panel of `leaf` has a key column the writer
+   named with `:as`. That column titles the legend, so an entry a layer
+   beside the series takes leaves the title alone."
+  [leaf]
+  (boolean
+   (some (fn [data]
+           (when data
+             (let [ds (coerce-dataset data)]
+               (some #(let [c (get ds %)]
+                        (and (= % (:plotje/series-key (meta c)))
+                             (not= % default-series-label)))
+                     (tc/column-names ds)))))
+         (cons (:data leaf) (map :data (:layers leaf))))))
+
 (def series-value-column
   "The name the value column a series invents takes. It titles the
    value axis, which `:x-label` and `:y-label` already rename, so it
@@ -2773,19 +2835,14 @@
   []
   (conj (set (vals series-pair-value-columns)) series-value-column))
 
-(defn pivoted-series-title
-  "The title a series pivot wrote for the value column it invented --
-   the written columns joined, as \"revenue, cost\", or the writer's
-   own `:label` -- where `column` is that invented column and `scale` the
-   scale spec carried beside it; nil otherwise.
-
-   A message that prints a layer's columns prints this instead: the
-   writer never wrote the invented column, and the data holds no column
-   of that name. Read from the title until the pivot keeps the mapping
-   as written (the transforms plan, step C)."
-  [column scale]
-  (when (contains? (series-value-columns) column)
-    (:label scale)))
+(defn series-title
+  "How a message names a series: the columns it reads, each once,
+   joined -- \"revenue, cost\". A message that prints a layer's columns
+   prints this where the layer draws a series: the writer never wrote
+   the column the pivot invents, and the data holds no column of that
+   name."
+  [cols]
+  (str/join ", " (map defaults/fmt-name (distinct cols))))
 
 (defn series-mapping
   "The series a mapping value asks for, as `{:cols [...] :as label}`, or
@@ -3146,33 +3203,22 @@
                             ds))
                         pivoted
                         (cons label (series-value-columns)))
-        ;; `:from` rather than `:column`, so that a series reading
-        ;; through a scale names the invented column as a plain one does.
-        ;; A title names the columns the writer wrote, never the one the
-        ;; pivot invents: the axis is titled by the series' columns,
-        ;; joined, as an axis drawing those columns in separate layers
-        ;; is. A `:label` the writer gave the scale wins.
+        ;; The value column, read through the scale the writer gave the
+        ;; series, if any: `:from` rather than `:column`, so that a
+        ;; series reading through a scale names the invented column as a
+        ;; plain one does. The axis title and the colours are not made
+        ;; here: the plan titles an axis by the columns drawn on it, and
+        ;; the draft colours the layers of a panel, both reading the
+        ;; record the pivot leaves (`series-record`), as they do for
+        ;; one-column layers.
         value-mapping (fn [k]
                         (let [col (if pairs?
                                     (get series-pair-value-columns k)
                                     series-value-column)
-                              sc (:scale (get specs k))
-                              ;; Each column once: series in pairs repeat
-                              ;; a column on one axis for every column it
-                              ;; is paired with on the other.
-                              title (str/join ", " (map defaults/fmt-name (distinct (:cols (get specs k)))))]
-                          (cond
-                            (nil? sc) {:from col :scale {:label title}}
-                            (and (map? sc) (not (contains? sc :label))) {:from col :scale (assoc sc :label title)}
-                            :else {:from col :scale sc})))
-        ;; The aesthetics whose title the pivot wrote, rather than the
-        ;; writer -- an option the writer sets outranks those.
-        titled (set (filter #(let [sc (:scale (get specs %))]
-                               (or (nil? sc) (and (map? sc) (not (contains? sc :label)))))
-                            ks))]
+                              sc (:scale (get specs k))]
+                          (if (nil? sc) col {:from col :scale sc})))]
     {:data pivoted
      :values (into {} (map (fn [k] [k (value-mapping k)])) ks)
-     :titled titled
      :label label
      ;; Whether the writer named the key column with `:as`; a name the
      ;; pivot chose titles no legend.
@@ -3330,18 +3376,24 @@
 
       (empty? hits)
       (if (every? #(or (own-column? %) (reads-none? %)) (keys (:values pv)))
-        (assoc layer
-               :data wide
-               ;; An aesthetic the layer reads nothing on is written as
-               ;; `nil`, as `unkeyed` is, so that a column the leaf's
-               ;; mapping later names there -- the value column a facet
-               ;; over columns writes into its cells -- does not reach
-               ;; the data as written, which has no such column.
-               :mapping (merge unkeyed
-                               (into {} (for [k (keys (:values pv))
-                                              :when (reads-none? k)]
-                                          [k nil]))
-                               m))
+        (cond-> (assoc layer
+                       :data wide
+                       ;; An aesthetic the layer reads nothing on is written as
+                       ;; `nil`, as `unkeyed` is, so that a column the leaf's
+                       ;; mapping later names there -- the value column a facet
+                       ;; over columns writes into its cells -- does not reach
+                       ;; the data as written, which has no such column.
+                       :mapping (merge unkeyed
+                                       (into {} (for [k (keys (:values pv))
+                                                      :when (reads-none? k)]
+                                                  [k nil]))
+                                       m))
+          ;; The `nil` on `:color` keeps the key column off data that
+          ;; does not hold it, and is no colour the writer chose: the
+          ;; layer's colour is still the draft's to give, as for any
+          ;; layer that specifies none (`default-color-layers`).
+          (and (contains? unkeyed :color) (not (contains? m :color)))
+          (assoc :plotje/unkeyed-color true))
         layer)
 
       :else
@@ -3366,36 +3418,6 @@
                                                   [k {:from (mapping-source ((:values pv) k))
                                                       :columns [col]}]))))
           (assoc layer :data wide))))))
-
-(defn- untitle-where-written
-  "`pv` with the axis title the pivot wrote taken off each axis whose
-   title the pose's options write (`:x-label`, `:y-label`). A title the
-   writer gave the series' scale is kept: a scale spec outranks an
-   option, as everywhere."
-  [pv opts]
-  (reduce (fn [pv k]
-            (if (contains? opts ({:x :x-label :y :y-label} k))
-              (update-in pv [:values k] (fn [v]
-                                          (let [sc (dissoc (:scale v) :label)]
-                                            (if (empty? sc) (:from v) (assoc v :scale sc)))))
-              pv))
-          pv
-          (:titled pv)))
-
-(defn- title-columns-beside
-  "`pv` with the columns that layers beside the series draw on its axis
-   added to the axis title the pivot wrote: an axis is titled by every
-   column drawn on it. `beside-of` answers those columns for an
-   aesthetic."
-  [pv beside-of]
-  (reduce (fn [pv k]
-            (let [extra (remove (set (:cols pv)) (beside-of k))]
-              (if (and (seq extra) (string? (get-in pv [:values k :scale :label])))
-                (update-in pv [:values k :scale :label]
-                           #(str/join ", " (cons % (map defaults/fmt-name extra))))
-                pv)))
-          pv
-          (:titled pv)))
 
 (declare note-columns-of-different-size! names-another-column?)
 
@@ -3432,26 +3454,8 @@
         ;; only where the writer named the key column with `:as`, or
         ;; titled the legend (`legend-titled?`). A `:shape` reading the
         ;; key column is the same legend, and is untitled with it.
-        rewrite (fn [m {:keys [data values label named? titled cols]} outer]
-                  (let [;; A `:domain` on the colour scale orders the
-                        ;; series (the key column is what the colour
-                        ;; reads); the axis title the pivot wrote lists
-                        ;; the columns in that order too, as the legend
-                        ;; does.
-                        dom (some (fn [mm] (let [c (:color mm)]
-                                             (when (map? c)
-                                               (:domain (mapping-scale-spec (:scale c))))))
-                                  [m outer])
-                        values (if (and (seq dom) (= 1 (count values)))
-                                 (let [nm (fn [v] (if (keyword? v) (name v) (str v)))
-                                       rank (into {} (map-indexed (fn [i v] [(nm v) i])) dom)
-                                       ordered (sort-by #(get rank (nm %) Long/MAX_VALUE) (distinct cols))
-                                       title (str/join ", " (map defaults/fmt-name ordered))]
-                                   (into {} (map (fn [[k v]]
-                                                   [k (if (titled k) (assoc-in v [:scale :label] title) v)]))
-                                         values))
-                                 values)
-                        ;; A `:color` that sets only a scale names no
+        rewrite (fn [m {:keys [data values label named?]} outer]
+                  (let [;; A `:color` that sets only a scale names no
                         ;; colour, so the key column takes that scale.
                         scale-only (let [c (:color m)]
                                      (when (and (map? c) (nil? (mapping-source c)))
@@ -3478,8 +3482,7 @@
         ;; A layer with data of its own pivots that data.
         layers (mapv (fn [l]
                        (if (and (:data l) (seq (series-in (:mapping l))))
-                         (let [pv (-> (pivot-mapping (layer-series-caller l) (:data l) (:mapping l))
-                                      (untitle-where-written (:opts leaf)))]
+                         (let [pv (pivot-mapping (layer-series-caller l) (:data l) (:mapping l))]
                            (assoc l
                                   :data (:data pv)
                                   :mapping (rewrite (:mapping l) pv leaf-mapping)
@@ -3518,36 +3521,19 @@
                    (zipmap (distinct (concat series-cols (beside-of k))) (repeat wide))
                    (cons leaf-mapping (map :mapping layers))
                    true)))
-            ;; Which layers take the default colour, read before the
-            ;; pivot gives the series' own layers the key column.
-            default-colors (default-color-layers leaf)
-            beside-default (fn [i l]
-                             (let [label (str/join
-                                          " / "
-                                          (for [k [:x :y]
-                                                :when (seq (series-in (select-keys series-m [k])))
-                                                :let [c (mapping-source (get (:mapping l) k))]
-                                                :when (some? c)]
-                                            (defaults/fmt-name c)))]
-                               (when (and (nth default-colors i nil) (seq label))
-                                 label)))
             pivoted (if (= :pose from)
-                      (let [pv (-> (pivot-mapping "pj/pose"
-                                                  (or wide (throw (no-data (first (series-in leaf-mapping)))))
-                                                  leaf-mapping)
-                                   (title-columns-beside beside-of)
-                                   (untitle-where-written (:opts leaf)))]
+                      (let [pv (pivot-mapping "pj/pose"
+                                              (or wide (throw (no-data (first (series-in leaf-mapping)))))
+                                              leaf-mapping)]
                         (assoc leaf
                                :data (:data pv)
                                :mapping (rewrite leaf-mapping pv nil)
                                ::pivot pv))
                       (let [first-l (layers (first idxs))
-                            pv (-> (pivot-mapping (layer-series-caller first-l)
-                                                  (or wide
-                                                      (throw (no-data (first (series-in (:mapping first-l))))))
-                                                  (:mapping first-l))
-                                   (title-columns-beside beside-of)
-                                   (untitle-where-written (:opts leaf)))]
+                            pv (pivot-mapping (layer-series-caller first-l)
+                                              (or wide
+                                                  (throw (no-data (first (series-in (:mapping first-l))))))
+                                              (:mapping first-l))]
                         (assoc leaf
                                :data (:data pv)
                                :layers (reduce (fn [ls i]
@@ -3580,21 +3566,12 @@
                                         l
                                         ;; A layer beside the series, drawing a
                                         ;; column of its own, is one more column
-                                        ;; on the series' axis: with no `:color`
-                                        ;; specified it joins the series' legend
-                                        ;; as an entry named after its column,
-                                        ;; as it would beside one-column layers
+                                        ;; on the series' axis. Its colour is the
+                                        ;; draft's to give, by the rule for
+                                        ;; one-column layers
                                         ;; (`default-color-layers`).
                                         (read-series-column
-                                         leaf l pv (set cols) wide keyed
-                                         (cond-> unkeyed
-                                           (beside-default i l)
-                                           (assoc :color
-                                                  (default-color (beside-default i l)
-                                                                 (if (or (:named? pv)
-                                                                         (legend-titled? leaf (:mapping l) :color))
-                                                                   true
-                                                                   {:label ""})))))))
+                                         leaf l pv (set cols) wide keyed unkeyed)))
                                     ls))))))
       leaf)))
 
@@ -3602,8 +3579,11 @@
   "What a layer of `leaf` draws on `axis`, for comparing the layers that
    share its panel: `{:computes c}` where its stat computes what it draws
    there (a count or a density on `:y`, `stat/computes`),
-   `{:column c :type t}` for a column (`resolve/column-type`), or nil
-   where the layer draws a written value there or nothing."
+   `{:column c :columns cs :type t}` for a column (`resolve/column-type`),
+   `cs` being the columns of the data as written that `c` stands for --
+   a series' columns, where the layer draws a series, with `:series`
+   naming them -- or nil where the layer draws a written value there or
+   nothing."
   [leaf layer axis]
   (let [leaf-mapping (or (:mapping leaf) {})
         data (coerce-dataset (or (:data layer) (:data leaf)))
@@ -3618,9 +3598,9 @@
             ;; categorical scale written on the mapping is not read here:
             ;; the plan does not yet place the numbers of such a column
             ;; among another layer's categories.)
-            v (get m axis)]
-        (cond-> {:column src :type (resolve/column-type data m axis)}
-          (map? v) (assoc :series (pivoted-series-title src (:scale v))))))))
+            cols (series-columns leaf layer axis src)]
+        (cond-> {:column src :columns cols :type (resolve/column-type data m axis)}
+          (not= cols [src]) (assoc :series (series-title cols)))))))
 
 (def ^:private small-share-of-axis
   "The part of a shared axis below which a column counts as drawn flat:
@@ -3710,13 +3690,21 @@
                      drawers (remove written-place-layer? ls)]
                  (if (seq drawers) drawers ls))
         caller layer-series-caller
-        advice (fn [axis cols]
-                 (str " To draw them on separate panels, give each its own pose"
-                      " and arrange the poses with pj/arrange"
-                      (when (next cols)
-                        (str ", or split the pose over the columns: (pj/facet pose "
-                             (pr-str {axis (vec cols)}) ")"))
-                      "."))]
+        ;; A facet over the columns of a series is written in place of
+        ;; the series, as `note-columns-of-different-size!` words it: a
+        ;; series draws its columns on one panel.
+        advice (fn [axis draws]
+                 (let [cols (vec (distinct (mapcat :columns draws)))]
+                   (str " To draw them on separate panels, give each its own pose"
+                        " and arrange the poses with pj/arrange"
+                        (when (next cols)
+                          (if (some :series draws)
+                            (str ", or name the columns in a facet in place of the series -- (pj/facet pose "
+                                 (pr-str {axis cols}) "), where no layer of the pose names a column on "
+                                 axis)
+                            (str ", or split the pose over the columns: (pj/facet pose "
+                                 (pr-str {axis cols}) ")")))
+                        ".")))]
     (when (next layers)
       (doseq [axis [:x :y]
               :let [draws (keep (fn [l] (when-let [d (layer-axis-draws leaf l axis)]
@@ -3745,7 +3733,7 @@
                                  (str " To read the numeric column as categories on this"
                                       " axis, set " (if (= :x axis) ":x-type" ":y-type")
                                       " :categorical on its layer."))
-                               (advice axis (distinct (map :column columns))))
+                               (advice axis columns))
                           {:axis axis :draws (vec draws)}))
 
           (and (seq stats) (seq columns))
@@ -5681,7 +5669,7 @@
 
 (defn- missing-columns-message
   [missing resolved d {:keys [layer-type-key layer-mapping leaf-mapping written columns
-                              side-on-blockers]}]
+                              side-on-blockers series-columns]}]
   (let [fn-name (if (keyword? layer-type-key)
                   (str "pj/lay-" (name layer-type-key))
                   (str "A layer of mark " (pr-str (:mark resolved))))
@@ -5700,17 +5688,23 @@
         ;; names the series by the columns written, and describes the
         ;; fix in words where a form would print the invented column.
         series (into {} (keep (fn [k]
-                                (when-let [t (pivoted-series-title
-                                              (get written k)
-                                              (get-in written [:__scale k]))]
-                                  [k t])))
+                                (when-let [cols (get series-columns k)]
+                                  [k (series-title cols)])))
                      [:x :y])
         invented (conj (series-value-columns) default-series-label)
         named (for [k (concat [:x :y] (sort (disj defaults/column-keys :x :y)))
                     :let [v (get written k)]
                     :when (and (some? v)
                                (some? (get resolved k))
-                               (or (#{:x :y} k) (contains? col-set v))
+                               ;; Off `:x` and `:y`, only a column: a
+                               ;; value read through the scale names
+                               ;; none, though it may be spelled as one
+                               ;; -- the default colour of a layer
+                               ;; overlaid on others is its column's
+                               ;; name (`overlay-labels`).
+                               (or (#{:x :y} k)
+                                   (and (not= :value (get-in written [:__source k]))
+                                        (contains? col-set v)))
                                (not (and (seq series) (contains? invented v)
                                          (not (contains? series k)))))]
                 (str k " " (if-let [t (get series k)]
@@ -5908,7 +5902,10 @@
         ov-labels    (overlay-labels leaf)
         rule-unread  (rule-columns-not-drawn leaf)
         ov-colors    (when ov-labels (default-color-layers leaf))
-        overlay-legend-titled? (legend-titled? leaf nil :color)
+        ;; A key column named with `:as` titles the legend too, as the
+        ;; writer's own title does.
+        overlay-legend-titled? (or (legend-titled? leaf nil :color)
+                                   (series-key-named? leaf))
         ;; The order the whole data holds a column's categories in,
         ;; which the panels of a facet cannot give: each holds some of
         ;; the rows. The plan orders a shared categorical axis by it
@@ -5994,6 +5991,18 @@
                         resolved)
              layer-own-data?  (some? (:data layer))
              written          resolved
+             ;; The columns of the data as written a series on `:x` or
+             ;; `:y` reads, where the layer draws one: the plan titles
+             ;; the axis by them, and a message names the series by
+             ;; them, never by the value column the pivot invented.
+             axis-series-columns (fn [m]
+                                   (into {}
+                                         (for [axis [:x :y]
+                                               :let [c (mapping-source (get m axis))
+                                                     cols (when (some? c)
+                                                            (series-columns leaf layer axis c))]
+                                               :when (and cols (not= cols [c]))]
+                                           [axis cols])))
              given-data       (rowid/tag (coerce-dataset (or (:data layer) (:data variant))))
              ;; An :x or :y given as a value becomes data before anything
              ;; else looks at the mapping, so every check and every later
@@ -6011,6 +6020,7 @@
                                {:layer-mapping (or (:mapping layer) {})
                                 :leaf-mapping leaf-mapping
                                 :written written
+                                :series-columns (axis-series-columns written)
                                 :side-on-blockers side-on-blockers
                                 :columns (when given-data (rowid/visible-names given-data))
                                 :layer-type-key (:layer-type layer)})
@@ -6047,6 +6057,10 @@
               ;; axis title alone.
               (and ov-labels (nth ov-labels layer-idx nil))
               (assoc :overlay-labelled true)
+              (:x (axis-series-columns written))
+              (assoc :__x-columns (:x (axis-series-columns written)))
+              (:y (axis-series-columns written))
+              (assoc :__y-columns (:y (axis-series-columns written)))
               ;; The category, and beside it the column it is a value
               ;; of, which the plan names where the panels do not fit.
               (:facet-col variant) (assoc :facet-col (:facet-col variant)

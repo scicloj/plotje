@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file. This change
 
 - **Columns of `#inst` dates, ratios, symbols, numbers mixed with text, and other values stored with the dtype `:object`.** A column's type is read from its dtype alone, and an `:object` column draws as categories, with a warning that names the conversion: `.toInstant` for `#inst` dates, `:float64` for numbers, `:string` for mixed values. Under `:strict` the warning is an error. A column read only for a tooltip does not warn.
 - **A type written with `:x-type`, `:y-type` or `:color-type`.** It is the type of its aesthetic wherever Plotje reads one. A pose with no layer chooses its layer type from it: `{:x :cyl :x-type :categorical}` draws a bar counting the rows of each value, and beside a numeric `:y` draws boxplots. An arrangement split by `:where` lists such categories in the order of the rows, as a facet does, and `:color-type :categorical` on a column of dates gives each date a colour.
+- **A layer with data of its own beside a series.** It takes a colour and a legend entry as it would beside one-column layers drawing the series' columns. On a column of the series it takes that column's colour; on another column it adds a legend entry, and the axis title names that column too.
+- **An axis title naming several columns, where a one-column layer is written before a series or a colour `:domain` orders the legend.** The title lists the columns in the legend's order: the order written, across layers and within a series, or the order the colour `:domain` gives.
 
 ### Added
 
@@ -16,6 +18,11 @@ All notable changes to this project will be documented in this file. This change
 ### Warnings and errors
 
 - **Column types.** A series whose columns read as different column types reports an error naming the type of each column; columns of one type draw on one axis whatever their dtypes, so `LocalDate` values beside `Instant` values draw as dates. A column with no values, empty or all `nil`, reads as categories: mapped to `:size` or `:alpha`, or drawn by a layer that computes from numbers, it reports an error saying it has no values, and a counting bar on it draws an empty panel. A `LocalTime` or `Duration` column reports an error under `:strict`, as an `:object` column does.
+- **A series in a message.** An error about layers drawing different kinds of column on one axis names a series by its own columns, and suggests a facet over those columns written in place of the series.
+
+### Fixed
+
+- **Series on one panel.** Two series that each bring data of their own draw on one panel, with one axis title and one legend naming all their columns. A `:y-label` titles the axis of a series beside a colour `:domain`, and beside a scale written in the series.
 
 ## [0.19.0 - 2026-12-07]
 

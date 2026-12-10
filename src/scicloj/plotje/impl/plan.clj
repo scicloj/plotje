@@ -1402,15 +1402,21 @@
    palette is assigned in this order, so the domain reorders the legend
    and the colours together.
 
-   Returns {:resolved-all :numeric-color? :all-colors :color-cols :tagged-draft-layers}."
+   `:color-domain` is the order a `:domain` on the colour scale lists
+   categories in, which the axis titles follow too (`resolve-labels`).
+
+   Returns {:resolved-all :numeric-color? :all-colors :color-domain
+   :color-cols :tagged-draft-layers}."
   [draft-layers]
   (let [resolved-all (mapv (comp filter-log-nonpositive filter-infinities #(resolve/resolve-draft-layer % stat/computes)) draft-layers)
         tagged-draft-layers (mapv (fn [v rv] (assoc v :__resolved rv)) draft-layers resolved-all)
         numeric-color? (some #(= :numerical (:color-type %)) resolved-all)
-        all-colors (when-not numeric-color?
-                     (let [color-draft-layers (filter #(and (resolve/scaled-color-column? %)
-                                                            (:data %)) resolved-all)]
-                       (when (seq color-draft-layers)
+        color-draft-layers (when-not numeric-color?
+                             (filter #(and (resolve/scaled-color-column? %)
+                                           (:data %)) resolved-all))
+        domain (seq (categorical-domain (some :color-scale color-draft-layers)))
+        all-colors (when (seq color-draft-layers)
+                       (do
                          (let [observed (vec (distinct (remove nil? (mapcat #(aesthetic-col % :color)
                                                                             color-draft-layers))))
                                ;; The missing values' category
@@ -1426,15 +1432,13 @@
                                ;; whole data's order, as it does for a
                                ;; categorical axis.
                                observed (order-categories
-                                         observed (some :__color-order color-draft-layers))
-                               domain (seq (categorical-domain
-                                            (some :color-scale color-draft-layers)))]
+                                         observed (some :__color-order color-draft-layers))]
                            (when (and domain (seq observed))
                              (scale/warn-category-domain-mismatch! :color observed domain))
                            (cond-> (if domain
                                      (order-by-domain observed domain)
                                      observed)
-                             missing? (conj defaults/missing-category))))))
+                             missing? (conj defaults/missing-category)))))
         ;; The columns that title the legend. A column made from a
         ;; value read through the scale (`pose/mark-value-columns`)
         ;; adds a category and no name, so it titles the legend only
@@ -1445,6 +1449,7 @@
     {:resolved-all resolved-all
      :numeric-color? numeric-color?
      :all-colors all-colors
+     :color-domain (when (seq color-draft-layers) domain)
      :color-cols color-cols
      :tagged-draft-layers tagged-draft-layers}))
 
@@ -1594,24 +1599,27 @@
    the `:x-label` / `:y-label` plot options on a pose. The innermost
    wins, as it does for every other scale setting, so a spec beats an
    option; with neither, the column name is inferred."
-  [x-vars y-vars x-overlay-vars y-overlay-vars x-scale-spec y-scale-spec
+  [x-title-columns y-title-columns color-domain x-scale-spec y-scale-spec
    title x-label y-label auto-x-label? auto-y-label?]
-  (let [;; The column an axis draws, and the others drawn on it by
-        ;; layers overlaid on one panel. An ordinary multi-panel plot
-        ;; passes none of the second, so its axis keeps one name and
-        ;; each panel's strip names its own column.
-        axis-name (fn [vars overlay-vars]
-                    (columns-title (cons (first vars) overlay-vars)))]
+  (let [;; The columns an axis draws (`infer-grid`), in the order the
+        ;; legend lists them where a `:domain` on the colour scale
+        ;; orders their entries: the legend and the axis name the same
+        ;; columns, so they name them in one order.
+        axis-name (fn [cols]
+                    (columns-title (if color-domain
+                                     (scale/order-by-domain identity (vec (distinct (keep identity cols)))
+                                                            color-domain)
+                                     cols)))]
     {:eff-title title
      :eff-x-label (or (:label x-scale-spec)
                       x-label
-                      (when auto-x-label? (axis-name x-vars x-overlay-vars)))
+                      (when auto-x-label? (axis-name x-title-columns)))
      :eff-y-label (or (:label y-scale-spec)
                       y-label
                       ;; A column drawn on both axes titles both: points
                       ;; of `:displ` against `:displ` draw that column on
                       ;; `:y` as on `:x`.
-                      (when auto-y-label? (axis-name y-vars y-overlay-vars)))}))
+                      (when auto-y-label? (axis-name y-title-columns)))}))
 
 (defn- finite-vals
   "Concatenate a seq of column buffers into a single Clojure vector with
@@ -2775,6 +2783,15 @@
 ;; Grid Layout
 ;; ================================================================
 
+(defn- axis-columns
+  "The columns of the data as written a draft layer draws on `axis`: the
+   columns a series reads, which `pose/leaf->draft` records where the
+   layer draws one, else the layer's one column. Nil where it draws none."
+  [draft-layer axis]
+  (when-let [c (get draft-layer axis)]
+    (or (get draft-layer ({:x :__x-columns :y :__y-columns} axis))
+        [c])))
+
 (defn- infer-grid
   "Infer grid structure from panel groups (one panel per group).
    Grid position determined by:
@@ -2881,8 +2898,15 @@
      ;; Kept apart from `:x-vars` because those differ per panel in an
      ;; ordinary multi-panel plot, where each panel's own strip
      ;; already names its column and the axis should not list them.
-     :x-overlay-vars (vec (distinct (map :x overlay-labelled)))
-     :y-overlay-vars (vec (distinct (map :y overlay-labelled)))
+     ;; The columns the axis title names: those of the panel's first
+     ;; layer, then those of the overlaid layers, each once, in the
+     ;; order written. A series counts as the columns it reads, as
+     ;; one-column layers drawing them do (`axis-columns`).
+     :x-title-columns (vec (distinct (concat (axis-columns (first first-draft-layers) :x)
+                                             (mapcat #(axis-columns % :x) overlay-labelled))))
+     :y-title-columns (vec (distinct (concat (some #(axis-columns % :y)
+                                                   (:draft-layers (first panel-groups)))
+                                             (mapcat #(axis-columns % :y) overlay-labelled))))
      :facet-col-vals (when has-facet-col? col-vals)
      :facet-row-vals (when has-facet-row? row-vals)
      :panels panels}))
@@ -3704,7 +3728,7 @@
                                       (and (:row-label p) (:__facet-row-column fl))
                                       (update :row-label #(defaults/strip-text strip-mode (:__facet-row-column fl) %)))))
                                 ps))))
-         {:keys [layout-type x-vars y-vars x-overlay-vars y-overlay-vars]} grid
+         {:keys [layout-type x-vars y-vars x-title-columns y-title-columns]} grid
          grid-rows-n (:grid-rows grid)
          grid-cols-n (:grid-cols grid)
 
@@ -3721,7 +3745,7 @@
          mergeable {:x (one-column? x-vars) :y (one-column? y-vars)}
 
          ;; Colors + warnings
-         {:keys [resolved-all numeric-color? all-colors color-cols tagged-draft-layers]}
+         {:keys [resolved-all numeric-color? all-colors color-domain color-cols tagged-draft-layers]}
          (collect-colors draft-layers)
          _ (warn-palette-wrap! all-colors
                                (defaults/scale-setting
@@ -3940,7 +3964,7 @@
              ;; axis title is the one text naming the column, so it is
              ;; drawn there too.
              {:keys [eff-title eff-x-label eff-y-label]}
-             (resolve-labels x-vars y-vars x-overlay-vars y-overlay-vars
+             (resolve-labels x-title-columns y-title-columns color-domain
                              rep-x-scale rep-y-scale
                              title x-label y-label
                              (:x mergeable)
