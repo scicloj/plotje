@@ -208,15 +208,25 @@
 
 ;; ## Dates on the x-axis
 
-;; Real time-series usually have an actual date column, not an
-;; integer step. Plotje detects temporal columns
-;; (`java.util.Date` via `#inst`, `java.time.LocalDate`,
-;; `LocalDateTime`, `Instant`) and picks calendar-aware tick
-;; labels automatically.
+;; Real time-series usually have a date column, not an integer step.
+;; A column of `java.time.LocalDate`, `LocalDateTime`, `Instant` or
+;; `ZonedDateTime` values is temporal, and Plotje labels its ticks as
+;; calendar dates.
+;;
+;; Clojure's `#inst` reader literal gives `java.util.Date` values
+;; instead. tech.ml.dataset stores them with the datatype `:object`,
+;; which it gives values it has no type for, and Plotje draws an
+;; `:object` column as categories, with a warning that names the
+;; conversion. Convert `#inst` dates to `Instant` as you write them,
+;; with `(mapv #(.toInstant %) ...)`, or convert a column of a dataset
+;; with `(tc/map-columns ds :date [:date] #(.toInstant %))`. The
+;; examples in this book write dates the first way.
+;; [Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)
+;; lists the datatype of each kind of value.
 
 (def temp-pose
-  (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-              #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"]
+  (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                                    #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"])
        :temperature [3 5 9 14 19 23]}
       (pj/lay-line :date :temperature)
       pj/lay-point))
@@ -232,7 +242,22 @@ temp-pose
            (= 1 (:lines s))
            ;; Tick labels are calendar-aware (e.g., "Feb-03", not raw
            ;; epoch-millisecond numbers).
-           (some #(re-find #"[A-Z][a-z]{2}" %) tick-labels))))])
+           (some #(re-find #"[A-Z][a-z]{2}" %) tick-labels)
+           ;; The same dates left as java.util.Date values are an
+           ;; :object column: categories, with a warning naming the
+           ;; conversion.
+           (let [unconverted (-> {:date [#inst "2024-01-01" #inst "2024-02-01"]
+                                  :temperature [3 5]}
+                                 (pj/lay-line :date :temperature))
+                 out (java.io.StringWriter.)
+                 plan (binding [*out* out] (pj/plan unconverted))]
+             (and (true? (-> plan
+                             :panels
+                             first
+                             :x-ticks
+                             :categorical?))
+                  (re-find #"whose dtype is :object" (str out))
+                  (re-find #"tc/map-columns ds :date \[:date\] #\(\.toInstant %\)" (str out)))))))])
 
 ;; ## Multiple Series Over Time
 
@@ -241,8 +266,8 @@ temp-pose
 ;; rows are in, so unsorted data draws the same lines.
 
 (def months
-  [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-   #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"])
+  (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                         #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"]))
 
 (-> {:date        (concat months months)
      :temperature [3  5  9 14 19 23
@@ -272,8 +297,8 @@ temp-pose
 ;; Filled area also works on a date axis -- useful for cumulative
 ;; metrics where the volume below the curve carries meaning.
 
-(-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-            #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"]
+(-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                                  #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"])
      :sales [10 25 30 22 35 40]}
     (pj/lay-area :date :sales))
 
@@ -292,13 +317,13 @@ temp-pose
 ;; reading directly above another then stands for a different month.
 
 (def zurich
-  {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-          #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"]
+  {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                                #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"])
    :temperature [3 5 9 14 19 23]})
 
 (def athens
-  {:date [#inst "2024-05-01" #inst "2024-06-01" #inst "2024-07-01"
-          #inst "2024-08-01" #inst "2024-09-01" #inst "2024-10-01"]
+  {:date (mapv #(.toInstant %) [#inst "2024-05-01" #inst "2024-06-01" #inst "2024-07-01"
+                                #inst "2024-08-01" #inst "2024-09-01" #inst "2024-10-01"])
    :temperature [25 28 31 32 27 22]})
 
 (def cities
@@ -366,10 +391,10 @@ temp-pose
 ;; through time.
 
 (def sightings
-  {:date [#inst "2021-03-14" #inst "2021-07-02" #inst "2021-11-28"
-          #inst "2022-02-09" #inst "2022-05-30" #inst "2022-06-11"
-          #inst "2022-06-25" #inst "2022-07-08" #inst "2022-09-17"
-          #inst "2023-01-22" #inst "2023-08-05" #inst "2024-02-19"]
+  {:date (mapv #(.toInstant %) [#inst "2021-03-14" #inst "2021-07-02" #inst "2021-11-28"
+                                #inst "2022-02-09" #inst "2022-05-30" #inst "2022-06-11"
+                                #inst "2022-06-25" #inst "2022-07-08" #inst "2022-09-17"
+                                #inst "2023-01-22" #inst "2023-08-05" #inst "2024-02-19"])
    :count [2 5 3 8 6 11 9 14 12 7 4 2]})
 
 (-> sightings
@@ -397,10 +422,10 @@ temp-pose
 ;; underlying trend easier to see. `pj/lay-smooth` fits a numerical `:y`
 ;; against dates on `:x` as it does against numbers.
 
-(-> {:date  [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-             #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"
-             #inst "2024-07-01" #inst "2024-08-01" #inst "2024-09-01"
-             #inst "2024-10-01" #inst "2024-11-01" #inst "2024-12-01"]
+(-> {:date  (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                                   #inst "2024-04-01" #inst "2024-05-01" #inst "2024-06-01"
+                                   #inst "2024-07-01" #inst "2024-08-01" #inst "2024-09-01"
+                                   #inst "2024-10-01" #inst "2024-11-01" #inst "2024-12-01"])
      :sales [10 14 12 18 22 19 25 28 24 30 27 33]}
     (pj/pose :date :sales)
     pj/lay-line

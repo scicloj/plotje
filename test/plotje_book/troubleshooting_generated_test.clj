@@ -224,7 +224,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__80853#] (= :text (:mark p1__80853#))))
+      (filter (fn* [p1__83375#] (= :text (:mark p1__83375#))))
       first
       :style
       :align-x)))
@@ -707,8 +707,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__80854#]
-         (mapv :mark (-> p1__80854# :plan :panels first :layers)))
+         [p1__83376#]
+         (mapv :mark (-> p1__83376# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -824,7 +824,7 @@
     [fr]
     (let
      [radii
-      (fn* [p1__80855#] (sort (:sizes (pj/svg-summary p1__80855#))))
+      (fn* [p1__83377#] (sort (:sizes (pj/svg-summary p1__83377#))))
       now
       (radii fr)
       before
@@ -1122,7 +1122,7 @@
 
 
 (def
- v174_l1133
+ v174_l1134
  (try
   (->
    {:group [], :measurement []}
@@ -1132,16 +1132,18 @@
 
 
 (deftest
- t175_l1139
+ t175_l1140
  (is
   ((fn
     [msg]
-    (re-find #"requires a categorical column.*has no rows" msg))
-   v174_l1133)))
+    (re-find
+     #"requires a numeric column for :y, but :measurement has no rows"
+     msg))
+   v174_l1134)))
 
 
 (def
- v177_l1146
+ v177_l1147
  (try
   (->
    {:group [nil nil], :measurement [nil nil]}
@@ -1151,24 +1153,25 @@
 
 
 (deftest
- t178_l1152
- (is ((fn [msg] (re-find #"has no values" msg)) v177_l1146)))
+ t178_l1153
+ (is
+  ((fn [msg] (re-find #":measurement has no values" msg)) v177_l1147)))
 
 
 (def
- v180_l1171
+ v180_l1172
  (try
   (-> {:x [1 2], :y [1 2]} (pj/lay-text :x :y {:text :nope}) pj/plot)
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t181_l1177
- (is ((fn [msg] (re-find #"not a label either" msg)) v180_l1171)))
+ t181_l1178
+ (is ((fn [msg] (re-find #"not a label either" msg)) v180_l1172)))
 
 
 (def
- v183_l1194
+ v183_l1195
  (try
   (->
    {:height [1 2 3], :weight [1 2 3]}
@@ -1179,14 +1182,14 @@
 
 
 (deftest
- t184_l1201
+ t184_l1202
  (is
   ((fn [msg] (re-find #"not a pair of two finite numbers" msg))
-   v183_l1194)))
+   v183_l1195)))
 
 
 (def
- v186_l1218
+ v186_l1219
  (with-out-str
   (pj/save
    (pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
@@ -1194,16 +1197,16 @@
 
 
 (deftest
- t187_l1222
+ t187_l1223
  (is
   ((fn
     [out]
     (re-find #"extension \.jpg, which is neither \.svg nor \.png" out))
-   v186_l1218)))
+   v186_l1219)))
 
 
 (def
- v189_l1303
+ v189_l1304
  (try
   (pj/lay-point
    (rdatasets/datasets-iris)
@@ -1212,7 +1215,7 @@
 
 
 (deftest
- t190_l1308
+ t190_l1309
  (is
   ((fn
     [msg]
@@ -1220,11 +1223,11 @@
      (re-find #"was given pairs of columns" msg)
      (re-find #"pj/arrange" msg)
      (re-find #"pj/matrix data xs ys" msg)))
-   v189_l1303)))
+   v189_l1304)))
 
 
 (def
- v192_l1316
+ v192_l1317
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1232,7 +1235,7 @@
 
 
 (deftest
- t193_l1320
+ t193_l1321
  (is
   ((fn
     [v]
@@ -1258,11 +1261,11 @@
          (rdatasets/ggplot2-mpg)
          (pj/lay-point :displ :hwy)
          (pj/lay-point :displ :year)))))))
-   v192_l1316)))
+   v192_l1317)))
 
 
 (def
- v195_l1352
+ v195_l1353
  (pj/with-config
   {:theme {:bg "#1a1a2e"}}
   (->
@@ -1272,7 +1275,7 @@
 
 
 (deftest
- t196_l1357
+ t196_l1358
  (is
   ((fn
     [svg]
@@ -1280,12 +1283,12 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__80856#] (= "rgb(26,26,46)" (:fill p1__80856#))))))
-   v195_l1352)))
+     (some (fn* [p1__83378#] (= "rgb(26,26,46)" (:fill p1__83378#))))))
+   v195_l1353)))
 
 
 (def
- v198_l1375
+ v198_l1376
  (->
   (pj/arrange
    [(->
@@ -1300,7 +1303,7 @@
 
 
 (deftest
- t199_l1383
+ t199_l1384
  (is
   ((fn
     [v]
@@ -1313,14 +1316,14 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__80857#]
-        (mapv :mark (-> p1__80857# :plan :panels first :layers)))
+        [p1__83379#]
+        (mapv :mark (-> p1__83379# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
-   v198_l1375)))
+   v198_l1376)))
 
 
 (def
- v201_l1407
+ v201_l1408
  (->
   (pj/arrange
    [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1329,7 +1332,7 @@
 
 
 (deftest
- t202_l1411
+ t202_l1412
  (is
   ((fn
     [v]
@@ -1338,8 +1341,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__80858#]
-        (mapv :mark (-> p1__80858# :plan :panels first :layers)))
+        [p1__83380#]
+        (mapv :mark (-> p1__83380# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1357,8 +1360,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__80859#]
-        (mapv :mark (-> p1__80859# :plan :panels first :layers)))
+        [p1__83381#]
+        (mapv :mark (-> p1__83381# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1366,4 +1369,4 @@
         (pj/lay-histogram :displ)
         pj/plan
         :sub-plots)))))
-   v201_l1407)))
+   v201_l1408)))

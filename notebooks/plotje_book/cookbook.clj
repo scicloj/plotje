@@ -114,10 +114,10 @@
 ;; terms); this is the minimal recipe.
 
 (-> {:task  ["Design" "Build" "Test" "Ship"]
-     :start [#inst "2024-01-01" #inst "2024-02-01"
-             #inst "2024-03-15" #inst "2024-04-15"]
-     :end   [#inst "2024-02-01" #inst "2024-03-20"
-             #inst "2024-04-15" #inst "2024-05-01"]}
+     :start (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01"
+                                   #inst "2024-03-15" #inst "2024-04-15"])
+     :end   (mapv #(.toInstant %) [#inst "2024-02-01" #inst "2024-03-20"
+                                   #inst "2024-04-15" #inst "2024-05-01"])}
     (pj/lay-interval-h :start :task {:x-end :end})
     (pj/options {:title "Project schedule"}))
 

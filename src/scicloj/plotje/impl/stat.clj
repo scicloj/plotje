@@ -229,19 +229,29 @@
         col-type (get draft-layer type-key)
         col (get draft-layer col-key)]
     (when (= col-type :categorical)
-      (let [dt (temporal-datatype-for (get (:data draft-layer) col))]
-        (throw (ex-info (str "Stat :" (name stat-name) " requires a numeric column for :"
-                             (name col-key) ", but " (pr-str col) " is categorical. "
-                             (if dt
-                               (str "Dates written as text stay categorical until they are "
-                                    "parsed: (tc/convert-types ds " (pr-str col) " " dt
-                                    ") makes the column temporal, which this stat can read.")
-                               (str "A stat that bins or smooths reads numbers; a column of "
-                                    "text names groups instead. Dates written as text stay "
-                                    "categorical until they are parsed with "
-                                    "tc/convert-types."))
-                             (when (= stat-name :bin)
-                               " To count the rows in each category instead of binning them, use pj/lay-bar."))
+      (let [data (:data draft-layer)
+            dt (temporal-datatype-for (get data col))]
+        (throw (ex-info (if (and (tc/dataset? data) (resolve/no-values? data col))
+                          ;; A column of missing values has the dtype
+                          ;; `:boolean`, so it reads as categories; what is
+                          ;; wrong with it is that it holds nothing
+                          ;; (`resolve/column-phrase`).
+                          (str "Stat :" (name stat-name) " requires a numeric column for :"
+                               (name col-key) ", but " (pr-str col) " "
+                               (resolve/column-phrase data col) ". The stat computes from"
+                               " numbers, and needs at least one row carrying one.")
+                          (str "Stat :" (name stat-name) " requires a numeric column for :"
+                               (name col-key) ", but " (pr-str col) " is categorical. "
+                               (if dt
+                                 (str "Dates written as text stay categorical until they are "
+                                      "parsed: (tc/convert-types ds " (pr-str col) " " dt
+                                      ") makes the column temporal, which this stat can read.")
+                                 (str "A stat that bins or smooths reads numbers; a column of "
+                                      "text names groups instead. Dates written as text stay "
+                                      "categorical until they are parsed with "
+                                      "tc/convert-types."))
+                               (when (= stat-name :bin)
+                                 " To count the rows in each category instead of binning them, use pj/lay-bar.")))
                         (cond-> {:stat stat-name :column col :column-type col-type}
                           dt (assoc :convert-to dt))))))))
 

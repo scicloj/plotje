@@ -310,11 +310,14 @@ two-col-pose
 ;; This determines the scale type, domain, tick style, and the
 ;; default mark.
 ;;
-;; | Column dtype | Inferred type |
-;; |:-------------|:--------------|
-;; | float, int | `:numerical` |
-;; | string, keyword, boolean, symbol, text | `:categorical` |
-;; | LocalDate, LocalDateTime, Instant, java.util.Date | `:temporal` (numerical, with calendar-aware ticks) |
+;; The type is read from the column's datatype -- the element type
+;; tech.ml.dataset gives the column -- and from no value of it. A
+;; column of numbers is numerical. A column of `LocalDate`,
+;; `LocalDateTime`, `Instant` or `ZonedDateTime` values is temporal,
+;; which is numerical with calendar-aware ticks. Text, booleans and the
+;; other datatypes are categorical.
+;; [Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)
+;; prints the type of every datatype, from `pj/dtype-column-types`.
 ;;
 ;; A categorical column produces a band scale with string domain values.
 ;; Compare:
@@ -345,13 +348,16 @@ bar-pose
 
 ;; ### Temporal columns
 ;;
-;; Plotje accepts `java.util.Date` (from Clojure's `#inst` reader
-;; literal), `LocalDate`, `LocalDateTime` and `Instant`. Each is
-;; detected automatically and converted to epoch-milliseconds -- one
-;; number per value -- before any scale is built.
+;; A temporal column is converted to epoch-milliseconds -- one number
+;; per value -- before any scale is built. Clojure's `#inst` reader
+;; literal gives `java.util.Date` values, which tech.ml.dataset stores
+;; with the datatype `:object`, drawn as categories; the examples here
+;; convert them to `Instant` as they are written, as
+;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
+;; shows.
 
 (def temporal-pose
-  (-> {:date [#inst "2024-01-01" #inst "2024-06-01" #inst "2024-12-01"]
+  (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-06-01" #inst "2024-12-01"])
        :val [10 25 18]}
       (pj/lay-point :date :val)))
 
@@ -385,13 +391,13 @@ temporal-pose
 ;; clock time, weekday and hour, and year:
 
 (pj/arrange
- [(-> {:when [#inst "2024-01-15T00:00" #inst "2024-01-15T06:00"] :level [1 2]}
+ [(-> {:when (mapv #(.toInstant %) [#inst "2024-01-15T00:00" #inst "2024-01-15T06:00"]) :level [1 2]}
       (pj/lay-point :when :level)
       (pj/options {:title "Six hours"}))
-  (-> {:when [#inst "2024-01-15" #inst "2024-01-18"] :level [1 2]}
+  (-> {:when (mapv #(.toInstant %) [#inst "2024-01-15" #inst "2024-01-18"]) :level [1 2]}
       (pj/lay-point :when :level)
       (pj/options {:title "Three days"}))
-  (-> {:when [#inst "2015-01-15" #inst "2024-01-15"] :level [1 2]}
+  (-> {:when (mapv #(.toInstant %) [#inst "2015-01-15" #inst "2024-01-15"]) :level [1 2]}
       (pj/lay-point :when :level)
       (pj/options {:title "Nine years"}))]
  {:cols 1})
@@ -420,7 +426,7 @@ temporal-pose
                   :x-ticks
                   :labels))
            (= ["Jan-15" "Jan-22" "Jan-29" "Feb-05" "Feb-12" "Feb-19"]
-              (-> {:when [#inst "2024-01-15" #inst "2024-02-24"] :level [1 2]}
+              (-> {:when (mapv #(.toInstant %) [#inst "2024-01-15" #inst "2024-02-24"]) :level [1 2]}
                   (pj/lay-point :when :level)
                   pj/plan
                   :panels
@@ -951,8 +957,8 @@ explicit-group-pose
                                  :layers
                                  first
                                  :mark))
-          dates {:t [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
-                 :u [#inst "2023-01-01" #inst "2023-02-01" #inst "2023-03-01"]
+          dates {:t (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"])
+                 :u (mapv #(.toInstant %) [#inst "2023-01-01" #inst "2023-02-01" #inst "2023-03-01"])
                  :c ["a" "b" "a"]
                  :k ["p" "q" "q"]}]
       (and (= :bar (mark-of v))
@@ -1015,8 +1021,8 @@ hist-pose
 ;; epoch-milliseconds with calendar-aware tick labels:
 
 (def temporal-hist-pose
-  (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
-              #inst "2024-04-01" #inst "2024-05-01"]}
+  (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
+                                    #inst "2024-04-01" #inst "2024-05-01"])}
       (pj/pose :date)))
 
 temporal-hist-pose
@@ -1135,7 +1141,7 @@ num-num-pose
 ;; sorted first:
 
 (def ts-line-pose
-  (-> {:date [#inst "2024-03-01" #inst "2024-01-01" #inst "2024-02-01"]
+  (-> {:date (mapv #(.toInstant %) [#inst "2024-03-01" #inst "2024-01-01" #inst "2024-02-01"])
        :val  [18 10 25]}
       (pj/pose :date :val)))
 
@@ -1153,7 +1159,7 @@ ts-line-pose
            (= :line (:mark layer))
            ;; The same plot as from sorted rows.
            (= (pj/plot v)
-              (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
+              (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"])
                    :val  [10 25 18]}
                   (pj/pose :date :val)
                   pj/plot)))))])

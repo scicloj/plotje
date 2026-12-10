@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+### Plots that look different after upgrading
+
+- **Columns of `#inst` dates, ratios, symbols, numbers mixed with text, and other values stored with the dtype `:object`.** A column's type is read from its dtype alone, and an `:object` column draws as categories, with a warning that names the conversion: `.toInstant` for `#inst` dates, `:float64` for numbers, `:string` for mixed values. Under `:strict` the warning is an error. A column read only for a tooltip does not warn.
+- **A type written with `:x-type`, `:y-type` or `:color-type`.** It is the type of its aesthetic wherever Plotje reads one. A pose with no layer chooses its layer type from it: `{:x :cyl :x-type :categorical}` draws a bar counting the rows of each value, and beside a numeric `:y` draws boxplots. An arrangement split by `:where` lists such categories in the order of the rows, as a facet does, and `:color-type :categorical` on a column of dates gives each date a colour.
+
+### Added
+
+- `pj/dtype-column-types` publishes how a column's dtype decides its type -- `:numerical`, `:temporal` or `:categorical` -- and which dtypes warn. `pj/column-type` answers the type of one aesthetic of a mapping: the type written beside it, else the type of its column.
+
+### Warnings and errors
+
+- **Column types.** A series whose columns read as different column types reports an error naming the type of each column; columns of one type draw on one axis whatever their dtypes, so `LocalDate` values beside `Instant` values draw as dates. A column with no values, empty or all `nil`, reads as categories: mapped to `:size` or `:alpha`, or drawn by a layer that computes from numbers, it reports an error saying it has no values, and a counting bar on it draws an empty panel. A `LocalTime` or `Duration` column reports an error under `:strict`, as an `:object` column does.
+
 ## [0.19.0 - 2026-12-07]
 
 Mostly fixes to how plots draw: stats on a log axis are computed in log units, missing values get an NA panel or a grey NA colour, panels and cells sharing an axis are ticked and anchored alike, and the groups of a histogram share their bins and can be stacked or dodged. Several of these change how existing plots look, and are listed first. `:jitter` moves points by a random amount: `true` by up to 0.4 of each axis's resolution, as ggplot2 does; a number by up to that many drawing units along both axes; a map such as `{:x 0.2}` along only the axes it names, in each axis's data units. Text and labels can follow jittered points.

@@ -291,7 +291,7 @@
 
 ;; A temporal x gives a time-series bar chart, with calendar tick labels:
 
-(-> {:month [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
+(-> {:month (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"])
      :revenue [120 180 150]}
     (pj/lay-bar :month :revenue))
 
@@ -467,8 +467,8 @@
 
 (kind/doc #'pj/lay-interval-h)
 
-(-> {:start [#inst "2024-01-01" #inst "2024-03-01" #inst "2024-05-01"]
-     :end   [#inst "2024-04-01" #inst "2024-06-01" #inst "2024-08-01"]
+(-> {:start (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-03-01" #inst "2024-05-01"])
+     :end   (mapv #(.toInstant %) [#inst "2024-04-01" #inst "2024-06-01" #inst "2024-08-01"])
      :task  ["Design" "Build" "Test"]}
     (pj/lay-interval-h :start :task {:x-end :end}))
 
@@ -583,7 +583,7 @@
 ;; A temporal rule on a date axis -- the same pose pattern, with
 ;; `:x-intercept` taking a `LocalDate`.
 
-(-> {:date  [#inst "2024-01-01" #inst "2024-04-01" #inst "2024-08-01"]
+(-> {:date  (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-04-01" #inst "2024-08-01"])
      :value [3 5 9]}
     (pj/lay-line :date :value)
     (pj/lay-rule-v {:x-intercept (java.time.LocalDate/parse "2024-06-01")
@@ -1441,6 +1441,32 @@ plan1
 (pj/compound-key-aesthetics)
 
 (kind/test-last [(fn [s] (= #{:group :col :row} s))])
+
+;; `pj/dtype-column-types` gives the column type of each datatype, row
+;; by row. The row for `:object`, the datatype of values tech.ml.dataset
+;; has no type for:
+
+(kind/doc #'pj/dtype-column-types)
+
+(->> pj/dtype-column-types
+     (filter #(= [:object] (:dtypes %)))
+     first)
+
+(kind/test-last [(fn [row] (= {:general-type nil :dtypes [:object]
+                               :column-type :categorical :warns true}
+                              row))])
+
+;; `pj/column-type` answers the type of one aesthetic of a mapping --
+;; the type written beside it where there is one, and otherwise the
+;; type of its column:
+
+(kind/doc #'pj/column-type)
+
+(pj/column-type {:year [2020 2021 2023] :revenue [10 20 40]}
+                {:x :year :x-type :categorical}
+                :x)
+
+(kind/test-last [(fn [t] (= :categorical t))])
 
 ;; `pj/shape-palette` lists the shape symbols assigned to categories, in
 ;; order. Each of them is a symbol `pj/shape-symbols` accepts:

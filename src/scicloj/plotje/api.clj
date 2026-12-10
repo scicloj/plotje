@@ -215,6 +215,56 @@
    they enforce. Use it as `pj/config-key-docs` is used."
   defaults/aesthetic-scales)
 
+(def dtype-column-types
+  "How a column's type is read from its dtype -- the element type
+   tech.ml.dataset gives a column when a dataset is made -- as a vector
+   of rows in display order. A column's type is `:numerical`,
+   `:temporal` or `:categorical`.
+
+   Each row carries `:general-type`, the Tablecloth general type its
+   dtypes belong to (nil for dtypes in none); `:dtypes`, a vector of
+   dtypes, or `:other` in the last row, which answers every dtype no
+   row above names; `:column-type`; and `:warns`, whether reading the
+   type of such a column prints a warning naming a conversion -- an
+   error under `:strict`.
+
+   Tablecloth's general types decide wherever they give a plotting
+   answer. Plotje's own rules split `:datetime`, where a time of day and
+   a length of time have no place on a calendar, and read the dtypes in
+   no general type: `:decimal` is numerical, and `:object` -- the dtype
+   of values the dataset has no type for, such as `#inst` dates and
+   ratios -- is categorical with a warning. No value of the column is
+   read, so a column has one type in every subset of its dataset.
+
+   The table `pj/column-type` reads, so a reference table built from it
+   cannot drift from what is drawn. Use it as `pj/aesthetic-scales` is
+   used."
+  resolve/dtype-column-types)
+
+(defn column-type
+  "The column type `aesthetic` reads under `mapping`, from `data`:
+   `:numerical`, `:temporal` or `:categorical`, or nil where the
+   aesthetic names no column of the data and no type is written beside
+   it.
+
+   The type written beside the aesthetic -- `:x-type`, `:y-type` or
+   `:color-type` -- where there is one; otherwise the type of the
+   column the aesthetic names, read from the column's dtype through
+   `pj/dtype-column-types`. A series is read as the column type its
+   columns share, and its columns reading as different types is an
+   error.
+
+   Every part of Plotje that reads a column's type calls this: the
+   axes, the colours, the choice of layer type and the checks. A column
+   whose row of `pj/dtype-column-types` warns prints its warning here,
+   or reports an error under `:strict`.
+
+   - `(column-type mpg {:x :cyl} :x)` -- `:numerical`
+   - `(column-type mpg {:x :cyl :x-type :categorical} :x)` -- `:categorical`
+   - `(column-type mpg {:y [:hwy :cty]} :y)` -- `:numerical`"
+  [data mapping aesthetic]
+  (resolve/column-type data mapping aesthetic))
+
 (defn shape-symbols
   "Every marker symbol a `:shape` mapping can draw.
 
@@ -439,10 +489,11 @@
    - `(draft->plan (draft pose))`"
   [draft]
   (expect-type draft draft? "draft (from pj/draft)" "pj/draft->plan")
-  (if (resolve/composite-draft? draft)
-    (compositor/composite-draft->plan draft)
-    (plan/draft->plan (:layers draft)
-                      (or (:opts draft) {}))))
+  (resolve/with-type-warnings
+   #(if (resolve/composite-draft? draft)
+      (compositor/composite-draft->plan draft)
+      (plan/draft->plan (:layers draft)
+                        (or (:opts draft) {})))))
 
 (defn draft->membrane
   "Compose draft -> plan -> membrane. The 2-arity takes an opts map
@@ -904,22 +955,8 @@
            (arrange base cells {:cols n})
            pose))))))
 
-(defn pose->draft
-  "Single-step transition: convert a pose into a draft. Dispatches on
-   pose shape -- a leaf pose becomes a `LeafDraft` (a record carrying
-   `:layers` -- a vector of one map per applicable layer with merged
-   scope -- and `:opts` -- the pose-level options that flow into the
-   plan stage); a composite pose, a leaf with a facet over columns,
-   which is drawn as one cell per column, and a leaf faceted by one
-   category with `{:cols n}`, whose panels are wrapped into rows of
-   cells, become a `CompositeDraft` carrying
-   per-leaf drafts (each with the options the arrangement decided for
-   its cell -- which axes it shares and which ticks, axis titles and legends
-   it suppresses), the resolved chrome geometry, and the layout (path
-   -> rect). Shared domains are not in the draft: `pj/draft->plan`
-   measures each cell and pools the extents of the axes it shares.
-
-   - `(pose->draft (pj/lay-point data :x :y))`"
+(defn- pose->draft*
+  "`pose->draft`, inside one collection of column-type warnings."
   [pose]
   (expect-type pose pose? "pose" "pj/pose->draft")
   (check-pose-shape! pose)
@@ -946,6 +983,25 @@
       ;; prints the error alone.
       (note-layers-without-data! written)
       draft)))
+
+(defn pose->draft
+  "Single-step transition: convert a pose into a draft. Dispatches on
+   pose shape -- a leaf pose becomes a `LeafDraft` (a record carrying
+   `:layers` -- a vector of one map per applicable layer with merged
+   scope -- and `:opts` -- the pose-level options that flow into the
+   plan stage); a composite pose, a leaf with a facet over columns,
+   which is drawn as one cell per column, and a leaf faceted by one
+   category with `{:cols n}`, whose panels are wrapped into rows of
+   cells, become a `CompositeDraft` carrying
+   per-leaf drafts (each with the options the arrangement decided for
+   its cell -- which axes it shares and which ticks, axis titles and legends
+   it suppresses), the resolved chrome geometry, and the layout (path
+   -> rect). Shared domains are not in the draft: `pj/draft->plan`
+   measures each cell and pools the extents of the axes it shares.
+
+   - `(pose->draft (pj/lay-point data :x :y))`"
+  [pose]
+  (resolve/with-type-warnings #(pose->draft* pose)))
 
 (def ^:private pose-mapping-keys
   "Keys accepted in a pose mapping (column refs + per-pose
@@ -4559,7 +4615,14 @@
                           "by pj/draft; pass the original pose to "
                           "pj/plan, or call pj/draft->plan on the draft.")
                      {:got :draft})))
-   (-> pose (->pose "pj/plan") infer-mapping pose->draft draft->plan))
+   ;; One drawing: a column-type warning the draft prints is not
+   ;; printed again by the plan (`resolve/with-type-warnings`).
+   (resolve/with-type-warnings
+    #(-> pose
+         (->pose "pj/plan")
+         infer-mapping
+         pose->draft
+         draft->plan)))
   ([pose opts]
    (-> pose
        (->pose "pj/plan")
@@ -4714,9 +4777,9 @@
                      {:got :draft})))
    (let [fr (-> pose (->pose "pj/membrane") infer-mapping)
          opts (:opts fr {})]
-     (-> fr
-         pose->draft
-         draft->plan
+     (-> (resolve/with-type-warnings #(-> fr
+                                          pose->draft
+                                          draft->plan))
          (plan->membrane opts))))
   ([pose opts]
    (-> pose
@@ -4777,7 +4840,9 @@
          ;; reads it: a layer-scoped :tooltip sets a flag on the plan,
          ;; not in opts, so the plan is what says a tooltip was asked
          ;; for. pj/plan->plot runs the same check from its own methods.
-         pl (-> fr pose->draft draft->plan)]
+         pl (resolve/with-type-warnings #(-> fr
+                                              pose->draft
+                                              draft->plan))]
      (render-impl/warn-interaction-ignored! pl fmt opts)
      (-> pl
          (plan->membrane opts)

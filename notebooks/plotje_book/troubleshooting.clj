@@ -1120,15 +1120,16 @@
  [(fn [v] (let [texts (set (:texts (pj/svg-summary v)))]
             (every? texts ["Mon" "Sun"])))])
 
-;; ## Empty or All-Missing Column on a Grouping Layer
+;; ## Empty or All-Missing Column on a Layer That Computes
 ;;
-;; **Symptom**: `"lay-boxplot requires a categorical column on either
-;; :x or :y, but :c has no rows and :v has no rows"`, or `"has no
-;; values"` where the column holds only `nil`.
+;; **Symptom**: `"Stat :boxplot requires a numeric column for :y, but
+;; :measurement has no rows"`, or `"has no values"` where the column
+;; holds only `nil`.
 ;;
-;; **Cause**: The layer groups its data by category, and no row carries
-;; one. This is usually a data problem upstream of the plot -- a filter
-;; that matched nothing, or a join that dropped every row:
+;; **Cause**: The layer computes from the numbers in a column, and no
+;; row carries one. This is usually a data problem upstream of the
+;; plot -- a filter that matched nothing, or a join that dropped every
+;; row:
 
 (try
   (-> {:group [] :measurement []}
@@ -1137,7 +1138,7 @@
   (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
 (kind/test-last
- [(fn [msg] (re-find #"requires a categorical column.*has no rows" msg))])
+ [(fn [msg] (re-find #"requires a numeric column for :y, but :measurement has no rows" msg))])
 
 ;; A column holding nothing but `nil` reports having no *values*, which
 ;; separates the two cases -- rows that never arrived, against rows
@@ -1150,14 +1151,14 @@
   (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
 (kind/test-last
- [(fn [msg] (re-find #"has no values" msg))])
+ [(fn [msg] (re-find #":measurement has no values" msg))])
 
-;; The message names neither column a *type*, deliberately. An empty
-;; column and an all-`nil` one are both typed boolean by
-;; tech.ml.dataset, and Plotje reads such a column as numerical so the
-;; rest of the pipeline has something to work with -- so a message
-;; naming the type would send you to check something that is not the
-;; problem.
+;; The message names no type for the column, deliberately. An empty
+;; column and an all-`nil` one both have the datatype `:boolean` in
+;; tech.ml.dataset, which is categorical
+;; ([Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)),
+;; so a message naming the type would send you to check something that
+;; is not the problem.
 
 ;; ## `:text` Given a Value That Names No Column
 ;;

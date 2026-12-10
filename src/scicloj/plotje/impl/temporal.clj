@@ -23,8 +23,8 @@
 
    A value naming a period rather than a moment -- `YearMonth`, `Year`
    -- is deliberately absent. Which instant such a value stands for is
-   a decision, not a conversion, and `resolve/warn-unread-temporal!`
-   says so rather than making it."
+   a decision, not a conversion, and the warning `resolve/column-type`
+   prints for such a column says so rather than making it."
   [[jt/local-date-time?                     identity]
    [jt/local-date?                          #(jt/local-date-time % (jt/local-time 0))]
    [jt/instant?                             #(jt/local-date-time % "UTC")]

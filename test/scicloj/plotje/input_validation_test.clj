@@ -614,12 +614,14 @@
 
   (testing "a hiccup-shaped vector written by hand is not taken for rendered output"
     ;; Only pj/plot's output carries the Kindly kind. A vector written by
-    ;; hand is read as data, and drawing it reports its mixed values
-    ;; -- not the deep tc/dataset error of user-report-3.
-    (is (thrown-with-msg?
-         clojure.lang.ExceptionInfo
-         #"mixed value types"
-         (pj/plot (pj/pose [:svg {:width 100} [:g]]))))))
+    ;; hand is read as data -- not the deep tc/dataset error of
+    ;; user-report-3. Its mixed values have the dtype :object, which
+    ;; draws as categories with a warning naming the conversion.
+    (let [pose (pj/pose [:svg {:width 100} [:g]])
+          out (with-out-str (pj/plot pose))]
+      (is (= [:value] (tc/column-names (:data pose))))
+      (is (re-find #"whose dtype is :object" out))
+      (is (re-find #"convert-types ds \{:value :string\}" out)))))
 
 (deftest empty-collection-data-throws
   (testing "(pj/pose []) throws with empty-collection guidance"

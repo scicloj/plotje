@@ -1080,18 +1080,18 @@
           rv)))))
 
 (defn- numeric-col-ref
-  "If the value at `k` in resolved draft layer `rv` is a column ref that exists in
-   `ds` and has a numeric dtype, return the resolved column name; else nil.
-   For :x and :y, a user-declared `:x-type :categorical` / `:y-type :categorical`
-   suppresses the numeric treatment -- otherwise packed temporal columns
-   (e.g. :packed-local-date) report as numeric and trip later finite? checks."
+  "If the value at `k` in resolved draft layer `rv` is a column ref that
+   exists in `ds`, is read as numerical (`resolve/column-type`, so a
+   written `:x-type :categorical` or `:color-type :categorical` is read
+   here as the plan reads it) and has a numeric dtype, return the
+   resolved column name; else nil. The dtype is asked too because the
+   caller reads the column with `dfn/finite?`."
   [rv ds k]
-  (let [v (get rv k)
-        type-key (case k :x :x-type :y :y-type nil)
-        declared-cat? (and type-key (= :categorical (get rv type-key)))]
-    (when (and v (resolve/column-ref? v) (not declared-cat?))
+  (let [v (get rv k)]
+    (when (and v (resolve/column-ref? v))
       (let [col (resolve/resolve-col-name ds v)]
         (when (and col (ds col)
+                   (= :numerical (resolve/column-type ds rv k))
                    (casting/numeric-type? (dtype/elemwise-datatype (ds col))))
           col)))))
 
@@ -4098,7 +4098,7 @@
                                                   (vector? column)
                                                   (every? #(and (resolve/resolve-col-name ds %)
                                                                 (ds (resolve/resolve-col-name ds %))
-                                                                (= :numerical (resolve/column-type ds %)))
+                                                                (= :numerical (resolve/column-type ds {k %} k)))
                                                           cols))]
                               (throw (if (some? column)
                                        (ex-info

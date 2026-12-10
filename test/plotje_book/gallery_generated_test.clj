@@ -302,8 +302,8 @@
         (tree-seq coll? seq)
         (filter
          (fn*
-          [p1__11196#]
-          (and (vector? p1__11196#) (= :polygon (first p1__11196#)))))
+          [p1__79505#]
+          (and (vector? p1__79505#) (= :polygon (first p1__79505#)))))
         set))]
      (=
       (bars v)
@@ -401,9 +401,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__11197#]
+    [p1__79506#]
     (#{"Australia" "Brazil" "Japan" "Nigeria" "Germany"}
-     (:country p1__11197#))))
+     (:country p1__79506#))))
   (pj/pose :year :life-exp {:color :country})
   pj/lay-line
   pj/lay-point
@@ -798,7 +798,7 @@
  v116_l619
  (->
   (rdatasets/gapminder-gapminder)
-  (tc/select-rows (fn* [p1__11198#] (= 2007 (:year p1__11198#))))
+  (tc/select-rows (fn* [p1__79507#] (= 2007 (:year p1__79507#))))
   (pj/lay-point :gdp-percap :life-exp {:color :continent, :size :pop})
   (pj/scale :x :log)
   (pj/options
@@ -818,9 +818,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__11199#]
+    [p1__79508#]
     (#{"Brazil" "United States" "Japan" "China" "India"}
-     (:country p1__11199#))))
+     (:country p1__79508#))))
   (pj/lay-line :year :life-exp {:color :country})
   (pj/options
    {:title "Life Expectancy Over Time",
@@ -1144,8 +1144,8 @@
   (rdatasets/ggplot2-txhousing)
   (tc/select-rows
    (fn*
-    [p1__11200#]
-    (#{"Houston" "Dallas" "San Antonio" "Austin"} (:city p1__11200#))))
+    [p1__79509#]
+    (#{"Houston" "Dallas" "San Antonio" "Austin"} (:city p1__79509#))))
   (pj/pose :date :median {:color :city})
   pj/lay-line
   (pj/options
@@ -1188,7 +1188,7 @@
  (->
   (rdatasets/lme4-sleepstudy)
   (tc/select-rows
-   (fn* [p1__11201#] (= "308" (str (:subject p1__11201#)))))
+   (fn* [p1__79510#] (= "308" (str (:subject p1__79510#)))))
   (pj/pose :days :reaction)
   pj/lay-step
   pj/lay-point
@@ -1306,7 +1306,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__11202#] (= 2007 (:year p1__11202#))))
+   (fn* [p1__79511#] (= 2007 (:year p1__79511#))))
   (pj/lay-point
    :gdp-percap
    :life-exp
@@ -1841,8 +1841,8 @@
      [ds]
      (map
       (fn*
-       [p1__11203#]
-       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__11203#))
+       [p1__79512#]
+       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__79512#))
       (ds :month)))))))
 
 
@@ -2140,10 +2140,10 @@
 (def
  v319_l1570
  (->
-  {:row (mapcat (fn* [p1__11204#] (repeat 6 p1__11204#)) (range 6)),
+  {:row (mapcat (fn* [p1__79513#] (repeat 6 p1__79513#)) (range 6)),
    :col (flatten (repeat 6 (range 6))),
    :value
-   (map (fn* [p1__11205#] (Math/sin (* p1__11205# 0.5))) (range 36))}
+   (map (fn* [p1__79514#] (Math/sin (* p1__79514# 0.5))) (range 36))}
   (pj/pose :col :row {:fill :value})
   pj/lay-tile
   (pj/options
@@ -2644,7 +2644,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__11206#] (= 2007 (:year p1__11206#))))
+   (fn* [p1__79515#] (= 2007 (:year p1__79515#))))
   (pj/pose :gdp-percap :life-exp)
   pj/lay-point
   (pj/scale :x :log)
@@ -2806,10 +2806,10 @@
      (tc/aggregate
       {:total-bill
        (fn*
-        [p1__11207#]
+        [p1__79516#]
         (/
-         (reduce + (:total-bill p1__11207#))
-         (tc/row-count p1__11207#)))})),
+         (reduce + (:total-bill p1__79516#))
+         (tc/row-count p1__79516#)))})),
     :alpha 0.4})
   (pj/lay-point {:jitter true})
   (pj/options
@@ -2876,17 +2876,21 @@
  (->
   {:task ["Design" "Build" "Integration" "Testing" "Launch"],
    :start
-   [#inst "2024-01-01T00:00:00.000-00:00"
-    #inst "2024-02-15T00:00:00.000-00:00"
-    #inst "2024-04-01T00:00:00.000-00:00"
-    #inst "2024-05-01T00:00:00.000-00:00"
-    #inst "2024-06-01T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__79517#] (.toInstant p1__79517#))
+    [#inst "2024-01-01T00:00:00.000-00:00"
+     #inst "2024-02-15T00:00:00.000-00:00"
+     #inst "2024-04-01T00:00:00.000-00:00"
+     #inst "2024-05-01T00:00:00.000-00:00"
+     #inst "2024-06-01T00:00:00.000-00:00"]),
    :end
-   [#inst "2024-02-15T00:00:00.000-00:00"
-    #inst "2024-04-15T00:00:00.000-00:00"
-    #inst "2024-05-01T00:00:00.000-00:00"
-    #inst "2024-06-01T00:00:00.000-00:00"
-    #inst "2024-06-15T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__79518#] (.toInstant p1__79518#))
+    [#inst "2024-02-15T00:00:00.000-00:00"
+     #inst "2024-04-15T00:00:00.000-00:00"
+     #inst "2024-05-01T00:00:00.000-00:00"
+     #inst "2024-06-01T00:00:00.000-00:00"
+     #inst "2024-06-15T00:00:00.000-00:00"]),
    :team ["A" "B" "B" "C" "A"]}
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
   (pj/options {:title "Project Schedule by Team"})))

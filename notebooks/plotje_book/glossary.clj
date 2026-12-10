@@ -980,8 +980,8 @@ my-pose
 ;;   `4.3` to `7.9` in the data; the x-domain becomes
 ;;   `[4.12 8.08]`.
 ;; - Temporal: same `[min max]` form, but the values are
-;;   epoch-milliseconds (Plotje converts `LocalDate`,
-;;   `LocalDateTime`, `Instant`, and `java.util.Date` automatically).
+;;   epoch-milliseconds (Plotje converts a column of `LocalDate`,
+;;   `LocalDateTime`, `Instant` or `ZonedDateTime` values).
 ;;   Tick labels stay calendar-aware.
 ;; - Categorical: a vector of distinct values **in the order they
 ;;   first appear in the data**, not alphabetical (for example, iris
@@ -1100,10 +1100,9 @@ my-pose
 ;; [Scales](./plotje_book.scales.html#what-each-aesthetics-scale-takes)
 ;; prints the table.
 ;;
-;; **Temporal columns** (`LocalDate`, `LocalDateTime`, `Instant`,
-;; `java.util.Date`) are detected automatically and converted to
-;; epoch-milliseconds -- one number per value -- before any scale is
-;; built. The axis is then an ordinary `:linear` scale over those
+;; **Temporal columns** (of `LocalDate`, `LocalDateTime`, `Instant` or
+;; `ZonedDateTime` values) are converted to epoch-milliseconds -- one
+;; number per value -- before any scale is built. The axis is then an ordinary `:linear` scale over those
 ;; numbers, and the domain the plan carries is a pair of
 ;; epoch-millisecond numbers. That is all "treated as numerical"
 ;; means: it describes the scaling, not the display. The tick labels

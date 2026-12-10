@@ -166,7 +166,7 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__78548#] (Math/sin (* p1__78548# 0.3))) (range 30))}))
+   (map (fn* [p1__81234#] (Math/sin (* p1__81234# 0.3))) (range 30))}))
 
 
 (def v36_l147 (-> wave (pj/lay-line :x :y)))
@@ -359,9 +359,11 @@
  v78_l294
  (->
   {:month
-   [#inst "2024-01-01T00:00:00.000-00:00"
-    #inst "2024-02-01T00:00:00.000-00:00"
-    #inst "2024-03-01T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__81235#] (.toInstant p1__81235#))
+    [#inst "2024-01-01T00:00:00.000-00:00"
+     #inst "2024-02-01T00:00:00.000-00:00"
+     #inst "2024-03-01T00:00:00.000-00:00"]),
    :revenue [120 180 150]}
   (pj/lay-bar :month :revenue)))
 
@@ -403,9 +405,9 @@
     :y
     (mapv
      (fn*
-      [p1__78549#]
+      [p1__81236#]
       (+
-       (Math/sin (* p1__78549# 0.2))
+       (Math/sin (* p1__81236# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -713,13 +715,17 @@
  v135_l470
  (->
   {:start
-   [#inst "2024-01-01T00:00:00.000-00:00"
-    #inst "2024-03-01T00:00:00.000-00:00"
-    #inst "2024-05-01T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__81237#] (.toInstant p1__81237#))
+    [#inst "2024-01-01T00:00:00.000-00:00"
+     #inst "2024-03-01T00:00:00.000-00:00"
+     #inst "2024-05-01T00:00:00.000-00:00"]),
    :end
-   [#inst "2024-04-01T00:00:00.000-00:00"
-    #inst "2024-06-01T00:00:00.000-00:00"
-    #inst "2024-08-01T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__81238#] (.toInstant p1__81238#))
+    [#inst "2024-04-01T00:00:00.000-00:00"
+     #inst "2024-06-01T00:00:00.000-00:00"
+     #inst "2024-08-01T00:00:00.000-00:00"]),
    :task ["Design" "Build" "Test"]}
   (pj/lay-interval-h :start :task {:x-end :end})))
 
@@ -823,9 +829,11 @@
  v150_l586
  (->
   {:date
-   [#inst "2024-01-01T00:00:00.000-00:00"
-    #inst "2024-04-01T00:00:00.000-00:00"
-    #inst "2024-08-01T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__81239#] (.toInstant p1__81239#))
+    [#inst "2024-01-01T00:00:00.000-00:00"
+     #inst "2024-04-01T00:00:00.000-00:00"
+     #inst "2024-08-01T00:00:00.000-00:00"]),
    :value [3 5 9]}
   (pj/lay-line :date :value)
   (pj/lay-rule-v
@@ -1250,7 +1258,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__78550#] (-> p1__78550# :plan :panels first))
+       (fn* [p1__81240#] (-> p1__81240# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
@@ -1538,7 +1546,7 @@
    (:canvas f)
    boxes
    (mapv
-    (fn* [p1__78551#] (-> p1__78551# :frames :panel-box))
+    (fn* [p1__81241#] (-> p1__81241# :frames :panel-box))
     (:panels f))
    inside?
    (fn
@@ -1549,7 +1557,7 @@
    :every-box-inside-the-canvas (every? inside? boxes),
    :panel-rectangle-keys
    (mapv
-    (fn* [p1__78552#] (vec (keys (:frames p1__78552#))))
+    (fn* [p1__81242#] (vec (keys (:frames p1__81242#))))
     (:panels f))}))
 
 
@@ -1564,7 +1572,7 @@
      (apply not= (map first (:panel-boxes m)))
      (true? (:every-box-inside-the-canvas m))
      (every?
-      (fn* [p1__78553#] (= [:panel-box :drawing-area] p1__78553#))
+      (fn* [p1__81243#] (= [:panel-box :drawing-area] p1__81243#))
       (:panel-rectangle-keys m))))
    v297_l1074)))
 
@@ -1606,7 +1614,7 @@
   (->>
    (pj/to-drawing panel 2 5)
    (apply pj/to-data panel)
-   (mapv (fn* [p1__78554#] (Math/round (double p1__78554#)))))))
+   (mapv (fn* [p1__81244#] (Math/round (double p1__81244#)))))))
 
 
 (deftest t309_l1136 (is ((fn [v] (= [2 5] v)) v308_l1128)))
@@ -1991,109 +1999,148 @@
  (is ((fn [s] (= #{:group :col :row} s)) v416_l1441)))
 
 
-(def v419_l1448 (kind/doc #'pj/shape-palette))
-
-
-(def v420_l1450 (pj/shape-palette))
-
-
-(deftest
- t421_l1452
- (is
-  ((fn [syms] (and (seq syms) (every? (set (pj/shape-symbols)) syms)))
-   v420_l1450)))
-
-
-(def v423_l1457 (kind/doc #'pj/layer-type-lookup))
-
-
-(def v424_l1459 (pj/layer-type-lookup :smooth))
-
-
-(deftest
- t425_l1461
- (is
-  ((fn [m] (and (= :line (:mark m)) (= :loess (:stat m)))) v424_l1459)))
-
-
-(def v426_l1464 (kind/doc #'pj/registered-layer-types))
-
-
-(def v427_l1466 (count (pj/registered-layer-types)))
-
-
-(deftest t428_l1468 (is ((fn [n] (= 26 n)) v427_l1466)))
-
-
-(def v429_l1470 (first (pj/registered-layer-types)))
-
-
-(deftest
- t430_l1472
- (is
-  ((fn [[k m]] (and (keyword? k) (some? (:mark m)) (some? (:stat m))))
-   v429_l1470)))
-
-
-(def v432_l1480 (kind/doc #'pj/stat-doc))
-
-
-(def v433_l1482 (pj/stat-doc :linear-model))
-
-
-(deftest t434_l1484 (is ((fn [s] (string? s)) v433_l1482)))
-
-
-(def v435_l1486 (kind/doc #'pj/mark-doc))
-
-
-(def v436_l1488 (pj/mark-doc :point))
-
-
-(deftest t437_l1490 (is ((fn [s] (string? s)) v436_l1488)))
-
-
-(def v438_l1492 (kind/doc #'pj/position-doc))
-
-
-(def v439_l1494 (pj/position-doc :dodge))
-
-
-(deftest t440_l1496 (is ((fn [s] (string? s)) v439_l1494)))
-
-
-(def v441_l1498 (kind/doc #'pj/scale-doc))
-
-
-(def v442_l1500 (pj/scale-doc :linear))
-
-
-(deftest t443_l1502 (is ((fn [s] (string? s)) v442_l1500)))
-
-
-(def v444_l1504 (kind/doc #'pj/coord-doc))
-
-
-(def v445_l1506 (pj/coord-doc :cartesian))
-
-
-(deftest t446_l1508 (is ((fn [s] (string? s)) v445_l1506)))
-
-
-(def v447_l1510 (kind/doc #'pj/membrane-mark-doc))
-
-
-(def v448_l1512 (pj/membrane-mark-doc :point))
-
-
-(deftest t449_l1514 (is ((fn [s] (string? s)) v448_l1512)))
-
-
-(def v451_l1518 (kind/doc #'pj/save))
+(def v419_l1449 (kind/doc #'pj/dtype-column-types))
 
 
 (def
- v453_l1522
+ v420_l1451
+ (->>
+  pj/dtype-column-types
+  (filter (fn* [p1__81245#] (= [:object] (:dtypes p1__81245#))))
+  first))
+
+
+(deftest
+ t421_l1455
+ (is
+  ((fn
+    [row]
+    (=
+     {:general-type nil,
+      :dtypes [:object],
+      :column-type :categorical,
+      :warns true}
+     row))
+   v420_l1451)))
+
+
+(def v423_l1463 (kind/doc #'pj/column-type))
+
+
+(def
+ v424_l1465
+ (pj/column-type
+  {:year [2020 2021 2023], :revenue [10 20 40]}
+  {:x :year, :x-type :categorical}
+  :x))
+
+
+(deftest t425_l1469 (is ((fn [t] (= :categorical t)) v424_l1465)))
+
+
+(def v427_l1474 (kind/doc #'pj/shape-palette))
+
+
+(def v428_l1476 (pj/shape-palette))
+
+
+(deftest
+ t429_l1478
+ (is
+  ((fn [syms] (and (seq syms) (every? (set (pj/shape-symbols)) syms)))
+   v428_l1476)))
+
+
+(def v431_l1483 (kind/doc #'pj/layer-type-lookup))
+
+
+(def v432_l1485 (pj/layer-type-lookup :smooth))
+
+
+(deftest
+ t433_l1487
+ (is
+  ((fn [m] (and (= :line (:mark m)) (= :loess (:stat m)))) v432_l1485)))
+
+
+(def v434_l1490 (kind/doc #'pj/registered-layer-types))
+
+
+(def v435_l1492 (count (pj/registered-layer-types)))
+
+
+(deftest t436_l1494 (is ((fn [n] (= 26 n)) v435_l1492)))
+
+
+(def v437_l1496 (first (pj/registered-layer-types)))
+
+
+(deftest
+ t438_l1498
+ (is
+  ((fn [[k m]] (and (keyword? k) (some? (:mark m)) (some? (:stat m))))
+   v437_l1496)))
+
+
+(def v440_l1506 (kind/doc #'pj/stat-doc))
+
+
+(def v441_l1508 (pj/stat-doc :linear-model))
+
+
+(deftest t442_l1510 (is ((fn [s] (string? s)) v441_l1508)))
+
+
+(def v443_l1512 (kind/doc #'pj/mark-doc))
+
+
+(def v444_l1514 (pj/mark-doc :point))
+
+
+(deftest t445_l1516 (is ((fn [s] (string? s)) v444_l1514)))
+
+
+(def v446_l1518 (kind/doc #'pj/position-doc))
+
+
+(def v447_l1520 (pj/position-doc :dodge))
+
+
+(deftest t448_l1522 (is ((fn [s] (string? s)) v447_l1520)))
+
+
+(def v449_l1524 (kind/doc #'pj/scale-doc))
+
+
+(def v450_l1526 (pj/scale-doc :linear))
+
+
+(deftest t451_l1528 (is ((fn [s] (string? s)) v450_l1526)))
+
+
+(def v452_l1530 (kind/doc #'pj/coord-doc))
+
+
+(def v453_l1532 (pj/coord-doc :cartesian))
+
+
+(deftest t454_l1534 (is ((fn [s] (string? s)) v453_l1532)))
+
+
+(def v455_l1536 (kind/doc #'pj/membrane-mark-doc))
+
+
+(def v456_l1538 (pj/membrane-mark-doc :point))
+
+
+(deftest t457_l1540 (is ((fn [s] (string? s)) v456_l1538)))
+
+
+(def v459_l1544 (kind/doc #'pj/save))
+
+
+(def
+ v461_l1548
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".svg"))]
   (->
@@ -2103,11 +2150,11 @@
   (.contains (slurp path) "<svg")))
 
 
-(deftest t454_l1528 (is (true? v453_l1522)))
+(deftest t462_l1554 (is (true? v461_l1548)))
 
 
 (def
- v456_l1534
+ v464_l1560
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".png"))]
   (->
@@ -2119,16 +2166,16 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__78555#] (bit-and p1__78555# 255)) (vec bs))))))
+    (mapv (fn* [p1__81246#] (bit-and p1__81246# 255)) (vec bs))))))
 
 
 (deftest
- t457_l1543
- (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v456_l1534)))
+ t465_l1569
+ (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v464_l1560)))
 
 
 (def
- v459_l1548
+ v467_l1574
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".out"))]
   (->
@@ -2140,17 +2187,17 @@
    (let
     [bs (byte-array 4)]
     (.read in bs)
-    (mapv (fn* [p1__78556#] (bit-and p1__78556# 255)) (vec bs))))))
+    (mapv (fn* [p1__81247#] (bit-and p1__81247# 255)) (vec bs))))))
 
 
-(deftest t460_l1557 (is ((fn [bs] (= [137 80 78 71] bs)) v459_l1548)))
+(deftest t468_l1583 (is ((fn [bs] (= [137 80 78 71] bs)) v467_l1574)))
 
 
-(def v462_l1570 (kind/doc #'pj/overlay))
+(def v470_l1596 (kind/doc #'pj/overlay))
 
 
 (def
- v464_l1575
+ v472_l1601
  (->
   {:cohort [:a :b :c], :growth [12 19 15], :tax [3 5 4]}
   (pj/lay-bar :growth :cohort)
@@ -2160,14 +2207,14 @@
   :panels))
 
 
-(deftest t465_l1582 (is ((fn [n] (= 1 n)) v464_l1575)))
+(deftest t473_l1608 (is ((fn [n] (= 1 n)) v472_l1601)))
 
 
-(def v466_l1584 (kind/doc #'pj/facet-grid))
+(def v474_l1610 (kind/doc #'pj/facet-grid))
 
 
 (def
- v468_l1589
+ v476_l1615
  (let
   [tips-pose (pj/lay-point (rdatasets/reshape2-tips) :total-bill :tip)]
   (=
@@ -2175,14 +2222,14 @@
    (pj/facet tips-pose {:col :smoker, :row :sex}))))
 
 
-(deftest t469_l1593 (is (true? v468_l1589)))
+(deftest t477_l1619 (is (true? v476_l1615)))
 
 
-(def v470_l1595 (kind/doc #'pj/cross))
+(def v478_l1621 (kind/doc #'pj/cross))
 
 
 (def
- v472_l1601
+ v480_l1627
  (let
   [pairs
    (atom nil)
@@ -2198,7 +2245,7 @@
 
 
 (deftest
- t473_l1608
+ t481_l1634
  (is
   ((fn
     [m]
@@ -2210,11 +2257,11 @@
        [:petal-length :petal-width]]
       (:pairs m))
      (:warns-with-pj-matrix m)))
-   v472_l1601)))
+   v480_l1627)))
 
 
 (def
- v475_l1618
+ v483_l1644
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:color :species})
@@ -2224,20 +2271,20 @@
 
 
 (deftest
- t476_l1623
+ t484_l1649
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:panels s)) (= 600 (:points s)))))
-   v475_l1618)))
+   v483_l1644)))
 
 
-(def v477_l1627 (kind/doc #'pj/layer-option-docs))
+(def v485_l1653 (kind/doc #'pj/layer-option-docs))
 
 
-(def v479_l1631 (identical? pj/layer-option-docs pj/layer-mapping-docs))
+(def v487_l1657 (identical? pj/layer-option-docs pj/layer-mapping-docs))
 
 
-(deftest t480_l1633 (is (true? v479_l1631)))
+(deftest t488_l1659 (is (true? v487_l1657)))

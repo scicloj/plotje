@@ -1,7 +1,9 @@
 (ns scicloj.plotje.impl.resolve
   (:require [clojure.string :as str]
             [tablecloth.api :as tc]
+            [tablecloth.api.utils :as tcu]
             [tablecloth.column.api :as tcc]
+            [tech.v3.dataset.column :as ds-col]
             [tech.v3.datatype :as dtype]
             [tech.v3.datatype.datetime :as dt-dt]
             [java-time.api :as jt]
@@ -188,83 +190,389 @@
   [_ds ref]
   ref)
 
-;; ---- Column Type Detection ----
+;; ---- Column Types ----
 
-(def ^:private unplaced-datetime-datatypes
-  "The dtype-next datetime datatypes holding values a temporal axis
-   does not read: a time of day has no date, and a duration is a length
-   rather than a moment. `dt-dt/datetime-datatype?` answers true of
-   them, and typing such a column `:temporal` sent it to an epoch
-   conversion that fails, after `warn-unread-temporal!` had said it
-   would be drawn as categories. They are categorical, as an object
-   column of `YearMonth` values is."
-  #{:local-time :packed-local-time :duration :packed-duration})
+(defn mapping-source
+  "What a mapping value names, with the full form unwrapped: the
+   `:column`, the `:value` or the `:from`. A mapping that names only a
+   scale names no source, and answers nil.
 
-(defn- temporal-datatype?
-  "True of a column datatype a temporal axis reads."
-  [dt]
-  (and (dt-dt/datetime-datatype? dt)
-       (not (unplaced-datetime-datatypes dt))))
+   Identity is decided on this rather than on the written value, so
+   that `{:x {:from :a :scale ...}}` and a plain `{:x :a}` name the same
+   column -- which they do, since `pj/scale` produces the first from the
+   second.
 
-(defn column-type
-  "Classify a dataset column as `:categorical`, `:numerical`, or `:temporal`.
-   The column name must literally match a column in the dataset."
-  [ds col]
-  (let [resolved (resolve-col-name ds col)
-        c (when resolved (ds resolved))
-        n (count c)]
+   Lives here rather than in `impl.pose`, which reads it under the same
+   name, so that `column-type` reads a mapping value as every other
+   reader does."
+  [v]
+  (if (map? v)
     (cond
-      ;; Missing column -- treat as numerical (can't infer, let
-      ;; downstream handle gracefully)
-      (nil? c) :numerical
+      (contains? v :column) (:column v)
+      (contains? v :value)  (:value v)
+      (contains? v :from)   (:from v)
+      :else                 nil)
+    v))
 
-      ;; An empty column keeps the type its dataset gave it: the rows a
-      ;; filter left none of are still a column of strings, or of
-      ;; dates, and read as numerical such a cell disagreed with its
-      ;; neighbours about what the axis holds. A column with no type of
-      ;; its own -- `[]` written as data -- is numerical, as before.
-      (zero? n)
-      (let [dt (dtype/elemwise-datatype c)]
-        (cond
-          (#{:string :keyword :symbol :text} dt) :categorical
-          (temporal-datatype? dt) :temporal
-          :else :numerical))
+(defn series-columns
+  "The columns a mapping value reads as a series, as a vector, or nil
+   where it reads none: a vector of column references, or the same
+   written out as `{:series [...]}`.
+
+   Every element a column reference, which is what keeps a dash
+   pattern, a colour range and a list of breaks from being read as
+   columns to pivot. A vector whose elements are themselves sequential
+   is not a series -- `pj/pose` reports it, naming `pj/arrange`.
+   `impl.pose/series-mapping` reads a series through this, so the
+   pivot and `column-type` agree about which values are series."
+  [v]
+  (cond
+    (and (sequential? v)
+         (not (map? v))
+         (seq v)
+         (every? column-ref? v))
+    (vec v)
+
+    (and (map? v) (contains? v :series))
+    (vec (:series v))
+
+    :else nil))
+
+(def ^:private time-of-day-dtypes
+  "The `:datetime` dtypes holding a time of day: a time with no date,
+   which a temporal axis cannot place on a calendar."
+  #{:local-time :packed-local-time})
+
+(def ^:private length-of-time-dtypes
+  "The `:datetime` dtypes holding a length of time rather than a
+   moment, which a temporal axis cannot place on a calendar."
+  #{:duration :packed-duration})
+
+(defn- dtype-order-key
+  "Sorts dtypes by name, with the width a name ends in read as a number,
+   so `:int8` comes before `:int16`."
+  [dt]
+  (let [[_ letters digits] (re-matches #"(.*?)([0-9]*)" (name dt))]
+    [letters (if (seq digits) (parse-long digits) 0)]))
+
+(defn- tablecloth-dtypes
+  "The dtypes Tablecloth's general type `general` holds, as
+   `tablecloth.api.utils/type?` answers, those `keep?` accepts, in
+   `dtype-order-key` order."
+  [general keep?]
+  (vec (sort-by dtype-order-key
+                (filter #(and (tcu/type? general %) (keep? %)) (tcu/types)))))
+
+(def dtype-column-types
+  "How a column's type is read from the column's dtype -- the element
+   type tech.ml.dataset gives a column when a dataset is made -- as a
+   vector of rows in display order. A column's type is `:numerical`,
+   `:temporal` or `:categorical`.
+
+   Each row carries:
+
+   - `:general-type` -- the Tablecloth general type its dtypes belong
+     to (`tcc/typeof?`), or nil for dtypes that belong to none;
+   - `:dtypes` -- a vector of dtypes, or `:other` in the last row,
+     which answers every dtype no row above names;
+   - `:column-type` -- the column type;
+   - `:warns` -- whether reading the type of such a column prints a
+     warning naming a conversion, or reports an error under `:strict`.
+
+   Tablecloth's general types decide wherever they give a plotting
+   answer. Plotje's own rules are the rows that split `:datetime` --
+   a time of day and a length of time have no place on a calendar --
+   and the rows of dtypes in no general type: `:decimal` is numerical,
+   and `:object`, the dtype of values the dataset has no type for, such
+   as `#inst` dates and ratios, is categorical with a warning.
+
+   No value is read. A dtype is the same in every subset of a dataset,
+   one of no rows included, so a column has one type wherever it is
+   read. `column-type` answers from this table."
+  (let [placed? #(not (or (time-of-day-dtypes %) (length-of-time-dtypes %)))]
+    [{:general-type :numerical
+      :dtypes (tablecloth-dtypes :numerical any?)
+      :column-type :numerical
+      :warns false}
+     {:general-type :datetime
+      :dtypes (tablecloth-dtypes :datetime placed?)
+      :column-type :temporal
+      :warns false}
+     {:general-type :datetime
+      :dtypes (tablecloth-dtypes :datetime time-of-day-dtypes)
+      :column-type :categorical
+      :warns true}
+     {:general-type :datetime
+      :dtypes (tablecloth-dtypes :datetime length-of-time-dtypes)
+      :column-type :categorical
+      :warns true}
+     {:general-type :textual
+      :dtypes (tablecloth-dtypes :textual any?)
+      :column-type :categorical
+      :warns false}
+     {:general-type :logical
+      :dtypes (tablecloth-dtypes :logical any?)
+      :column-type :categorical
+      :warns false}
+     {:general-type nil
+      :dtypes [:decimal]
+      :column-type :numerical
+      :warns false}
+     {:general-type nil
+      :dtypes [:object]
+      :column-type :categorical
+      :warns true}
+     {:general-type nil
+      :dtypes :other
+      :column-type :categorical
+      :warns false}]))
+
+(def ^:private dtype-rows
+  "Each dtype `dtype-column-types` names, and its row."
+  (into {}
+        (for [row dtype-column-types
+              :when (vector? (:dtypes row))
+              dt (:dtypes row)]
+          [dt row])))
+
+(defn- dtype-row
+  "The row of `dtype-column-types` that reads dtype `dt`."
+  [dt]
+  (or (dtype-rows dt) (peek dtype-column-types)))
+
+(defn no-values?
+  "True where column `col` of `ds` holds no value: `ds` has no such
+   column, the column has no rows, or every row is missing. Read from
+   tech.ml.dataset's record of missing values, so a column of `nil` and
+   one of `##NaN` both answer true. Such a column has the dtype
+   `:boolean` whatever it was meant to hold, so a message about it says
+   that it holds nothing (`column-phrase`) rather than naming a type."
+  [ds col]
+  (let [c (when (and ds (some? col)) (get ds col))]
+    (or (nil? c)
+        (= (count c) (dtype/ecount (ds-col/missing c))))))
+
+(def ^:dynamic *type-warnings*
+  "The column-type warnings already printed while one pose is drawn, as
+   an atom holding `[writer message]` pairs, so a column whose type
+   several readers ask is reported once. The writer is `*out*`: a
+   measuring pass prints into a writer of its own, and the pass that
+   prints still reports. Nil outside `with-type-warnings`, where each
+   warning is printed."
+  nil)
+
+(defn with-type-warnings
+  "Call `f` with each column-type warning printed once
+   (`*type-warnings*`), unless a call around this one already collects
+   them. `pj/plan`, `pj/draft` and the other functions that draw a pose
+   call it."
+  [f]
+  (if *type-warnings*
+    (f)
+    (binding [*type-warnings* (atom #{})]
+      (f))))
+
+(defn- conversion-hint
+  "The sentence naming a Tablecloth conversion for column `col`, whose
+   values are like `v`, or nil where there is none to name. One value
+   chooses the wording; it cannot change the column's type."
+  [col v]
+  (let [convert-each (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
+        convert-to (fn [dt] (str "(tc/convert-types ds {" (pr-str col) " " dt "})"))]
+    (cond
+      (instance? java.sql.Date v)
+      (str "To draw these as dates, convert them to LocalDate: "
+           (convert-each "#(.toLocalDate %)") ".")
+
+      (or (instance? java.util.Date v) (instance? java.time.OffsetDateTime v))
+      (str "To draw these as dates, convert them to Instant: "
+           (convert-each "#(.toInstant %)") ".")
+
+      (number? v)
+      (str "Where every value is a number, convert them to draw a quantity: "
+           (convert-to :float64) "; otherwise convert them to text: "
+           (convert-to :string) ".")
 
       :else
-      (let [dt (dtype/elemwise-datatype c)
-            t (try (tcc/typeof c) (catch Exception _ nil))
-            ;; All-missing columns (e.g., [##NaN ##NaN]) get :boolean dtype
-            ;; with nil values. Treat as numerical since the input was numeric.
-            all-missing? (every? nil? (take 100 c))]
-        (cond
-          ;; A column of strings is categorical with every value missing
-          ;; too: the rows a facet's panel holds for a missing category
-          ;; are such a column, and read as numerical they gave that
-          ;; panel's colour a gradient beside the others' categories.
-          (#{:string :keyword :symbol :text} t) :categorical
-          all-missing? :numerical
-          ;; Check dtype first to catch numeric columns
-          (#{:float32 :float64 :int8 :int16 :int32 :int64} dt) :numerical
-          ;; Check for temporal types via dtype-next metadata
-          (temporal-datatype? dt) :temporal
-          ;; A temporal type the dataset stores as :object -- a
-          ;; java.util.Date, an OffsetDateTime. Asked of the one table
-          ;; rather than named here: an OffsetDateTime was read as a
-          ;; category while `temporal->epoch-ms` knew how to convert it.
-          (temporal/temporal-value? (first (remove nil? c))) :temporal
-          ;; Check actual values
-          (every? number? (take 100 c)) :numerical
-          :else :categorical)))))
+      (str "To draw them as categories with no warning, convert them to text: "
+           (convert-to :string) "."))))
 
-(defn color-column-type
-  "How a `:color` column is read: the `:color-type` written beside it
-   where there is one, otherwise the column's own type. A
-   `:categorical` reading draws a palette, anything else a gradient.
-   The plan and a composite's shared colour scale both ask this, so a
-   numeric column written `{:color-type :categorical}` is a set of
-   categories in both."
-  [written-type ds col]
-  (or written-type (column-type ds col)))
+(defn- unread-temporal-message
+  "The warning for a column of `java.time` values, `v` among them, that
+   a temporal axis cannot place on a calendar, or nil where `v` is not
+   one.
+
+   A `YearMonth` is the one a reader meets: grouping by month is what
+   `->year-month` is for, and the column that comes back was drawn with
+   one tick per value -- a hundred and eighty of them over fifteen
+   years -- rather than on a calendar axis. `Year` and `MonthDay` are
+   the same shape. A `LocalTime` has no date, and a `Duration` is a
+   length rather than a moment.
+
+   Reported rather than converted. Which instant such a value stands
+   for, or which unit a length is counted in, is a decision, and one
+   the writer can make in a line. The suggested line differs by kind,
+   since `.atDay` exists on `YearMonth` and `Year` only.
+   `dev-notes/backlog.md` holds the question of whether Plotje should
+   make it."
+  [aesthetic col v]
+  (when-let [kind (temporal/unread-kind v)]
+    (let [cls (.getSimpleName (class v))
+          convert (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
+          [what hint]
+          (case kind
+            :time-of-day
+            ["a time of day with no date"
+             (str "To place these on a calendar, join each to a date: "
+                  (convert "#(.atDate % (java.time.LocalDate/of 2000 1 1))") ".")]
+            :duration
+            ["a length of time rather than a moment"
+             (str "To place these on a numerical axis, count each in one unit: "
+                  (convert (if (instance? java.time.Duration v)
+                             "#(.toMinutes %)"
+                             "#(.toTotalMonths %)")) ".")]
+            :period
+            ["a stretch of time rather than a moment"
+             (if (or (instance? java.time.YearMonth v) (instance? java.time.Year v))
+               (str "To place these on a calendar, map each to the day it starts: "
+                    (convert "#(.atDay % 1)") ".")
+               "To place these on a calendar, map each to a date.")])]
+      (str aesthetic " names the column " (pr-str col)
+           ", which holds " cls ". That is " what ", so"
+           " it has no place on a calendar axis and is drawn as one"
+           " tick per value. A temporal axis reads a column of"
+           " LocalDate, LocalDateTime, Instant or ZonedDateTime values. "
+           hint))))
+
+(defn- type-warning
+  "The warning for reading the type of column `col` of `ds` on
+   `aesthetic`, where its row of `dtype-column-types` warns, or nil."
+  [aesthetic ds col row]
+  (when (:warns row)
+    (let [c (ds col)
+          v (first (remove nil? c))]
+      (or (unread-temporal-message aesthetic col v)
+          (when (= [:object] (:dtypes row))
+            (str aesthetic " names the column " (pr-str col)
+                 ", whose dtype is :object -- the dtype tech.ml.dataset"
+                 " gives values it has no type for"
+                 (when (some? v) (str ", such as " (.getName (class v))))
+                 ". A column's type is read from its dtype, and an"
+                 " :object column is drawn as categories."
+                 (when (some? v) (str " " (conversion-hint col v)))))))))
+
+(defn- report-type-warning!
+  "Print `msg` as a warning, once while a pose is drawn
+   (`*type-warnings*`), or report it as an error under `:strict`."
+  [msg data]
+  (if (:strict (defaults/config))
+    (throw (ex-info (str msg
+                         "\n  (Set :strict false in plotje.edn or via"
+                         " with-config to downgrade to a warning.)")
+                    data))
+    (if-let [printed *type-warnings*]
+      (let [k [*out* msg]]
+        (when-not (contains? @printed k)
+          (swap! printed conj k)
+          (println (str "Warning: " msg))))
+      (println (str "Warning: " msg)))))
+
+(defn- own-type
+  "The column type of column `col` of `ds`, read through
+   `dtype-column-types`, or nil where `ds` has no such column. The
+   value column of a series has the type the series' columns share,
+   which the pivot writes on it (`:plotje/series-type`), whatever dtype
+   the pivot gave it.
+
+   Where `aesthetic` is given and the column's row warns, the warning
+   is reported (`report-type-warning!`)."
+  ([ds col] (own-type ds col nil))
+  ([ds col aesthetic]
+   (when-let [c (and ds (some? col) (get ds col))]
+     (or (:plotje/series-type (meta c))
+         (let [row (dtype-row (dtype/elemwise-datatype c))]
+           (when aesthetic
+             (when-let [msg (type-warning aesthetic ds col row)]
+               (report-type-warning! msg {:aesthetic aesthetic
+                                          :column col
+                                          :dtype (dtype/elemwise-datatype c)})))
+           (:column-type row))))))
+
+(defn- series-type
+  "The column type the columns `cols` of a series on `aesthetic` share,
+   or nil where `ds` lacks one of them. Throws where they read as
+   different column types: the series draws its columns on one axis,
+   as one layer per column draws them, and those layers could not share
+   an axis either. A column whose row warns is reported, as reading any
+   column's type on `aesthetic` reports it.
+
+   Asked where a series is pivoted (`impl.pose/pivot-mapping`), not
+   where it is written: a series faceted by its own key is a facet over
+   its columns, which draws each on an axis of its own."
+  [ds aesthetic cols]
+  (let [names (set (tc/column-names ds))]
+    (when (every? names cols)
+      (let [types (mapv #(own-type ds % aesthetic) cols)]
+        (if (apply = types)
+          (first types)
+          (let [empty (filterv #(no-values? ds %) cols)]
+            (throw (ex-info (str "The series " (pr-str (vec cols)) " on " aesthetic
+                                 " reads columns of different column types: "
+                                 (str/join ", " (map (fn [c t] (str (pr-str c) " is " (name t)))
+                                                     cols types))
+                                 ". A series draws its columns on one axis, so they"
+                                 " share one column type, as layers drawing each column"
+                                 " on one axis would."
+                                 (if (seq empty)
+                                   (str " " (str/join ", " (map pr-str empty))
+                                        (if (next empty) " hold" " holds")
+                                        " no values, and tech.ml.dataset gives a column"
+                                        " of missing values the dtype :boolean, which is"
+                                        " categorical; convert it to the type of the"
+                                        " others -- (tc/convert-types ds {"
+                                        (pr-str (first empty)) " :float64}) for numbers.")
+                                   (str " Convert them to one type with tc/convert-types,"
+                                        " or draw each on a panel of its own with pj/facet.")))
+                            {:aesthetic aesthetic
+                             :columns (vec cols)
+                             :column-types (zipmap cols types)}))))))))
+
+(def written-type-keys
+  "The aesthetics a column type can be written beside, each with the
+   key it is written under. A written type is the type of the
+   aesthetic it is written beside, so an end column such as `:x-end`
+   keeps its column's own type."
+  {:x :x-type :y :y-type :color :color-type})
+
+(defn column-type
+  "The column type `aesthetic` reads under `mapping`, from `data`:
+   `:numerical`, `:temporal` or `:categorical`, or nil where the
+   aesthetic names no column of the data and no type is written beside
+   it.
+
+   The type written beside the aesthetic -- `:x-type`, `:y-type` or
+   `:color-type` -- where there is one, and otherwise the type of the
+   column it names, read from the column's dtype through
+   `dtype-column-types`. A series is read as the column type its
+   columns share, and its columns reading as different types is an
+   error.
+
+   Every reader of a column type calls this, so a written type is read
+   alike by the choice of layer type, the axes, the colours and the
+   checks. Where the column's row warns, the warning is printed here,
+   and so only where a column's type is used; a tooltip column, whose
+   type nothing reads, never warns."
+  [data mapping aesthetic]
+  (let [ds (if (or (nil? data) (tc/dataset? data)) data (tc/dataset data))
+        v (get mapping aesthetic)
+        written (some->> (written-type-keys aesthetic) (get mapping))]
+    (when ds
+      (if-let [cols (series-columns v)]
+        (let [shared (series-type ds aesthetic cols)]
+          (or written shared))
+        (or written
+            (when-not (and (map? v) (contains? v :value))
+              (own-type ds (mapping-source v) aesthetic)))))))
 
 (def type-override-values
   "What `:x-type`, `:y-type` and `:color-type` accept."
@@ -293,18 +601,25 @@
                            "Accepted: " (vec (sort type-override-values)) ".")
                       {:option option-key :written written
                        :accepted (vec (sort type-override-values))})))
-    (let [actual (when (and ds col) (column-type ds col))]
+    (let [actual (when (and ds col) (own-type ds col))]
       (when (and actual
                  (not= :categorical written)
                  (not= written actual))
-        (let [aesthetic (keyword (str/replace (name option-key) #"-type$" ""))]
+        (let [aesthetic (keyword (str/replace (name option-key) #"-type$" ""))
+              c (ds col)
+              v (first (remove nil? c))
+              object? (= :object (dtype/elemwise-datatype c))]
           (throw (ex-info (str option-key " " written " names column " (pr-str col)
                                ", which holds " (name actual) " values. Only"
                                " :categorical can be asked of a column holding"
                                " something else, because every value can name a"
                                " group; a column is otherwise read as what it"
                                " holds. Write :categorical, or map " aesthetic
-                               " to a " (name written) " column.")
+                               " to a " (name written) " column."
+                               (when (and object? (some? v))
+                                 (str " " (pr-str col) " has the dtype :object,"
+                                      " which is read as categories. "
+                                      (conversion-hint col v))))
                           {:option option-key :written written
                            :aesthetic aesthetic
                            :column col :column-type actual}))))))
@@ -375,53 +690,6 @@
 
 ;; ---- Resolve Draft Layer ----
 
-(defn warn-unread-temporal!
-  "Report a column of `java.time` values that an axis cannot place on a
-   calendar, and so reads as categories.
-
-   A `YearMonth` is the one a reader meets: grouping by month is what
-   `->year-month` is for, and the column that comes back was drawn with
-   one tick per value -- a hundred and eighty of them over fifteen
-   years -- rather than on a calendar axis. `Year` and `MonthDay` are
-   the same shape. A `LocalTime` has no date, and a `Duration` is a
-   length rather than a moment.
-
-   Reported rather than converted. Which instant such a value stands
-   for, or which unit a length is counted in, is a decision, and one
-   the writer can make in a line. The suggested line differs by kind,
-   since `.atDay` exists on `YearMonth` and `Year` only.
-   `dev-notes/backlog.md` holds the question of whether Plotje should
-   make it."
-  [aesthetic ds col]
-  (when-let [c (and col (ds col))]
-    (when-let [v (first (remove nil? c))]
-      (when-let [kind (temporal/unread-kind v)]
-        (let [cls (.getSimpleName (class v))
-              convert (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
-              [what hint]
-              (case kind
-                :time-of-day
-                ["a time of day with no date"
-                 (str "To place these on a calendar, join each to a date: "
-                      (convert "#(.atDate % (java.time.LocalDate/of 2000 1 1))") ".")]
-                :duration
-                ["a length of time rather than a moment"
-                 (str "To place these on a numerical axis, count each in one unit: "
-                      (convert (if (instance? java.time.Duration v)
-                                 "#(.toMinutes %)"
-                                 "#(.toTotalMonths %)")) ".")]
-                :period
-                ["a stretch of time rather than a moment"
-                 (if (or (instance? java.time.YearMonth v) (instance? java.time.Year v))
-                   (str "To place these on a calendar, map each to the day it starts: "
-                        (convert "#(.atDay % 1)") ".")
-                   "To place these on a calendar, map each to a date.")])]
-          (println (str "Warning: " aesthetic " names the column " (pr-str col)
-                        ", which holds " cls ". That is " what ", so"
-                        " it has no place on a calendar axis and is drawn as one"
-                        " tick per value. A temporal axis reads "
-                        temporal/accepted-names ". " hint)))))))
-
 (defn infer-column-types
   "Detect x and y column types (`:categorical`, `:numerical`, `:temporal`).
    Temporal columns are converted to epoch-ms numbers; their original
@@ -435,22 +703,23 @@
         x-end-res (resolve-col-name ds (:x-end v))
         _ (check-type-override! :x-type (:x-type v) ds x-res)
         _ (check-type-override! :y-type (:y-type v) ds y-res)
-        _ (warn-unread-temporal! :x ds x-res)
-        _ (warn-unread-temporal! :y ds y-res)
-        x-type (or (:x-type v) (column-type ds x-res))
+        ;; Read by the one function, so a written type is read here as
+        ;; the choice of layer type and the checks read it. A layer
+        ;; naming no `:x` column is read as numerical, for want of
+        ;; anything to read.
+        x-type (or (column-type ds v :x) :numerical)
         ;; When x and y reference the same column, propagate x-type to y-type
         ;; rather than returning nil -- callers (e.g., `validate-numeric-column`)
         ;; rely on y-type being populated for validation.
-        y-type (or (:y-type v) (when y-res
-                                 (if (= x-res y-res)
-                                   x-type
-                                   (column-type ds y-res))))
+        y-type (if (and (some? y-res) (= x-res y-res) (nil? (:y-type v)))
+                 x-type
+                 (column-type ds v :y))
         ;; An end column (`:x-end`, `:y-end`) shares an axis with the
         ;; column it ends, so it has the same column type. Caught here so
         ;; the writer does not see a downstream NaN or cast crash.
         y-end-res (resolve-col-name ds (:y-end v))
         check-end! (fn [end-k end-res axis-k axis-type]
-                     (let [end-type (when end-res (column-type ds end-res))]
+                     (let [end-type (when end-res (column-type ds v end-k))]
                        (when (and end-type (not= end-type axis-type))
                          (throw (ex-info (str (if (= (get v end-k) end-k)
                                                 ;; A written value is broadcast
@@ -548,12 +817,15 @@
         ;; group's color comes from.
         c-type (when color-is-col?
                  (check-type-override! :color-type (:color-type v) ds color-val)
-                 (color-column-type (:color-type v) ds color-val))
+                 (column-type ds v :color))
         ;; A colour reads a number as a place on a gradient and anything
         ;; else as a category; a date is neither yet, and failed on a
-        ;; cast naming neither the aesthetic nor the column.
+        ;; cast naming neither the aesthetic nor the column. Asked of
+        ;; the colour's type, so `{:color-type :categorical}` on a date
+        ;; column draws one colour per date, as the dates written as
+        ;; text do.
         _ (when (and color-is-col? (not color-drawn?)
-                     (= :temporal (column-type ds color-val)))
+                     (= :temporal c-type))
             (throw (ex-info (str ":color names the date column " (pr-str color-val)
                                  ", and a colour does not read dates yet. For one colour"
                                  " per date, convert the column to strings; for a"
@@ -626,13 +898,23 @@
             :let [col (get v k)]
             :when (and col (= :column (aes/source col col-names
                                                   (get-in v [:__source k]))))]
-      (when (= :categorical (column-type ds col))
-        (throw (ex-info (str "Aesthetic " k " needs a numeric column, but "
-                             (pr-str col) " holds categories. " k
-                             " draws a magnitude, so there is nothing for a"
-                             " category to be. To tell categories apart, map"
-                             " the column to :color (a palette) or to :group"
-                             " (one drawn group each).")
+      (when (= :categorical (column-type ds v k))
+        (throw (ex-info (if (no-values? ds col)
+                          ;; A column of missing values has the dtype
+                          ;; `:boolean`, so it reads as categories; what
+                          ;; is wrong with it is that it holds nothing.
+                          (str "Aesthetic " k " needs a numeric column, but "
+                               (pr-str col) " has no values, and tech.ml.dataset"
+                               " gives a column of missing values the dtype"
+                               " :boolean, which is categorical. Convert it --"
+                               " (tc/convert-types ds {" (pr-str col) " :float64})"
+                               " -- or leave " k " out.")
+                          (str "Aesthetic " k " needs a numeric column, but "
+                               (pr-str col) " holds categories. " k
+                               " draws a magnitude, so there is nothing for a"
+                               " category to be. To tell categories apart, map"
+                               " the column to :color (a palette) or to :group"
+                               " (one drawn group each)."))
                         {:aesthetic k :column col :column-type :categorical}))))))
 
 (defn infer-grouping
@@ -721,24 +1003,17 @@
    raised in `impl.stat`, describes a column as the checks here do.
 
    An empty column and an all-missing one are both typed `:boolean` by
-   tech.ml.dataset, and `column-type` reads both as `:numerical` so the
-   rest of the pipeline has something to work with. Saying \"is
-   numerical\" of either states something about the data that is not
+   tech.ml.dataset, which is categorical (`dtype-column-types`). Naming
+   that type of either states something about the data that is not
    true, and sends the reader to check a column type that is not the
-   problem."
+   problem, so the phrase says the column holds nothing (`no-values?`)."
   [ds col]
-  (let [c (when (and ds col) (get ds col))]
+  (let [c (when (and ds (some? col)) (get ds col))]
     (cond
       (nil? c) "is not in the data"
       (zero? (count c)) "has no rows"
-      (every? nil? (take 100 c)) "has no values"
-      :else "is numerical")))
-
-(defn no-values?
-  "True where `column-phrase` would report the column as holding
-   nothing, so a caller can choose different advice."
-  [ds col]
-  (not= "is numerical" (column-phrase ds col)))
+      (no-values? ds col) "has no values"
+      :else (str "is " (name (own-type ds col))))))
 
 (defn empty-facet-panel?
   "True of a draft layer drawn in a panel of a facet, or in a cell of a
@@ -888,10 +1163,20 @@
           _ (when (and (contains? x-only-cat-marks mark)
                        (= stat (x-only-cat-marks mark))
                        (= y-type :categorical))
-              (throw (ex-info (str "pj/lay-" (name user-fn-name) " requires a numerical :y column, "
-                                   "but :y-type was declared :categorical. Drop the :y-type "
-                                   "override; to flip the chart so categories appear on the "
-                                   "visual y-axis, add (pj/coord :flip).")
+              (throw (ex-info (if (some? (:y-type v))
+                                (str "pj/lay-" (name user-fn-name) " requires a numerical :y column, "
+                                     "but :y-type was declared :categorical. Drop the :y-type "
+                                     "override; to flip the chart so categories appear on the "
+                                     "visual y-axis, add (pj/coord :flip).")
+                                ;; Categorical by its column: text, or a
+                                ;; column holding nothing, which has the
+                                ;; dtype `:boolean` (`column-phrase`).
+                                (str "pj/lay-" (name user-fn-name) " requires a numerical :y column, "
+                                     "but " (pr-str (:y v)) " " (column-phrase resolved-ds (:y v)) ". "
+                                     (if (no-values? resolved-ds (:y v))
+                                       "A layer that summarizes needs at least one row carrying a number."
+                                       (str "Name the categorical column on :x; to draw its categories"
+                                            " on the visual y-axis, add (pj/coord :flip)."))))
                               {:mark mark :y (:y v) :y-type y-type})))
           ;; A bar reads its length from a numerical column and stands on
           ;; a category of the other. Two categorical columns leave it no

@@ -521,10 +521,10 @@
 (defn- leaf-scale-kinds
   "How the columns mapped to `a` in a resolved leaf are read, as the
    plan reads them: a set of `:categorical` and `:numerical`. A shape
-   is always a set of categories; a colour follows
-   `resolve/color-column-type`, so a numeric column written
-   `{:color-type :categorical}` is categories; a size or an alpha is
-   numeric when its values are numbers."
+   is always a set of categories; a colour, a size and an alpha follow
+   `resolve/column-type`, so a numeric column written
+   `{:color-type :categorical}` is categories, and a size or an alpha is
+   numeric where its column is numerical."
   [leaf a]
   (set
    (for [[m ds] (cons [(:mapping leaf) (:data leaf)]
@@ -536,10 +536,10 @@
                     (contains? (set (tc/column-names ds)) c))]
      (case a
        :shape :categorical
-       :color (if (= :categorical (resolve/color-column-type (:color-type m) ds c))
+       :color (if (= :categorical (resolve/column-type ds m :color))
                 :categorical
                 :numerical)
-       (if (every? number? (remove nil? (ds c))) :numerical :categorical)))))
+       (if (= :numerical (resolve/column-type ds m a)) :numerical :categorical)))))
 
 (defn- stamp-scale
   "Give leaf a scale spec for `a` beneath whatever it wrote: a key the
@@ -576,7 +576,7 @@
       ;; Sharing is between cells: one cell keeps the scale it has.
       (or (empty? all) (< (count (filter seq per-leaf)) 2)) {:leaves leaves}
 
-      (and (= kinds #{:numerical}) (every? number? all))
+      (= kinds #{:numerical})
       (when (#{:color :size :alpha} a)
         (let [free (keep-indexed (fn [i vs] (when-not (:domain (written i)) vs)) per-leaf)
               vs (apply concat free)

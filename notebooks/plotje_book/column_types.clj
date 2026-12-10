@@ -14,12 +14,12 @@
 ;; | dates and timestamps | temporal |
 ;;
 ;; Plotje does not work the type out from scratch. Every column of a
-;; dataset already carries a Tablecloth datatype, and for most columns
-;; that datatype is what decides. Plain Clojure data gets its datatypes
-;; on the way in, since Plotje coerces it to a dataset with Tablecloth
-;; first; [Datasets](./plotje_book.datasets.html#datasets-and-plotje)
-;; is the background on that. Where the datatype does not settle the
-;; question, Plotje reads the values instead.
+;; dataset already carries a Tablecloth datatype, and the datatype
+;; decides the type; no value of the column is read. Plain Clojure data
+;; gets its datatypes on the way in, since Plotje coerces it to a
+;; dataset with Tablecloth first;
+;; [Datasets](./plotje_book.datasets.html#datasets-and-plotje) is the
+;; background on that.
 ;;
 ;; The last section compares the column's type with a scale's type, a
 ;; separate setting that shares the word `:categorical`.
@@ -36,6 +36,8 @@
    [scicloj.plotje.api :as pj]
    ;; Tablecloth -- dataset manipulation
    [tablecloth.api :as tc]
+   ;; Clojure's string functions
+   [clojure.string :as str]
    ;; Tablecloth -- column-level operations
    [tablecloth.column.api :as tcc]))
 
@@ -55,14 +57,13 @@
        (java.time.LocalDate/parse "2026-04-15")]
    :v [10 20 30 40]})
 
-;; A fourth dataset holds ratios, which is the case the datatype does
-;; not settle.
+;; A fourth dataset holds ratios, for which tech.ml.dataset has no
+;; datatype of its own.
 
 (def ratios
   {:k [(/ 1 3) (/ 2 3) (/ 4 3) (/ 5 3)] :v [10 20 30 40]})
 
-;; Tablecloth gives each `:k` column a datatype. For the first three it
-;; is the datatype that decides the type:
+;; Tablecloth gives each `:k` column a datatype:
 
 (tc/dataset
  (for [[label d] [["numerical" numerical]
@@ -76,11 +77,60 @@
  [(fn [ds] (= [:int64 :string :packed-local-date :object]
               (vec (:datatype ds))))])
 
-;; Ratios are numbers, but Tablecloth has no datatype of its own for
-;; them, so the column is `:object` and the values decide instead. The
-;; column is drawn as a quantity, like any other numerical one:
+;; ## How a datatype decides the type
+;;
+;; Tablecloth sorts datatypes into general types -- numerical,
+;; datetime, textual and logical -- and a column's general type decides
+;; its type wherever the general type gives a plotting answer. Plotje
+;; adds rows of its own. A time of day and a length of time are
+;; datetimes with no place on a calendar, so they are categorical, with
+;; a warning. `:decimal`, which belongs to no general type, is
+;; numerical. `:object`, the datatype tech.ml.dataset gives values it
+;; has no type for, is categorical, with a warning. Every other
+;; datatype is categorical. `pj/dtype-column-types` publishes the
+;; table, and the rows below are printed from it:
+
+(tc/dataset
+ (for [{:keys [general-type dtypes column-type warns]} pj/dtype-column-types]
+   {:general-type (or general-type "none")
+    :datatypes (if (= :other dtypes)
+                 "any other"
+                 (str/join ", " (map name dtypes)))
+    :column-type column-type
+    :warns warns}))
+
+(kind/test-last
+ [(fn [ds] (and (= (count pj/dtype-column-types) (tc/row-count ds))
+                (= "any other" (last (:datatypes ds)))))])
+
+;; Every part of Plotje that needs a column's type calls
+;; `pj/column-type`, which answers from this table, or from a type
+;; written beside the aesthetic, as
+;; [Overriding the inferred type](./plotje_book.column_types.html#overriding-the-inferred-type)
+;; describes. Since no value is read, a column has the same type in
+;; every subset of the dataset, one with no rows included.
+
+;; Ratios are numbers, but their column is `:object`, a datatype that
+;; says nothing about the values it holds. The column is drawn as
+;; categories, and Plotje prints a warning that names the conversion:
 
 (-> ratios
+    (pj/lay-point :k :v))
+
+(kind/test-last
+ [(fn [v] (and (true? (:categorical? (-> v
+                                         pj/plan
+                                         :panels
+                                         first
+                                         :x-ticks)))
+               (re-find #"\(tc/convert-types ds \{:k :float64\}\)"
+                        (with-out-str (pj/plan v)))))])
+
+;; Converted to `:float64`, the ratios are drawn as a quantity:
+
+(-> ratios
+    tc/dataset
+    (tc/convert-types {:k :float64})
     (pj/lay-point :k :v))
 
 (kind/test-last
@@ -89,6 +139,10 @@
                                      :panels
                                      first
                                      :x-ticks))))])
+
+;; Dates written with Clojure's `#inst` literal are `:object` too, and
+;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
+;; converts them to `Instant`.
 
 ;; ## What the type decides about the axis
 
@@ -466,9 +520,9 @@
 
 ;; ## Overriding the inferred type
 
-;; The type is read from the values, and the values do not always match
-;; what they stand for. A year, a postcode and a region code are numbers
-;; that name something rather than measure it. `:x-type`, `:y-type` and
+;; The type is read from the datatype, and the datatype does not always
+;; match what the values stand for. A year, a postcode and a region code
+;; are numbers that name something rather than measure it. `:x-type`, `:y-type` and
 ;; `:color-type` override the inference for one axis or one mapping:
 
 (-> {:year [2020 2021 2023] :revenue [10 20 40]}
@@ -657,6 +711,7 @@
 ;; - [Core Concepts](./plotje_book.core_concepts.html#mappings-and-layers)
 ;;   -- what a mapping is, and how a column reaches an aesthetic
 ;; - [Inference Rules](./plotje_book.inference_rules.html#column-types) --
-;;   the datatype-by-datatype table behind the three types
+;;   how the column types, once read, choose the scales, the grouping
+;;   and the layer type
 ;; - [Layer Types](./plotje_book.layer_types.html) -- the mark, stat and
 ;;   position of each layer type, and the keys it accepts

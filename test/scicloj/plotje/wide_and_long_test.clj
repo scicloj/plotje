@@ -533,8 +533,9 @@
     (testing "unequal pairs get the pairs message, not the one-column one"
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"as many columns each"
                             (pj/plan (pj/lay-line w [:t1 :t2] [:v1])))))
-    (testing "mixed kinds name the columns written, not the pivot's :x-value"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"\[:t1 :t2\] to read as series in pairs"
+    (testing "mixed column types name the columns written, not the pivot's :x-value"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                            #"The series \[:t1 :t2\] on :x reads columns of different column types: :t1 is numerical, :t2 is categorical"
                             (pj/plan (pj/lay-line w [:t1 :t2] [:v1 :v2])))))))
 
 (deftest a-series-keeps-the-written-column-order-test

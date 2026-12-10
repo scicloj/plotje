@@ -251,18 +251,26 @@
 
 (deftest a-column-with-no-values-is-not-called-numerical
   ;; An empty column and an all-missing one are both typed :boolean by
-  ;; tech.ml.dataset, and `column-type` reads both as :numerical so the
-  ;; pipeline has something to work with. Saying "is numerical" of
-  ;; either sent the reader to check a column type that was not the
-  ;; problem.
+  ;; tech.ml.dataset, which is categorical (`pj/dtype-column-types`).
+  ;; Naming a type of either sends the reader to check a column type
+  ;; that is not the problem, so a message says the column holds
+  ;; nothing.
   (testing "an empty dataset"
     (is (thrown-with-msg?
          clojure.lang.ExceptionInfo #"has no rows"
          (pj/plan (pj/lay-summary {:c [] :y []} :c :y)))))
   (testing "a column of nothing but nils"
+    ;; Categorical by its dtype, :boolean, so a layer drawing categories
+    ;; on :x accepts it; every row lacks a category, and their removal
+    ;; is reported naming the column.
+    (let [pose (pj/lay-lollipop {:c [nil nil nil] :y [1.0 2.0 3.0]} :c :y)]
+      (is (re-find #"Removed 3 rows with a missing value in :c"
+                   (with-out-str (pj/plan pose))))
+      (is (some #{"no data"} (:texts (pj/svg-summary pose))))))
+  (testing "a numerical layer on a column of nothing but nils"
     (is (thrown-with-msg?
-         clojure.lang.ExceptionInfo #"has no values"
-         (pj/plan (pj/lay-lollipop {:c [nil nil nil] :y [1.0 2.0 3.0]} :c :y)))))
+         clojure.lang.ExceptionInfo #":c has no values"
+         (pj/plan (pj/lay-histogram {:c [nil nil nil]} :c)))))
   (testing "a column that really is numerical still says so"
     (is (thrown-with-msg?
          clojure.lang.ExceptionInfo #"is numerical"
@@ -2404,13 +2412,16 @@
                             #"cannot share :y between these cells.*differ in column type"
                             (pj/plan (pj/options mixed {:share-scales {:y :all}})))))
 
-    (testing "slices of one column holding both are reported by the facet"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                            #"disagree about what the y axis holds"
-                            (pj/plan (-> {:t [1 2 3 4] :g ["p" "p" "q" "q"]
-                                          :v ["a" "b" 3.0 4.0]}
-                                         (pj/lay-point :t :v)
-                                         (pj/facet :g))))))
+    (testing "slices of one column holding both read as one column type"
+      ;; A column's type is read from its dtype, which is the same in
+      ;; every slice: numbers mixed with text are :object, drawn as
+      ;; categories in each panel.
+      (is (every? (comp true? :categorical? :y-ticks)
+                  (:panels (binding [*out* (java.io.StringWriter.)]
+                             (pj/plan (-> {:t [1 2 3 4] :g ["p" "p" "q" "q"]
+                                           :v ["a" "b" 3.0 4.0]}
+                                          (pj/lay-point :t :v)
+                                          (pj/facet :g))))))))
 
     (testing "panels that agree still share, on the extent of both padded once"
       (is (= [[0.85 4.15] [0.85 4.15]]
@@ -2743,14 +2754,17 @@
 (deftest mixed-type-column-test
   ;; persona-skeptical-round-4 F5: a column whose values are heterogeneous
   ;; (number + string + keyword) used to crash with a multi-KB Malli
-  ;; "Plan does not conform to schema" dump. Now thrown with a clear
-  ;; column name and the discovered types.
-  (testing "mixed-type :y column throws with type list"
-    (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                          #"has mixed value types"
-                          (-> (tc/dataset {:x [1 2 3 4 5]
-                                           :y [1.0 "two" 3.0 :four 5.0]})
-                              (pj/lay-point :x :y) pj/plan))))
+  ;; "Plan does not conform to schema" dump. tech.ml.dataset gives such
+  ;; a column the dtype :object, which is read as categories with a
+  ;; warning naming the conversions (`pj/dtype-column-types`).
+  (testing "mixed-type :y column draws as categories, with a warning"
+    (let [pose (-> (tc/dataset {:x [1 2 3 4 5]
+                                :y [1.0 "two" 3.0 :four 5.0]})
+                   (pj/lay-point :x :y))
+          out (with-out-str (pj/plan pose))]
+      (is (true? (-> pose pj/plan :panels first :y-ticks :categorical?)))
+      (is (re-find #":y names the column :y, whose dtype is :object" out))
+      (is (re-find #"convert-types ds \{:y :string\}" out))))
 
   (testing "all-string column is fine (categorical)"
     (is (some? (-> {:x [1 2 3] :g ["a" "b" "c"]} (pj/lay-bar :g) pj/plan))))
@@ -3177,14 +3191,15 @@
     (is (= 3 (:polygons (pj/svg-summary
                          (pj/plot (-> {:x [1 2 3] :y [-10 20 -5]} (pj/lay-bar :x :y))))))))
   (testing "temporal x draws bars with calendar tick labels"
-    (let [p (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"] :v [10 20 15]}
+    (let [dates (mapv #(.toInstant ^java.util.Date %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"])
+          p (-> {:date dates :v [10 20 15]}
                 (pj/lay-bar :date :v) pj/plan :panels first)]
       (is (not (:categorical? (:x-ticks p))))
       (is (= 3 (:polygons (pj/svg-summary
-                           (pj/plot (-> {:date [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"] :v [10 20 15]}
+                           (pj/plot (-> {:date dates :v [10 20 15]}
                                         (pj/lay-bar :date :v)))))))))
   (testing "a bare pose with temporal x still infers a line, not bars"
-    (is (= :line (-> {:date [#inst "2024-01-01" #inst "2024-02-01"] :v [10 20]}
+    (is (= :line (-> {:date (mapv #(.toInstant ^java.util.Date %) [#inst "2024-01-01" #inst "2024-02-01"]) :v [10 20]}
                      (pj/pose :date :v) pj/plan :panels first :layers first :mark)))))
 
 (deftest value-bars-on-a-log-axis-test
@@ -3489,17 +3504,20 @@
                 (pj/lay-point :x :y {:size :sz}) pj/plan)]
       (is (= 1 (count (:panels p))))))
 
-  (testing "all-nil :size column renders without legend"
-    (let [p (-> {:x [1.0 2.0] :y [10.0 20.0] :sz [nil nil]}
-                (pj/lay-point :x :y {:size :sz}) pj/plan)]
-      (is (= 1 (count (:panels p))))
-      (is (nil? (:size-legend p)) "size legend suppressed when all nil")))
+  ;; A column of nothing but nil has the dtype :boolean, which is
+  ;; categorical (`pj/dtype-column-types`); the message says that the
+  ;; column holds nothing rather than calling it categorical.
+  (testing "all-nil :size column is reported as holding no values"
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #":sz has no values"
+                          (-> {:x [1.0 2.0] :y [10.0 20.0] :sz [nil nil]}
+                              (pj/lay-point :x :y {:size :sz}) pj/plan))))
 
-  (testing "all-nil :alpha column renders without legend"
-    (let [p (-> {:x [1.0 2.0] :y [10.0 20.0] :a [nil nil]}
-                (pj/lay-point :x :y {:alpha :a}) pj/plan)]
-      (is (= 1 (count (:panels p))))
-      (is (nil? (:alpha-legend p)) "alpha legend suppressed when all nil")))
+  (testing "all-nil :alpha column is reported as holding no values"
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #":a has no values"
+                          (-> {:x [1.0 2.0] :y [10.0 20.0] :a [nil nil]}
+                              (pj/lay-point :x :y {:alpha :a}) pj/plan))))
 
   (testing "nil in :y-min / :y-max drops rows for errorbar"
     (let [p (-> {:x [1.0 2.0 3.0] :y [10.0 20.0 30.0]
@@ -4025,9 +4043,14 @@
 
 (deftest date-column-on-color-reports-test
   (let [d {:x [1 2] :y [1 2] :t [(java.time.LocalDate/of 2020 1 1) (java.time.LocalDate/of 2021 1 1)]}]
-    (doseq [opts [{:color :t} {:color :t :color-type :categorical}]]
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"does not read dates yet"
-                            (pj/plan (pj/lay-point d :x :y opts)))))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"does not read dates yet"
+                          (pj/plan (pj/lay-point d :x :y {:color :t}))))
+    (testing "a colour written categorical reads the dates as categories, one colour each"
+      ;; The check reads the colour's type (`pj/column-type`), as the
+      ;; plan does, so the written type is honoured.
+      (let [pose (pj/lay-point d :x :y {:color :t :color-type :categorical})]
+        (is (= 2 (:points (pj/svg-summary pose))))
+        (is (every? (set (:texts (pj/svg-summary pose))) ["2020-01-01" "2021-01-01"]))))))
 
 (deftest unread-colour-gradient-and-palette-settings-warn-test
   (let [d {:x [1 2 3] :y [1 2 3] :g ["a" "b" "a"] :n [1.0 2.0 3.0]}

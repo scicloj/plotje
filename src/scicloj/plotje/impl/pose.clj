@@ -70,23 +70,12 @@
    `:scale`, since a bare `:size :weight` has no room for one."
   #{:column :value :from})
 
-(defn mapping-source
+(def mapping-source
   "What a mapping value names, with the full form unwrapped: the
    `:column`, the `:value` or the `:from`. A mapping that names only a
-   scale names no source, and answers nil.
-
-   Identity is decided on this rather than on the written value, so
-   that `{:x {:from :a :scale ...}}` and a plain `{:x :a}` are the same
-   position -- which they are, since `pj/scale` produces the first from
-   the second."
-  [v]
-  (if (map? v)
-    (cond
-      (contains? v :column) (:column v)
-      (contains? v :value)  (:value v)
-      (contains? v :from)   (:from v)
-      :else                 nil)
-    v))
+   scale names no source, and answers nil. `resolve/mapping-source`,
+   read here under the same name."
+  resolve/mapping-source)
 
 (defn- as-scale-spec
   "A scale statement as a spec map, or nil where it states no spec.
@@ -870,13 +859,10 @@
   [leaf]
   (boolean
    (when (:plotje/diagonal leaf)
-     (let [col (mapping-source (get-in leaf [:mapping :x]))
-           ds (some-> (:data leaf) coerce-dataset)]
-       (and col ds (contains? (set (tc/column-names ds)) col)
-            (= :numerical (resolve/column-type ds col))
-            ;; Dates are drawn as numbers but held as dates; the plan
-            ;; fits numbers only.
-            (number? (first (remove nil? (ds col)))))))))
+     (let [ds (some-> (:data leaf) coerce-dataset)]
+       ;; Dates are drawn as numbers but are temporal; the plan fits
+       ;; numerical columns only.
+       (and ds (= :numerical (resolve/column-type ds (:mapping leaf) :x)))))))
 
 (defn- axis-computes
   "What every layer of this leaf computes for `axis`, where every layer
@@ -954,12 +940,20 @@
                                   ;; the pivoted data; its values are in
                                   ;; the value column the pivot wrote.
                                   {:keys [from columns]} (get-in leaf [:plotje/series-columns axis])
-                                  col (if (some #{col} columns) from col)
-                                  {:keys [x-type y-type x-temporal? y-temporal?]}
-                                  (resolve/infer-column-types ds {axis col})]
-                              (case axis
-                                :x [x-type x-temporal?]
-                                :y [y-type y-temporal?]))
+                                  drawn (if (some #{col} columns) from col)
+                                  ;; The type written beside the axis, as
+                                  ;; the plan reads it: on the first layer
+                                  ;; drawing this column, with the leaf's
+                                  ;; mapping beneath it.
+                                  m (or (some (fn [layer]
+                                                (let [m (merge (:mapping leaf) (:mapping layer))]
+                                                  (when (= col (mapping-source (get m axis))) m)))
+                                              (:layers leaf))
+                                        (:mapping leaf))
+                                  t (resolve/column-type ds (assoc m axis drawn) axis)]
+                              ;; A temporal axis holds numbers, so the
+                              ;; flag names it (`describe-share-conflict`).
+                              [(if (= :temporal t) :numerical t) (= :temporal t)])
                             (catch Throwable _ nil))))]
     {:coord coord :scale-type scale-type :type-temporal type-temporal}))
 
@@ -1201,7 +1195,16 @@
                          (swap! links conj
                                 {:nodes (set (map (fn [[_ leaf]] [(:path leaf) (data-axis leaf axis)]) pairs))
                                  :cols (vec (remove counted-key? cols))
-                                 :data (when (one-dataset? pairs) data)}))))
+                                 :data (when (one-dataset? pairs) data)
+                                 ;; Whether the cells read the axis as
+                                 ;; categories, asked as the check of the
+                                 ;; cells' agreement asks it, so a type
+                                 ;; written on a cell is read here too.
+                                 :categorical? (boolean
+                                                (some (fn [[col leaf]]
+                                                        (= :categorical
+                                                           (first (:type-temporal (leaf-share-key leaf axis col)))))
+                                                      pairs))}))))
                    (doseq [[i child] (map-indexed vector (:poses pose))]
                      (walk child (conj path i) mapping data)))))
         _ (walk root [] {} nil)
@@ -1210,15 +1213,14 @@
                        :cols (vec (distinct (concat (:cols a) (:cols b))))
                        ;; One dataset for the whole group, or none.
                        :data (when (and (:data a) (identical? (:data a) (:data b)))
-                               (:data a))})
+                               (:data a))
+                       :categorical? (or (:categorical? a) (:categorical? b))})
         ;; The categories of the group's columns in the order of the
-        ;; rows, where the columns hold categories.
+        ;; rows, where the cells read the columns as categories.
         order-of (memoize
-                  (fn [data cols]
-                    (let [vs (data-category-order data cols)
-                          v (first vs)]
-                      (when (and (some? v)
-                                 (not (or (number? v) (resolve/temporal-value? v))))
+                  (fn [data cols categorical?]
+                    (when categorical?
+                      (when-let [vs (data-category-order data cols)]
                         ;; As the axis lists them: display labels
                         ;; (`stat/format-category-column`), so a
                         ;; keyword category is found by its label.
@@ -1229,13 +1231,13 @@
                            (conj (vec miss) (reduce merge-links link hit))))
                        []
                        (deref links))]
-    (reduce (fn [m [id {:keys [nodes cols data]}]]
+    (reduce (fn [m [id {:keys [nodes cols data categorical?]}]]
               (if (next nodes)
                 (reduce (fn [m [path axis]]
                           (assoc-in m [path axis]
                                     (cond-> {:group id}
-                                      (seq (order-of data cols))
-                                      (assoc :order (order-of data cols)))))
+                                      (seq (order-of data cols categorical?))
+                                      (assoc :order (order-of data cols categorical?)))))
                         m nodes)
                 m))
             {}
@@ -1295,20 +1297,6 @@
 
     :else
     layer-type-key))
-
-(defn- heterogeneous-types
-  "If the column has :object dtype and the first 100 values have more
-   than one distinct (clojure.core/type), return a sorted list of
-   those type names. Otherwise nil."
-  [col]
-  (when (and col (= :object (dtype/elemwise-datatype col)))
-    (let [sample (take 100 col)
-          types (->> sample
-                     (remove nil?)
-                     (map type)
-                     distinct)]
-      (when (> (count types) 1)
-        (sort (map #(.getSimpleName ^Class %) types))))))
 
 (defn- mapping-origin
   "Return :layer, :layer-type, or :pose to indicate where the
@@ -1614,18 +1602,6 @@
              ;; left the plot and nothing said why.
              (when-not (contains? col-names col)
                (not-found! k col true))
-             (when-let [types (heterogeneous-types (col-lookup col))]
-               ;; A series' value column is the writer's columns stacked;
-               ;; it is named by them (`pivot-mapping`).
-               (throw (ex-info (if-let [cols (:plotje/series-of (meta (col-lookup col)))]
-                                 (str "The series " (pr-str cols) " on " k " holds values of"
-                                      " different types: " (vec types) ". Its columns are"
-                                      " drawn on one axis; convert them to a single type,"
-                                      " or draw each on a panel of its own with"
-                                      " (pj/facet pose " (pr-str (:plotje/series-key (meta (col-lookup col)))) ").")
-                                 (str "Column " col " (from " k ") has mixed value types: " (vec types)
-                                      ". Convert it to a single type (number, string, etc.) before plotting."))
-                               {:key k :column col :types types})))
              ;; Whether a column of this aesthetic can be drawn at all.
              ;; `:scale-default` says what the reading would mean and
              ;; `:drawn-column?` says whether it is written; asking
@@ -1654,7 +1630,7 @@
                  ;; `String cannot be cast to Number`, which is the
                  ;; error this work replaced for `:size` and `:alpha`.
                  :always
-                 (let [ctype (resolve/column-type d col)]
+                 (let [ctype (resolve/column-type d resolved k)]
                    (when-not (= :numerical ctype)
                      (throw (ex-info (str k " " (pr-str col) " was given :scale false,"
                                           " so its values are drawing units measured"
@@ -2824,24 +2800,16 @@
    `pj/arrange` -- so a vector whose elements are themselves
    sequential answers nil and is left to it."
   [v]
-  (cond
-    ;; Every element a column reference, which is what keeps a dash
-    ;; pattern, a colour range and a list of breaks from being read as
-    ;; columns to pivot.
-    (and (sequential? v)
-         (not (map? v))
-         (seq v)
-         (every? resolve/column-ref? v))
-    {:cols (vec v) :as default-series-label}
-
-    (and (map? v) (contains? v :series))
-    (cond-> {:cols (vec (:series v)) :as (get v :as default-series-label)}
-      ;; The scale rides along, so the value column the pivot invents is
-      ;; read through it. Without this the `:scale` was accepted and
-      ;; dropped, and the axis came out linear with no word said.
-      (contains? v :scale) (assoc :scale (:scale v)))
-
-    :else nil))
+  ;; Which values are series is `resolve/series-columns`'s to say, so
+  ;; the pivot and the reading of a series' type agree.
+  (when-let [cols (resolve/series-columns v)]
+    (if (map? v)
+      (cond-> {:cols cols :as (get v :as default-series-label)}
+        ;; The scale rides along, so the value column the pivot invents is
+        ;; read through it. Without this the `:scale` was accepted and
+        ;; dropped, and the axis came out linear with no word said.
+        (contains? v :scale) (assoc :scale (:scale v)))
+      {:cols cols :as default-series-label})))
 
 (def series-aesthetics
   "The aesthetics a series may be written under. A series names the
@@ -2902,27 +2870,6 @@
                            (pr-str missing) ". Available columns: "
                            available ".")
                       {:caller caller :missing missing :columns available})))))
-
-(defn- check-pair-column-kinds!
-  "Throw where the columns one side of a pair of series names hold
-   different kinds of value. They become one value column, which holds
-   one kind; checked here so the message names the columns written, not
-   the value column the pivot invents."
-  [caller ds cols]
-  (let [numerical (set (tc/column-names ds :type/numerical))
-        temporal (set (tc/column-names ds :type/datetime))
-        kind (fn [c] (cond (numerical c) :numerical
-                           (temporal c) :temporal
-                           :else :categorical))
-        kinds (into {} (map (juxt identity kind)) cols)]
-    (when (next (distinct (vals kinds)))
-      (throw (ex-info (str caller " was given " (pr-str (vec cols))
-                           " to read as series in pairs, and their values are"
-                           " of different kinds: " (pr-str kinds) ". The"
-                           " columns become one value column, so they must"
-                           " all be numerical, all temporal or all"
-                           " categorical.")
-                      {:caller caller :columns (vec cols) :kinds kinds})))))
 
 (defn- check-single-series!
   "Throw where one series cannot be pivoted out of `ds`: its columns
@@ -3026,8 +2973,6 @@
                       {:caller caller :x (vec xs) :y (vec ys)})))
     (check-series-columns! caller ds xs)
     (check-series-columns! caller ds ys)
-    (check-pair-column-kinds! caller ds xs)
-    (check-pair-column-kinds! caller ds ys)
     (let [named (distinct (remove #(= % default-series-label)
                                   [(:as x-spec) (:as y-spec)]))]
       (when (next named)
@@ -3164,6 +3109,23 @@
                 (:as (get specs (first ks))))
         ds (coerce-dataset data)
         _ (check-series! caller ds m)
+        ;; Each value column has the column type its series' columns
+        ;; share, whatever dtype the pivot gives it: `LocalDate` beside
+        ;; `Instant` pivots to `:object` and is still temporal, as the
+        ;; layers drawing each column read it. Read before the pivot,
+        ;; from the dtypes, and here rather than where a series is
+        ;; written: a series faceted by its own key is a facet over its
+        ;; columns, which draws each on an axis of its own and is never
+        ;; pivoted. Columns reading as different types are an error
+        ;; (`resolve/column-type`), and an `:object` column of the series
+        ;; is reported as such a column is on its own. Series in pairs
+        ;; are read one axis at a time.
+        value-column-of (fn [k] (if pairs? (get series-pair-value-columns k) series-value-column))
+        series-types (into {}
+                           (keep (fn [k]
+                                   (when-let [t (resolve/column-type ds {k (:cols (get specs k))} k)]
+                                     [(value-column-of k) t])))
+                           ks)
         ;; Tagged before the pivot, so each pivoted row carries the
         ;; data row it was made from: both columns of row r carry r, as
         ;; both panels of a facet over columns do (`impl/rowid`).
@@ -3178,7 +3140,9 @@
              :plotje/series-key label}
         pivoted (reduce (fn [ds c]
                           (if-let [col (get ds c)]
-                            (assoc ds c (vary-meta col merge tag))
+                            (assoc ds c (vary-meta col merge tag
+                                                   (when-let [t (series-types c)]
+                                                     {:plotje/series-type t})))
                             ds))
                         pivoted
                         (cons label (series-value-columns)))
@@ -3650,12 +3614,12 @@
       (and src data (contains? (set (tc/column-names data)) src))
       (let [m (merge leaf-mapping (:mapping layer))
             ;; A type the writer gave with `:x-type` or `:y-type` is the
-            ;; type the axis reads. (A categorical scale written on the
-            ;; mapping is not read here: the plan does not yet place the
-            ;; numbers of such a column among another layer's categories.)
-            written (get m ({:x :x-type :y :y-type} axis))
+            ;; type the axis reads, as the one function reads it. (A
+            ;; categorical scale written on the mapping is not read here:
+            ;; the plan does not yet place the numbers of such a column
+            ;; among another layer's categories.)
             v (get m axis)]
-        (cond-> {:column src :type (or written (resolve/column-type data src))}
+        (cond-> {:column src :type (resolve/column-type data m axis)}
           (map? v) (assoc :series (pivoted-series-title src (:scale v))))))))
 
 (def ^:private small-share-of-axis
@@ -5332,12 +5296,19 @@
               ;; then draws the choice on its side. (Asked on `:y`, a
               ;; lone column fell to a scatter with no `:x`, and the
               ;; plan failed its schema.)
+              ;; A type written beside an axis goes with its column, so
+              ;; the choice reads it as the plan does:
+              ;; `{:x :cyl :x-type :categorical}` chooses bars, as a text
+              ;; column does.
               v (cond
-                  (and y (nil? x)) {:x y}
+                  (and y (nil? x)) (cond-> {:x y}
+                                     (:y-type mapping) (assoc :x-type (:y-type mapping)))
                   :else (cond-> {}
                           x (assoc :x x)
-                          y (assoc :y y)))]
-          (when (every? cols (vals v))
+                          y (assoc :y y)
+                          (and x (:x-type mapping)) (assoc :x-type (:x-type mapping))
+                          (and y (:y-type mapping)) (assoc :y-type (:y-type mapping))))]
+          (when (every? cols (keep v [:x :y]))
             (let [{:keys [x-type y-type x-temporal? y-temporal?]}
                   (resolve/infer-column-types ds v)
                   {:keys [mark stat]} (resolve/infer-layer-type
@@ -5961,15 +5932,14 @@
                       (fn [col]
                         (when (resolve/column-ref? col)
                           (data-category-order whole [col]))))
+        ;; Where the axis reads the column as categories, by the one
+        ;; function: the type written beside the axis, else the
+        ;; column's own.
         categories-of (fn [resolved axis]
-                        (let [col (get resolved axis)
-                              vs (when (and whole (resolve/column-ref? col)
-                                            (contains? (set (tc/column-names whole)) col))
-                                   (whole col))
-                              v (some identity (take 100 vs))]
-                          (when (and (some? v)
-                                     (or (= :categorical (get resolved (if (= axis :x) :x-type :y-type)))
-                                         (not (or (number? v) (resolve/temporal-value? v)))))
+                        (let [col (get resolved axis)]
+                          (when (and whole (resolve/column-ref? col)
+                                     (contains? (set (tc/column-names whole)) col)
+                                     (= :categorical (resolve/column-type whole resolved axis)))
                             (category-order col))))]
     (vec
      (for [[variant-idx variant] (map-indexed vector variants)

@@ -190,9 +190,18 @@
                    (message (-> cars (pj/lay-point :class :hwy) (pj/lay-point :cty :hwy))))))
     (testing "dates beside numbers: no such reading"
       (is (not (re-find #"-type"
-                        (message (-> {:d [#inst "2024-01-01" #inst "2024-02-01"] :n [1 2] :v [1 2]}
+                        (message (-> {:d (mapv #(.toInstant ^java.util.Date %) [#inst "2024-01-01" #inst "2024-02-01"])
+                                      :n [1 2] :v [1 2]}
                                      (pj/lay-point :d :v)
-                                     (pj/lay-point :n :v)))))))))
+                                     (pj/lay-point :n :v)))))))
+    (testing "java.util.Date values are an :object column, read as categories"
+      ;; `#inst` gives java.util.Date, which tech.ml.dataset stores with
+      ;; the dtype :object (`pj/dtype-column-types`).
+      (is (re-find #":d \(categorical\)"
+                   (binding [*out* (java.io.StringWriter.)]
+                     (message (-> {:d [#inst "2024-01-01" #inst "2024-02-01"] :n [1 2] :v [1 2]}
+                                  (pj/lay-point :d :v)
+                                  (pj/lay-point :n :v)))))))))
 
 (defn- panel-marks
   "The marks each panel of a plan draws, cell by cell for a composite."

@@ -52,8 +52,8 @@
 ;;   (first release, June 2007)
 
 (def computing-milestones
-  {:date  [#inst "1936-01-01" #inst "1947-12-23" #inst "1969-10-29"
-           #inst "1989-03-12" #inst "2007-06-29"]
+  {:date  (mapv #(.toInstant %) [#inst "1936-01-01" #inst "1947-12-23" #inst "1969-10-29"
+                                 #inst "1989-03-12" #inst "2007-06-29"])
    :y     [1 1 1 1 1]
    :event ["Turing machine"
            "Transistor"
@@ -151,10 +151,10 @@
 ;; `y` column. The classic project Gantt:
 
 (def project
-  {:start  [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
-            #inst "2024-05-10" #inst "2024-06-20"]
-   :end    [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
-            #inst "2024-07-10" #inst "2024-08-30"]
+  {:start  (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
+                                  #inst "2024-05-10" #inst "2024-06-20"])
+   :end    (mapv #(.toInstant %) [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
+                                  #inst "2024-07-10" #inst "2024-08-30"])
    :task   ["Design" "Build" "Test" "Deploy" "Document"]
    :team   ["UX" "Eng" "QA" "Eng" "UX"]})
 
@@ -242,10 +242,10 @@
 ;; scale (default linear; `(pj/scale :color :log)` on the pose
 ;; for log-spaced ticks).
 
-(-> {:start [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
-             #inst "2024-05-10" #inst "2024-06-20"]
-     :end   [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
-             #inst "2024-07-10" #inst "2024-08-30"]
+(-> {:start (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
+                                   #inst "2024-05-10" #inst "2024-06-20"])
+     :end   (mapv #(.toInstant %) [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
+                                   #inst "2024-07-10" #inst "2024-08-30"])
      :task  ["Design" "Build" "Test" "Deploy" "Document"]
      :cost  [10 35 22 8 18]}
     (pj/lay-interval-h :start :task {:x-end :end :color :cost})
@@ -360,16 +360,16 @@
 (def activity-datetime
   ;; A developer's week: meetings and deep-work blocks, with
   ;; absolute timestamps.
-  {:start [#inst "2024-06-03T09:00" #inst "2024-06-03T10:30" #inst "2024-06-03T13:00"
-           #inst "2024-06-04T09:00" #inst "2024-06-04T11:00" #inst "2024-06-04T14:30"
-           #inst "2024-06-05T09:30" #inst "2024-06-05T13:00" #inst "2024-06-05T15:00"
-           #inst "2024-06-06T09:00" #inst "2024-06-06T10:00" #inst "2024-06-06T13:30"
-           #inst "2024-06-07T09:00" #inst "2024-06-07T11:00" #inst "2024-06-07T15:00"]
-   :end   [#inst "2024-06-03T10:30" #inst "2024-06-03T12:00" #inst "2024-06-03T17:00"
-           #inst "2024-06-04T11:00" #inst "2024-06-04T12:30" #inst "2024-06-04T17:00"
-           #inst "2024-06-05T13:00" #inst "2024-06-05T15:00" #inst "2024-06-05T17:00"
-           #inst "2024-06-06T10:00" #inst "2024-06-06T12:30" #inst "2024-06-06T17:00"
-           #inst "2024-06-07T11:00" #inst "2024-06-07T15:00" #inst "2024-06-07T17:00"]
+  {:start (mapv #(.toInstant %) [#inst "2024-06-03T09:00" #inst "2024-06-03T10:30" #inst "2024-06-03T13:00"
+                                 #inst "2024-06-04T09:00" #inst "2024-06-04T11:00" #inst "2024-06-04T14:30"
+                                 #inst "2024-06-05T09:30" #inst "2024-06-05T13:00" #inst "2024-06-05T15:00"
+                                 #inst "2024-06-06T09:00" #inst "2024-06-06T10:00" #inst "2024-06-06T13:30"
+                                 #inst "2024-06-07T09:00" #inst "2024-06-07T11:00" #inst "2024-06-07T15:00"])
+   :end   (mapv #(.toInstant %) [#inst "2024-06-03T10:30" #inst "2024-06-03T12:00" #inst "2024-06-03T17:00"
+                                 #inst "2024-06-04T11:00" #inst "2024-06-04T12:30" #inst "2024-06-04T17:00"
+                                 #inst "2024-06-05T13:00" #inst "2024-06-05T15:00" #inst "2024-06-05T17:00"
+                                 #inst "2024-06-06T10:00" #inst "2024-06-06T12:30" #inst "2024-06-06T17:00"
+                                 #inst "2024-06-07T11:00" #inst "2024-06-07T15:00" #inst "2024-06-07T17:00"])
    :day   ["Mon" "Mon" "Mon" "Tue" "Tue" "Tue" "Wed" "Wed" "Wed"
            "Thu" "Thu" "Thu" "Fri" "Fri" "Fri"]
    :kind  ["meeting" "deep work" "deep work"

@@ -89,8 +89,8 @@
       (is (= 3 (count ts)))
       (is (every? #(re-find #"margin: " %) ts))))
   (testing "and an interval bar reads a mapped column too"
-    (let [gantt (tc/dataset {:start [#inst "2024-01-01" #inst "2024-03-01"]
-                             :end   [#inst "2024-02-01" #inst "2024-04-01"]
+    (let [gantt (tc/dataset {:start (mapv #(.toInstant ^java.util.Date %) [#inst "2024-01-01" #inst "2024-03-01"])
+                             :end   (mapv #(.toInstant ^java.util.Date %) [#inst "2024-02-01" #inst "2024-04-01"])
                              :task  ["Design" "Build"]
                              :note  ["design phase" "build phase"]})]
       (is (= ["design phase" "build phase"]

@@ -284,10 +284,10 @@ sales-rich
 ;; and the color label; on temporal axes the start and end are
 ;; formatted as date strings rather than raw epoch-milliseconds.
 
-(-> {:start [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
-             #inst "2024-05-10" #inst "2024-06-20"]
-     :end   [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
-             #inst "2024-07-10" #inst "2024-08-30"]
+(-> {:start (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-15" #inst "2024-04-01"
+                                   #inst "2024-05-10" #inst "2024-06-20"])
+     :end   (mapv #(.toInstant %) [#inst "2024-03-15" #inst "2024-04-20" #inst "2024-06-30"
+                                   #inst "2024-07-10" #inst "2024-08-30"])
      :task  ["Design" "Build" "Test" "Deploy" "Document"]
      :team  ["UX" "Eng" "QA" "Eng" "UX"]}
     (pj/lay-interval-h :start :task {:x-end :end :color :team})

@@ -116,7 +116,7 @@
    sales
    :hover
    (fn*
-    [p1__82430#]
+    [p1__82936#]
     (map
      (fn
       [month revenue margin]
@@ -126,9 +126,9 @@
        (format "%.1fM" (/ (double revenue) 1000000.0))
        " at "
        (format "%.1f%%" (* 100.0 margin))))
-     (:month p1__82430#)
-     (:revenue p1__82430#)
-     (:margin p1__82430#))))))
+     (:month p1__82936#)
+     (:revenue p1__82936#)
+     (:margin p1__82936#))))))
 
 
 (def v16_l121 sales-labelled)
@@ -165,7 +165,7 @@
    sales
    :hover
    (fn*
-    [p1__82431#]
+    [p1__82937#]
     (map
      (fn
       [month revenue margin]
@@ -177,9 +177,9 @@
        [:br]
        "margin "
        [:code (format "%.1f%%" (* 100.0 margin))]])
-     (:month p1__82431#)
-     (:revenue p1__82431#)
-     (:margin p1__82431#))))))
+     (:month p1__82937#)
+     (:revenue p1__82937#)
+     (:margin p1__82937#))))))
 
 
 (def v22_l172 sales-rich)
@@ -226,8 +226,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__82432#]
-         (and (vector? p1__82432#) (map? (second p1__82432#)))))
+         [p1__82938#]
+         (and (vector? p1__82938#) (map? (second p1__82938#)))))
        (map second))]
      (=
       ["<b>one reading per point</b>"]
@@ -254,8 +254,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__82433#]
-         (and (vector? p1__82433#) (map? (second p1__82433#)))))
+         [p1__82939#]
+         (and (vector? p1__82939#) (map? (second p1__82939#)))))
        (map second))]
      (and
       (some :data-tooltip attrs)
@@ -323,17 +323,21 @@
  v39_l287
  (->
   {:start
-   [#inst "2024-01-01T00:00:00.000-00:00"
-    #inst "2024-02-15T00:00:00.000-00:00"
-    #inst "2024-04-01T00:00:00.000-00:00"
-    #inst "2024-05-10T00:00:00.000-00:00"
-    #inst "2024-06-20T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__82940#] (.toInstant p1__82940#))
+    [#inst "2024-01-01T00:00:00.000-00:00"
+     #inst "2024-02-15T00:00:00.000-00:00"
+     #inst "2024-04-01T00:00:00.000-00:00"
+     #inst "2024-05-10T00:00:00.000-00:00"
+     #inst "2024-06-20T00:00:00.000-00:00"]),
    :end
-   [#inst "2024-03-15T00:00:00.000-00:00"
-    #inst "2024-04-20T00:00:00.000-00:00"
-    #inst "2024-06-30T00:00:00.000-00:00"
-    #inst "2024-07-10T00:00:00.000-00:00"
-    #inst "2024-08-30T00:00:00.000-00:00"],
+   (mapv
+    (fn* [p1__82941#] (.toInstant p1__82941#))
+    [#inst "2024-03-15T00:00:00.000-00:00"
+     #inst "2024-04-20T00:00:00.000-00:00"
+     #inst "2024-06-30T00:00:00.000-00:00"
+     #inst "2024-07-10T00:00:00.000-00:00"
+     #inst "2024-08-30T00:00:00.000-00:00"]),
    :task ["Design" "Build" "Test" "Deploy" "Document"],
    :team ["UX" "Eng" "QA" "Eng" "UX"]}
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
