@@ -18,7 +18,7 @@ All notable changes to this project will be documented in this file. This change
 
 - `pj/dtype-column-types` publishes how a column's dtype decides its type -- `:numerical`, `:temporal` or `:categorical` -- and which dtypes warn. `pj/column-type` answers the type of one aesthetic of a mapping: the type written beside it, else the type of its column.
 - `pj/elaborate` writes into a pose what it leaves out for Plotje to choose, as the `pj/lay-*` functions write it: the default mapping of data of one to three columns, and a layer, of the type the data chooses, in every cell that no layer reaches. The result draws the same plot. `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and `pj/save` run it in place of `pj/infer-mapping`. A layer added after it is drawn beside the chosen layers, so `(-> (pj/matrix iris cols) pj/elaborate (pj/lay-smooth {:stat :linear-model}))` adds regression lines to a scatter plot matrix.
-- **Series in more places.** Several layers of one pose can each write a series of their own, beside a series on the pose and on a layer added to a composite pose; each layer pivots its own data, and a layer writing a series draws it in place of the pose's. A layer's series on `:x` or `:y` replaces the pose's column there, also where the series reads that column. A layer naming no column draws the series of a layer beside it, whether it is written before the series layer or after it.
+- **Series in more places.** Several layers of one pose can each write a series of their own, beside a series on the pose and on a layer added to a composite pose; each layer pivots its own data, and a layer writing a series draws it in place of the pose's. A layer's series on `:x` or `:y` replaces the pose's column there, also where the series reads that column. A layer naming no column draws the series of a layer beside it, whether it is written before the series layer or after it. A series on a layer added to a composite, or to a pose faceted over its columns, is placed in the cells as one layer per column is, and the columns that land in one cell draw there as one series.
 
 ### Warnings and errors
 
@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+- A layer naming one column is drawn in a cell of an arrangement whose own series reads that column.
 - **Series on one panel.** Two series that each bring data of their own draw on one panel, with one axis title and one legend naming all their columns. A `:y-label` titles the axis of a series beside a colour `:domain`, and beside a scale written in the series.
 
 ## [0.19.0 - 2026-12-07]

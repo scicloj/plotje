@@ -4049,13 +4049,16 @@
               ;; a layer whose series reads it.
               (let [layers (into (vec above) (:layers node))]
                 (for [k [:x :y]
-                      :let [col (mapping-source (get (:mapping node) k))]
+                      :let [col (mapping-source (get (:mapping node) k))
+                            ;; The cell's columns: those of its series,
+                            ;; or its one column.
+                            cols (set (or (resolve/series-columns (get (:mapping node) k)) [col]))]
                       :when (and (some? col)
                                  (seq layers)
                                  (every? #(let [v (get (:mapping %) k)]
                                             (and (contains? (:mapping %) k)
-                                                 (not= col (mapping-source v))
-                                                 (not (some #{col} (resolve/series-columns v)))))
+                                                 (not (cols (mapping-source v)))
+                                                 (not (some cols (resolve/series-columns v)))))
                                          layers))]
                   [path k]))))]
     (vec (walk pose [] []))))
@@ -4891,6 +4894,8 @@
                               {:caller "pj/facet" :facet node :categories cats}))))
           (merge node cats)))))
 
+(declare series-parts)
+
 (defn expand-facet-node
   "A leaf holding a `:facet` node, as the listed pose it expands to;
    any other pose as it is. A part over columns of `:y` alone stacks its
@@ -4924,8 +4929,25 @@
                node)]
     (if (or (nil? node) (composite? pose))
       pose
-      (let [base (-> pose
+      (let [;; The axes the facet names columns on. A layer's series
+            ;; there is fitted column by column (`series-parts`), so it
+            ;; is split before the pivot: its columns are the cells'.
+            column-axes (set (for [part (if (and (map? node) (or (contains? node :col)
+                                                                (contains? node :row)))
+                                          [(:col node) (:row node)]
+                                          [node])
+                                   :when (and (map? part) (not (facet-part-categories? part)))
+                                   k [:x :y]
+                                   :when (sequential? (get part k))]
+                               k))
+            on-column-axis? (fn [layer]
+                              (some #(and (column-axes %)
+                                          (resolve/series-columns (get-in layer [:mapping %])))
+                                    [:x :y]))
+            base (-> pose
                      (dissoc :facet)
+                     (cond-> (some on-column-axis? (:layers pose))
+                       (update :layers (fn [ls] (vec (mapcat #(if (on-column-axis? %) (series-parts %) [%]) ls)))))
                      ;; The categories crossed into the grid are drawn by
                      ;; it: `nil` stops them from reaching the cells, as
                      ;; `(pj/facet cell nil)` stops a facet from above.
@@ -5120,7 +5142,11 @@
   (let [lm (:mapping layer)]
     (boolean (some (fn [k] (let [varied (mapping-source (get own-mapping k))
                                  mine (mapping-source (get lm k))]
-                             (or (and (contains? own-mapping k) mine (not= varied mine))
+                             (or (and (contains? own-mapping k) mine (not= varied mine)
+                                      ;; A cell whose series reads the
+                                      ;; layer's column draws it.
+                                      (not (some #{mine} (resolve/series-columns
+                                                          (get own-mapping k)))))
                                  ;; A written `nil`, not a value or a
                                  ;; series written out, which name no
                                  ;; column either.
@@ -5222,7 +5248,14 @@
                              (str (if series
                                     (str "the series " series)
                                     (pr-str column))
-                                  " on " axis)))
+                                  " on " axis
+                                  ;; One column of a series written on the
+                                  ;; layer, fitted as its own layer.
+                                  (when-let [{whole :layer series-axis :axis} (::series-of layer)]
+                                    (when (= axis series-axis)
+                                      (str ", in the series "
+                                           (pr-str (resolve/series-columns
+                                                    (get-in whole [:mapping axis])))))))))
          (if pair?
            (str ", and no panel draws the two together: " where
                 (str/join ", "
@@ -5273,6 +5306,39 @@
                                 :data (or (:data leaf) data)))
            (:mapping entry))))
 
+(defn- series-parts
+  "A layer drawing a series on `:x` or `:y`, as one layer per column of
+   the series, each marked with the layer it came from (`::series-of`),
+   so `join-series-parts` can put the columns that land in one cell back
+   together. Any other layer, as a vector of itself. A series added to a
+   composite is placed as its one-column layers are."
+  [layer]
+  (if-let [k (first (filter #(resolve/series-columns (get-in layer [:mapping %])) [:x :y]))]
+    (let [v (get-in layer [:mapping k])]
+      (mapv (fn [col] (assoc-in (assoc layer ::series-of {:layer layer :axis k})
+                                [:mapping k] col))
+            (resolve/series-columns v)))
+    [layer]))
+
+(defn- join-series-parts
+  "`layers` with the parts of each series (`series-parts`) that stand
+   next to each other joined back into one layer: the layer as written
+   where all its columns are there, a series of the columns there where
+   several are, and the one-column layer where one is."
+  [layers]
+  (vec (mapcat (fn [run]
+                 (let [{:keys [layer axis]} (::series-of (first run))]
+                   (if-not layer
+                     run
+                     (let [cols (mapv #(get-in % [:mapping axis]) run)
+                           v (get-in layer [:mapping axis])]
+                       (cond
+                         (= cols (resolve/series-columns v)) [layer]
+                         (next cols) [(assoc-in layer [:mapping axis]
+                                                (if (map? v) (assoc v :series cols) cols))]
+                         :else [(dissoc (first run) ::series-of)])))))
+               (partition-by #(some-> % ::series-of :layer) layers))))
+
 (defn fit-layers
   "A composite whose layers are fitted to its cells, as above. Returned
    unchanged where every layer fits every cell it reaches.
@@ -5290,7 +5356,10 @@
      pose
      (let [m (merge-mappings inherited (:mapping pose))
            data (or (:data pose) data)
-           layers (vec (:layers pose))
+           ;; A series is fitted column by column, as its one-column
+           ;; layers are, and its columns that land in one cell are drawn
+           ;; there as one series.
+           layers (vec (mapcat series-parts (:layers pose)))
            entries (vec (leaf-entries (dissoc pose :mapping) m {} []))
            fits (vec (for [e entries
                            :let [cell-mapping (cell-panel-mapping e data)]]
@@ -5325,19 +5394,21 @@
                                       layer col-names))]
                    (throw (ex-info (layer-fits-no-cell-message layer clashes entries)
                                    {:layer-type (:layer-type layer)
-                                    :mapping (:mapping layer)
+                                    ;; The layer as written, for a column
+                                    ;; of its series.
+                                    :mapping (:mapping (or (:layer (::series-of layer)) layer))
                                     :clashes clashes})))))
            kept (vec (for [row fits]
                        (vec (keep-indexed (fn [i f] (when (or f (not (fit-somewhere i))) (layers i)))
                                           row))))
            changed? (and (seq layers) (some #(not= (count %) (count layers)) kept))
            pose' (if-not changed?
-                   pose
+                   (cond-> pose (some ::series-of layers) (assoc :layers (join-series-parts layers)))
                    (reduce (fn [p [e ls]]
                              (update-in p (vec (interleave (repeat :poses) (:path e)))
                                         (fn [leaf]
                                           (cond
-                                            (seq ls) (update leaf :layers #(into (vec ls) %))
+                                            (seq ls) (update leaf :layers #(into (join-series-parts ls) %))
                                             ;; Nothing to draw, and nothing to infer
                                             ;; from: an empty cell, as `pj/arrange`
                                             ;; marks a nil one -- and marked as not
