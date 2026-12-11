@@ -198,6 +198,10 @@
 ;; panels where that data has the facet's column, and draws data without
 ;; the column whole in every panel -- see
 ;; [Core Concepts](./plotje_book.core_concepts.html#panels).
+;; A pose's `:where` filters a layer's own `:data` the same way, where
+;; that data has the filter's column. To draw every row behind a few
+;; highlighted ones, put every row on the pose and the few on a layer's
+;; `:data`, as [Label marks](#label-marks) does.
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width {:alpha 0.3})
@@ -212,7 +216,11 @@
          ;; Faceted by species, the pose's rows are divided among three
          ;; panels and the layer's two rows are drawn in each of them.
          (= (+ 150 (* 3 2))
-            (:points (pj/svg-summary (pj/facet v :species))))))])
+            (:points (pj/svg-summary (pj/facet v :species))))
+         ;; Under a `:where`, the pose keeps setosa's rows and the
+         ;; layer's two rows, which have no :species, are drawn whole.
+         (= (+ 50 2)
+            (:points (pj/svg-summary (pj/pose v {:where {:species "setosa"}}))))))])
 
 ;; ### An annotation arrow
 ;;

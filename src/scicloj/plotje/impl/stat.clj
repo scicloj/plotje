@@ -255,6 +255,47 @@
                         (cond-> {:stat stat-name :column col :column-type col-type}
                           dt (assoc :convert-to dt))))))))
 
+(defn numeric-axes
+  "The axes `draft-layer`'s stat reads as numbers, in the order it checks
+   them, each with the name its error gives the stat: `[[:x :loess] [:y
+   :loess]]` for a smooth, the value axis alone for a boxplot or a
+   violin -- `:y`, or `:x` where only `:y` is categorical. Empty for a
+   stat that reads a column of either type.
+
+   The stats' own check (`validate-numeric-columns`) and the cells a
+   composite's layer is left out of (`unreadable-columns`) both read
+   it, so the two cannot disagree about which stat reads numbers where."
+  [{:keys [stat x-type y-type]}]
+  (let [value-axis (if (and (= y-type :categorical) (not= x-type :categorical)) :x :y)]
+    (case stat
+      :bin [[:x :bin]]
+      :linear-model [[:x :linear-model] [:y :linear-model]]
+      :loess [[:x :loess] [:y :loess]]
+      :density [[:x :kde]]
+      :boxplot [[value-axis :boxplot]]
+      :violin [[value-axis :violin]]
+      :summary [[:y :summary]]
+      :bin2d [[:x :bin2d] [:y :bin2d]]
+      :density-2d [[:x :kde2d] [:y :kde2d]]
+      [])))
+
+(defn- validate-numeric-columns
+  "Report the first column `draft-layer`'s stat reads as numbers
+   (`numeric-axes`) and cannot read (`validate-numeric-column`)."
+  [draft-layer]
+  (doseq [[axis stat-name] (numeric-axes draft-layer)]
+    (validate-numeric-column draft-layer axis stat-name)))
+
+(defn unreadable-columns
+  "The columns of a resolved draft layer that its stat reads as numbers
+   and cannot read, as `{axis column}`: those `validate-numeric-columns`
+   reports. Empty where the stat can compute."
+  [draft-layer]
+  (into {}
+        (for [[axis _] (numeric-axes draft-layer)
+              :when (= :categorical (get draft-layer (if (= axis :x) :x-type :y-type)))]
+          [axis (get draft-layer axis)])))
+
 (defn- min-adjacent-gap
   "Smallest gap between adjacent distinct values, or nil when fewer than two
    distinct values exist. Used to size bars on a numeric/temporal axis where
@@ -836,7 +877,7 @@
           (range n-bins))))
 
 (defmethod compute-stat :bin [{:keys [data x x-type group cfg normalize] :as draft-layer}]
-  (validate-numeric-column draft-layer :x :bin)
+  (validate-numeric-columns draft-layer)
   (when-let [b (:bins draft-layer)]
     (when-not (and (number? b) (pos? b))
       (throw (ex-info (str ":bins must be a positive number, got: " (pr-str b))
@@ -1170,8 +1211,7 @@
           log-y? (back [:y1 :y2 :ys :ymins :ymaxs]))))))
 
 (defmethod compute-stat :linear-model [{:keys [data x y group cfg] :as draft-layer}]
-  (validate-numeric-column draft-layer :x :linear-model)
-  (validate-numeric-column draft-layer :y :linear-model)
+  (validate-numeric-columns draft-layer)
   (let [se (:confidence-band draft-layer)
         level (or (:level draft-layer) 0.95)
         n-grid (or (:se-n-grid (or cfg defaults/defaults)) 80)
@@ -1378,8 +1418,7 @@
         {:xs grid-xs :ys grid-ys :ymins ymins :ymaxs ymaxs}))))
 
 (defmethod compute-stat :loess [{:keys [data x y group cfg] :as draft-layer}]
-  (validate-numeric-column draft-layer :x :loess)
-  (validate-numeric-column draft-layer :y :loess)
+  (validate-numeric-columns draft-layer)
   (let [se (:confidence-band draft-layer)
         level (or (:level draft-layer) 0.95)
         clean (drawable-rows draft-layer data [x y])
@@ -1522,7 +1561,7 @@
      {:xs grid-xs :ys grid-ys})))
 
 (defmethod compute-stat :density [draft-layer]
-  (validate-numeric-column draft-layer :x :kde)
+  (validate-numeric-columns draft-layer)
   (let [{:keys [data x group cfg]} draft-layer
         log-x? (log-axis? draft-layer :x-scale)
         ;; On a log axis the kernel is applied to the base-10 logarithm,
@@ -1689,13 +1728,10 @@
      :outliers (vec outliers)}))
 
 (defmethod compute-stat :boxplot [draft-layer]
-  ;; The numeric axis is validated as for a violin -- y in vertical
-  ;; orientation, x in horizontal. Two categorical columns failed with
-  ;; a cast exception.
-  (let [num-axis (if (and (= (:y-type draft-layer) :categorical)
-                          (not= (:x-type draft-layer) :categorical))
-                   :x :y)]
-    (validate-numeric-column draft-layer num-axis :boxplot))
+  ;; The value axis is validated -- y in vertical orientation, x in
+  ;; horizontal (`numeric-axes`). Two categorical columns failed with a
+  ;; cast exception.
+  (validate-numeric-columns draft-layer)
   (let [result (per-category-stat draft-layer 1
                                   [:median :q1 :q3 :whisker-lo :whisker-hi :outliers]
                                   (fn [y-col cat cc]
@@ -1712,11 +1748,9 @@
 ;; ---- Violin ----
 
 (defmethod compute-stat :violin [draft-layer]
-  ;; Validate the numeric axis -- y in vertical orientation, x in horizontal.
-  (let [num-axis (if (and (= (:y-type draft-layer) :categorical)
-                          (not= (:x-type draft-layer) :categorical))
-                   :x :y)]
-    (validate-numeric-column draft-layer num-axis :violin))
+  ;; Validate the value axis -- y in vertical orientation, x in
+  ;; horizontal (`numeric-axes`).
+  (validate-numeric-columns draft-layer)
   (let [{:keys [cfg]} draft-layer
         ;; 80 rather than the density's 512: a violin compresses the
         ;; density onto a narrow band, so the same grid buys far less
@@ -1768,7 +1802,7 @@
 ;; ---- Summary (mean +/- SE per category) ----
 
 (defmethod compute-stat :summary [{:keys [data x y x-type group] :as draft-layer}]
-  (validate-numeric-column draft-layer :y :summary)
+  (validate-numeric-columns draft-layer)
   (let [log-y? (log-axis? draft-layer :y-scale)
         ;; On a log axis the mean and its standard error are taken of the
         ;; base-10 logarithms, and read back as data values below.
@@ -1810,8 +1844,7 @@
          :y-domain [y-min y-max]}))))
 
 (defmethod compute-stat :bin2d [{:keys [data x y cfg] :as draft-layer}]
-  (validate-numeric-column draft-layer :x :bin2d)
-  (validate-numeric-column draft-layer :y :bin2d)
+  (validate-numeric-columns draft-layer)
   (let [cfg (or cfg defaults/defaults)
         log-x? (log-axis? draft-layer :x-scale)
         log-y? (log-axis? draft-layer :y-scale)
@@ -1865,8 +1898,7 @@
          :fill-range [0 max-count]}))))
 
 (defmethod compute-stat :density-2d [{:keys [data x y cfg] :as draft-layer}]
-  (validate-numeric-column draft-layer :x :kde2d)
-  (validate-numeric-column draft-layer :y :kde2d)
+  (validate-numeric-columns draft-layer)
   (let [cfg (or cfg defaults/defaults)
         log-x? (log-axis? draft-layer :x-scale)
         log-y? (log-axis? draft-layer :y-scale)

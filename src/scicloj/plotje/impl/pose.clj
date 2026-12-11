@@ -5339,6 +5339,48 @@
                          :else [(dissoc (first run) ::series-of)])))))
                (partition-by #(some-> % ::series-of :layer) layers))))
 
+(defn- stat-unreadable-columns
+  "The columns `layer`'s stat reads as numbers and cannot read, in a
+   cell with the panel mapping `cell-mapping` and the data `data`, as
+   `{axis column}` (`stat/unreadable-columns`). The columns' types are
+   read as the plan reads them (`resolve/column-type`), with its
+   messages held back: the plan prints them."
+  [cell-mapping layer data]
+  (let [lt (:layer-type layer)
+        info (when (and (keyword? lt) (not= :infer lt))
+               (try (resolve-layer-type-info lt) (catch Exception _ nil)))
+        m (merge-mappings cell-mapping (:mapping layer))
+        st (:stat (merge info (:mapping layer) (select-keys layer [:stat])))]
+    (when (and data (seq (stat/numeric-axes {:stat st})))
+      (binding [*out* (java.io.StringWriter.)]
+        (try
+          (let [ds (coerce-dataset data)
+                types (into {} (for [k [:x :y]]
+                                 [k (when (some? (get m k)) (resolve/column-type ds m k))]))]
+            (not-empty (stat/unreadable-columns {:stat st
+                                                 :x-type (:x types) :y-type (:y types)
+                                                 :x (mapping-source (:x m))
+                                                 :y (mapping-source (:y m))})))
+          (catch Exception _ nil))))))
+
+(defn- report-unread-by-stat!
+  "A Note for each layer left out of the cells whose column its stat
+   cannot read (`fit-layers`). `left-out` is a vector of `[layer
+   columns]`."
+  [left-out]
+  (doseq [[layer cols] left-out]
+    (println (str "Note: " (let [lt (:layer-type layer)]
+                             (if (keyword? lt) (str "pj/lay-" (name lt)) "a layer"))
+                  " is not drawn in the panels that draw "
+                  (str/join " or " (map pr-str cols))
+                  ": its stat, "
+                  (:stat (merge (try (resolve-layer-type-info (:layer-type layer))
+                                     (catch Exception _ nil))
+                                (:mapping layer) (select-keys layer [:stat])))
+                  ", computes from numbers, and "
+                  (if (next cols) "those columns are" "that column is")
+                  " categorical. It is drawn in the other panels."))))
+
 (defn fit-layers
   "A composite whose layers are fitted to its cells, as above. Returned
    unchanged where every layer fits every cell it reaches.
@@ -5348,7 +5390,15 @@
    where it leaves some cell with no layer drawing that cell's own
    columns: the facet's column would be drawn nowhere. Beside layers
    that fit every cell it is drawn in every cell, as a column shown in
-   each panel for comparison."
+   each panel for comparison.
+
+   A layer is not drawn in a cell whose column its stat reads as numbers
+   and cannot read (`stat-unreadable-columns`), where it is drawn in
+   another cell, and a Note names those columns. A cell left without a
+   layer this way is one no layer reaches, so the draft chooses a layer
+   for it there, as `pj/elaborate` does. Where the stat can read no
+   cell's columns, the layer is placed by its columns alone, and the
+   stat reports its error when it is planned."
   ([pose] (fit-layers pose {} nil))
   ([pose inherited] (fit-layers pose inherited nil))
   ([pose inherited data]
@@ -5361,9 +5411,31 @@
            ;; there as one series.
            layers (vec (mapcat series-parts (:layers pose)))
            entries (vec (leaf-entries (dissoc pose :mapping) m {} []))
-           fits (vec (for [e entries
-                           :let [cell-mapping (cell-panel-mapping e data)]]
+           cell-mappings (mapv #(cell-panel-mapping % data) entries)
+           fits (vec (for [cell-mapping cell-mappings]
                        (mapv #(layer-fits-cell? cell-mapping %) layers)))
+           ;; The cells each layer fits whose column its stat cannot
+           ;; read, as `{axis column}`.
+           unread (vec (for [[e cell-mapping row] (map vector entries cell-mappings fits)]
+                         (mapv (fn [f l]
+                                 (when f
+                                   (stat-unreadable-columns cell-mapping l
+                                                            (or (:data l) (:data (:leaf e)) data))))
+                               row layers)))
+           readable-somewhere (set (for [[row urow] (map vector fits unread)
+                                         [i f] (map-indexed vector row)
+                                         :when (and f (not (urow i)))]
+                                     i))
+           left-out (vec (for [i (range (count layers))
+                               :when (readable-somewhere i)
+                               :let [cols (distinct (mapcat #(vals ((nth unread %) i))
+                                                            (range (count fits))))]
+                               :when (seq cols)]
+                           [(or (:layer (::series-of (layers i))) (layers i)) cols]))
+           _ (report-unread-by-stat! left-out)
+           fits (vec (for [[row urow] (map vector fits unread)]
+                       (vec (map-indexed (fn [i f] (and f (not (and (readable-somewhere i) (urow i)))))
+                                         row))))
            fit-somewhere (set (for [row fits [i f] (map-indexed vector row) :when f] i))
            _ (doseq [[i layer] (map-indexed vector layers)
                      :when (not (fit-somewhere i))]

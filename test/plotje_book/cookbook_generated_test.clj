@@ -103,8 +103,8 @@
    :value
    (map
     (fn*
-     [p1__119468#]
-     (+ 100.0 (* 30.0 (Math/sin (* (double p1__119468#) 0.12)))))
+     [p1__11193#]
+     (+ 100.0 (* 30.0 (Math/sin (* (double p1__11193#) 0.12)))))
     (range 52))}))
 
 
@@ -148,14 +148,14 @@
   {:task ["Design" "Build" "Test" "Ship"],
    :start
    (mapv
-    (fn* [p1__119469#] (.toInstant p1__119469#))
+    (fn* [p1__11194#] (.toInstant p1__11194#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-15T00:00:00.000-00:00"
      #inst "2024-04-15T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__119470#] (.toInstant p1__119470#))
+    (fn* [p1__11195#] (.toInstant p1__11195#))
     [#inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-20T00:00:00.000-00:00"
      #inst "2024-04-15T00:00:00.000-00:00"
@@ -211,17 +211,17 @@
       baselines
       (->>
        shapes
-       (filter (fn* [p1__119471#] (= :polygon (first p1__119471#))))
-       (map (fn* [p1__119472#] (reduce max (ys p1__119472#)))))
+       (filter (fn* [p1__11196#] (= :polygon (first p1__11196#))))
+       (map (fn* [p1__11197#] (reduce max (ys p1__11197#)))))
       grid-heights
       (->>
        shapes
-       (filter (fn* [p1__119473#] (= :polyline (first p1__119473#))))
+       (filter (fn* [p1__11198#] (= :polyline (first p1__11198#))))
        (map ys)
        (filter
         (fn*
-         [p1__119474#]
-         (and (= 2 (count p1__119474#)) (apply = p1__119474#))))
+         [p1__11199#]
+         (and (= 2 (count p1__11199#)) (apply = p1__11199#))))
        (map first))]
      (and
       (= 3 (count baselines))
@@ -229,7 +229,7 @@
        (fn
         [b]
         (some
-         (fn* [p1__119475#] (< (abs (- b p1__119475#)) 0.1))
+         (fn* [p1__11200#] (< (abs (- b p1__11200#)) 0.1))
          grid-heights))
        baselines))))
    v26_l134)))
@@ -274,7 +274,7 @@
 
 
 (def
- v36_l202
+ v36_l206
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:alpha 0.3})
@@ -287,7 +287,7 @@
 
 
 (deftest
- t37_l209
+ t37_l213
  (is
   ((fn
     [v]
@@ -295,12 +295,16 @@
      (= 152 (:points (pj/svg-summary v)))
      (=
       (+ 150 (* 3 2))
-      (:points (pj/svg-summary (pj/facet v :species))))))
-   v36_l202)))
+      (:points (pj/svg-summary (pj/facet v :species))))
+     (=
+      (+ 50 2)
+      (:points
+       (pj/svg-summary (pj/pose v {:where {:species "setosa"}}))))))
+   v36_l206)))
 
 
 (def
- v39_l226
+ v39_l234
  (->
   {:violation ["Meter" "Over time" "Parking" "Bus zone"],
    :tickets [462 181 92 30]}
@@ -311,7 +315,7 @@
 
 
 (deftest
- t40_l233
+ t40_l241
  (is
   ((fn
     [v]
@@ -321,11 +325,11 @@
       (= 5 (:polygons s))
       (= 1 (:lines s))
       (contains? (set (:texts s)) "Parking ends a tier"))))
-   v39_l226)))
+   v39_l234)))
 
 
 (def
- v42_l244
+ v42_l252
  (def
   experiment
   {:condition ["A" "B" "C" "D"],
@@ -335,7 +339,7 @@
 
 
 (def
- v43_l250
+ v43_l258
  (->
   experiment
   (pj/lay-point :condition :mean {:size 5})
@@ -343,18 +347,18 @@
 
 
 (deftest
- t44_l254
+ t44_l262
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 12 (:lines s)))))
-   v43_l250)))
+   v43_l258)))
 
 
 (def
- v46_l262
+ v46_l270
  (->
   experiment
   (pj/lay-lollipop :condition :mean)
@@ -362,18 +366,18 @@
 
 
 (deftest
- t47_l266
+ t47_l274
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:points s)) (= 16 (:lines s)))))
-   v46_l262)))
+   v46_l270)))
 
 
 (def
- v49_l274
+ v49_l282
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :species :sepal-length {:alpha 0.3, :jitter true})
@@ -381,18 +385,18 @@
 
 
 (deftest
- t50_l278
+ t50_l286
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 153 (:points s)) (= 3 (:lines s)))))
-   v49_l274)))
+   v49_l282)))
 
 
 (def
- v52_l286
+ v52_l294
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :total-bill :tip {:color :smoker})
@@ -405,7 +409,7 @@
 
 
 (deftest
- t53_l294
+ t53_l302
  (is
   ((fn
     [v]
@@ -415,11 +419,11 @@
       (pos? (:points s))
       (= 2 (:lines s))
       (some #{"Tipping Behavior"} (:texts s)))))
-   v52_l286)))
+   v52_l294)))
 
 
 (def
- v55_l306
+ v55_l314
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -429,18 +433,18 @@
 
 
 (deftest
- t56_l312
+ t56_l320
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:points s)) (pos? (:lines s)))))
-   v55_l306)))
+   v55_l314)))
 
 
 (def
- v58_l321
+ v58_l329
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:color :sex})
@@ -448,12 +452,12 @@
 
 
 (deftest
- t59_l325
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v58_l321)))
+ t59_l333
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v58_l329)))
 
 
 (def
- v60_l327
+ v60_l335
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:position :stack, :color :sex})
@@ -461,12 +465,12 @@
 
 
 (deftest
- t61_l331
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v60_l327)))
+ t61_l339
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v60_l335)))
 
 
 (def
- v63_l338
+ v63_l346
  (def
   daily-temps
   {:day (range 1 15),
@@ -474,7 +478,7 @@
 
 
 (def
- v64_l342
+ v64_l350
  (->
   daily-temps
   (pj/lay-step :day :temp {:color "#2196F3"})
@@ -483,7 +487,7 @@
 
 
 (deftest
- t65_l347
+ t65_l355
  (is
   ((fn
     [v]
@@ -494,11 +498,11 @@
       (pos? (:points s))
       (contains? (:colors s) "rgb(33,150,243)")
       (contains? (:sizes s) 3.0))))
-   v64_l342)))
+   v64_l350)))
 
 
 (def
- v67_l358
+ v67_l366
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point
@@ -509,18 +513,18 @@
 
 
 (deftest
- t68_l362
+ t68_l370
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (pos? (:points s)) (pos? (:lines s)))))
-   v67_l358)))
+   v67_l366)))
 
 
 (def
- v70_l376
+ v70_l384
  (def
   longest-per-species
   (->
@@ -531,11 +535,11 @@
    tc/ungroup)))
 
 
-(def v71_l383 longest-per-species)
+(def v71_l391 longest-per-species)
 
 
 (def
- v72_l385
+ v72_l393
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:size 3, :color "#bbbbbb"})
@@ -555,7 +559,7 @@
 
 
 (deftest
- t73_l394
+ t73_l402
  (is
   ((fn
     [v]
@@ -568,11 +572,11 @@
        #{"versicolor" "setosa" "virginica"}
        (set
         (filter #{"versicolor" "setosa" "virginica"} (:texts s)))))))
-   v72_l385)))
+   v72_l393)))
 
 
 (def
- v75_l412
+ v75_l420
  (def
   species-share
   {:species ["setosa" "versicolor" "virginica"],
@@ -580,7 +584,7 @@
 
 
 (def
- v76_l416
+ v76_l424
  (->
   species-share
   (pj/lay-bar :species :percent {:color "#a6cee3"})
@@ -589,7 +593,7 @@
 
 
 (deftest
- t77_l421
+ t77_l429
  (is
   ((fn
     [fr]
@@ -601,14 +605,14 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__119476#] (= :text (:mark p1__119476#))))
+       (filter (fn* [p1__11201#] (= :text (:mark p1__11201#))))
        first)]
      (= :right (-> text-layer :style :align-x))))
-   v76_l416)))
+   v76_l424)))
 
 
 (def
- v79_l442
+ v79_l450
  (->
   (rdatasets/datasets-iris)
   (pj/lay-bar :species)
@@ -616,7 +620,7 @@
 
 
 (deftest
- t80_l446
+ t80_l454
  (is
   ((fn
     [fr]
@@ -628,16 +632,16 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__119477#] (= :text (:mark p1__119477#))))
+      (filter (fn* [p1__11202#] (= :text (:mark p1__11202#))))
       first
       :groups
       first
       :labels)))
-   v79_l442)))
+   v79_l450)))
 
 
 (def
- v82_l468
+ v82_l476
  (->
   {:sex ["male" "male" "female" "female"],
    :species ["cat" "dog" "cat" "dog"],
@@ -648,7 +652,7 @@
 
 
 (deftest
- t83_l475
+ t83_l483
  (is
   ((fn
     [fr]
@@ -660,16 +664,16 @@
        [mark]
        (->>
         layers
-        (filter (fn* [p1__119478#] (= mark (:mark p1__119478#))))
+        (filter (fn* [p1__11203#] (= mark (:mark p1__11203#))))
         first
         :groups
         (mapv (juxt :label :dodge-idx))))]
      (= (groups :rect) (groups :text))))
-   v82_l468)))
+   v82_l476)))
 
 
 (def
- v85_l493
+ v85_l501
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -680,18 +684,18 @@
 
 
 (deftest
- t86_l500
+ t86_l508
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:points s)))))
-   v85_l493)))
+   v85_l501)))
 
 
 (def
- v88_l511
+ v88_l519
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -702,7 +706,7 @@
 
 
 (deftest
- t89_l518
+ t89_l526
  (is
   ((fn
     [v]
@@ -714,16 +718,16 @@
       [_ _ w h]
       (:drawing-area (:frames panel))]
      (and (pos? (:points s)) (= 3 (:lines s)) (> w h))))
-   v88_l511)))
+   v88_l519)))
 
 
 (def
- v91_l531
+ v91_l539
  (->
   {:x (range 20),
    :y
-   (map (fn* [p1__119479#] (Math/sin (/ p1__119479# 3.0))) (range 20)),
-   :change (map (fn* [p1__119480#] (- p1__119480# 10)) (range 20))}
+   (map (fn* [p1__11204#] (Math/sin (/ p1__11204# 3.0))) (range 20)),
+   :change (map (fn* [p1__11205#] (- p1__11205# 10)) (range 20))}
   (pj/lay-point :x :y {:color :change})
   (pj/options
    {:color-range :diverging,
@@ -732,18 +736,18 @@
 
 
 (deftest
- t92_l539
+ t92_l547
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 20 (:points s)))))
-   v91_l531)))
+   v91_l539)))
 
 
 (def
- v94_l547
+ v94_l555
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -753,18 +757,18 @@
 
 
 (deftest
- t95_l553
+ t95_l561
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 3 (:lines s)) (= 3 (:polygons s)))))
-   v94_l547)))
+   v94_l555)))
 
 
 (def
- v97_l562
+ v97_l570
  (def
   iris-sepal
   (->
@@ -774,7 +778,7 @@
 
 
 (def
- v98_l567
+ v98_l575
  (def
   iris-petal
   (->
@@ -784,14 +788,14 @@
 
 
 (def
- v99_l572
+ v99_l580
  (pj/arrange
   [iris-sepal iris-petal]
   {:title "Iris Dashboard", :cols 2}))
 
 
 (deftest
- t100_l575
+ t100_l583
  (is
   ((fn
     [v]
@@ -800,11 +804,11 @@
      (every?
       (set (:texts (pj/svg-summary v)))
       ["Iris Dashboard" "Sepal" "Petal"])))
-   v99_l572)))
+   v99_l580)))
 
 
 (def
- v102_l588
+ v102_l596
  (def
   top-cities
   {:city ["Tokyo" "Delhi" "Shanghai" "São Paulo" "Mumbai"],
@@ -813,7 +817,7 @@
 
 
 (def
- v103_l593
+ v103_l601
  (->
   top-cities
   (pj/lay-point :area :population)
@@ -822,7 +826,7 @@
 
 
 (deftest
- t104_l598
+ t104_l606
  (is
   ((fn
     [v]
@@ -831,11 +835,11 @@
      (and
       (= 5 (:points s))
       (every? (set (:texts s)) ["Tokyo" "Delhi"]))))
-   v103_l593)))
+   v103_l601)))
 
 
 (def
- v106_l633
+ v106_l641
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -844,18 +848,18 @@
 
 
 (deftest
- t107_l638
+ t107_l646
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:lines s)))))
-   v106_l633)))
+   v106_l641)))
 
 
 (def
- v109_l651
+ v109_l659
  (->
   (rdatasets/datasets-iris)
   (pj/lay-histogram :sepal-length)
@@ -867,12 +871,12 @@
 
 
 (deftest
- t110_l657
- (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v109_l651)))
+ t110_l665
+ (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v109_l659)))
 
 
 (def
- v112_l666
+ v112_l674
  (->
   (rdatasets/datasets-iris)
   (pj/lay-histogram :sepal-length)
@@ -881,18 +885,18 @@
 
 
 (deftest
- t113_l671
+ t113_l679
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:lines s)) (pos? (:visible-tiles s)))))
-   v112_l666)))
+   v112_l674)))
 
 
 (def
- v115_l684
+ v115_l692
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length)
@@ -904,7 +908,7 @@
 
 
 (deftest
- t116_l690
+ t116_l698
  (is
   ((fn
     [fr]
@@ -917,25 +921,25 @@
       (< (top fr) 0.5)
       (= (top fr) (top bare))
       (<= 2 (top (pj/lay-rule-h bare {:y-intercept 2}))))))
-   v115_l684)))
+   v115_l692)))
 
 
 (def
- v118_l714
+ v118_l722
  (def
   life-tracks
   (->
    (rdatasets/gapminder-gapminder)
    (tc/select-rows
     (fn*
-     [p1__119481#]
+     [p1__11206#]
      (#{"Cambodia" "Botswana" "Japan" "Rwanda" "China"}
-      (:country p1__119481#))))
+      (:country p1__11206#))))
    (tc/select-columns [:country :year :life-exp]))))
 
 
 (def
- v119_l720
+ v119_l728
  (->
   life-tracks
   (pj/lay-line :year :life-exp {:color :country})
@@ -944,12 +948,12 @@
 
 
 (deftest
- t120_l725
- (is ((fn [v] (= 5 (:lines (pj/svg-summary v)))) v119_l720)))
+ t120_l733
+ (is ((fn [v] (= 5 (:lines (pj/svg-summary v)))) v119_l728)))
 
 
 (def
- v122_l735
+ v122_l743
  (->
   life-tracks
   (pj/lay-line :year :life-exp {:color :country})
@@ -957,7 +961,7 @@
    {:data
     (tc/select-rows
      life-tracks
-     (fn* [p1__119482#] (= 2007 (:year p1__119482#)))),
+     (fn* [p1__11207#] (= 2007 (:year p1__11207#)))),
     :x :year,
     :y :life-exp,
     :text :country,
@@ -971,7 +975,7 @@
 
 
 (deftest
- t123_l744
+ t123_l752
  (is
   ((fn
     [v]
@@ -982,15 +986,15 @@
       (every?
        (set (:texts s))
        ["Rwanda" "Cambodia" "China" "Japan" "Botswana"]))))
-   v122_l735)))
+   v122_l743)))
 
 
 (def
- v125_l761
+ v125_l769
  (->
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
-   (fn* [p1__119483#] (= "Rwanda" (:country p1__119483#))))
+   (fn* [p1__11208#] (= "Rwanda" (:country p1__11208#))))
   (pj/lay-line :year :life-exp {:color "#4477aa"})
   (pj/lay-point
    {:data {:year [1992], :life-exp [23.599]},
@@ -1022,7 +1026,7 @@
 
 
 (deftest
- t126_l777
+ t126_l785
  (is
   ((fn
     [v]
@@ -1035,11 +1039,11 @@
         "Rwanda, 1952-2007"])
       (= 1 (:points s))
       (= 5 (-> v pj/plan :panels first :layers count)))))
-   v125_l761)))
+   v125_l769)))
 
 
 (def
- v128_l812
+ v128_l820
  (def
   life-history
   (->
@@ -1048,12 +1052,12 @@
 
 
 (def
- v129_l816
+ v129_l824
  (def
   ends-highest
   (->
    life-history
-   (tc/select-rows (fn* [p1__119484#] (= 2007 (:year p1__119484#))))
+   (tc/select-rows (fn* [p1__11209#] (= 2007 (:year p1__11209#))))
    (tc/order-by :life-exp :desc)
    (tc/rows :as-maps)
    first
@@ -1061,7 +1065,7 @@
 
 
 (def
- v130_l824
+ v130_l832
  (def
   gained-most
   (->
@@ -1079,7 +1083,7 @@
 
 
 (def
- v132_l838
+ v132_l846
  (def
   sharpest-fall
   (->
@@ -1097,11 +1101,11 @@
    first)))
 
 
-(def v133_l850 [ends-highest gained-most sharpest-fall])
+(def v133_l858 [ends-highest gained-most sharpest-fall])
 
 
 (deftest
- t134_l852
+ t134_l860
  (is
   ((fn
     [[a b c]]
@@ -1111,18 +1115,18 @@
      (= "Rwanda" (:country c))
      (= 1992 (:year c))
      (< -21 (:fall c) -20)))
-   v133_l850)))
+   v133_l858)))
 
 
 (def
- v136_l863
+ v136_l871
  (let
   [named
    #{ends-highest gained-most (:country sharpest-fall)}
    chosen
    (tc/select-rows
     life-history
-    (fn* [p1__119485#] (named (:country p1__119485#))))]
+    (fn* [p1__11210#] (named (:country p1__11210#))))]
   (->
    life-history
    (pj/lay-line :year :life-exp {:group :country, :color "#d0d0d0"})
@@ -1132,7 +1136,7 @@
     {:data
      (tc/select-rows
       chosen
-      (fn* [p1__119486#] (= 2007 (:year p1__119486#)))),
+      (fn* [p1__11211#] (= 2007 (:year p1__11211#)))),
      :x :year,
      :y :life-exp,
      :text :country,
@@ -1175,7 +1179,7 @@
 
 
 (deftest
- t137_l887
+ t137_l895
  (is
   ((fn
     [v]
@@ -1185,17 +1189,17 @@
       (every? (set (:texts s)) ["Japan" "Oman" "Rwanda"])
       (some
        (fn*
-        [p1__119487#]
-        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__119487#))
+        [p1__11212#]
+        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__11212#))
        (:texts s))
       (some
-       (fn* [p1__119488#] (= "142 countries, 1952-2007" p1__119488#))
+       (fn* [p1__11213#] (= "142 countries, 1952-2007" p1__11213#))
        (:texts s)))))
-   v136_l863)))
+   v136_l871)))
 
 
 (def
- v139_l901
+ v139_l909
  (let
   [r
    (rng/rng :jdk 77)
@@ -1204,8 +1208,8 @@
    ys
    (map
     (fn*
-     [p1__119489#]
-     (+ (* 3 p1__119489#) 5 (* 2 (- (rng/drandom r) 0.5))))
+     [p1__11214#]
+     (+ (* 3 p1__11214#) 5 (* 2 (- (rng/drandom r) 0.5))))
     xs)]
   (->
    {:x xs, :y ys}
@@ -1215,7 +1219,7 @@
 
 
 (deftest
- t140_l912
+ t140_l920
  (is
   ((fn
     [v]
@@ -1225,11 +1229,11 @@
       (= 20 (:points s))
       (= 1 (:lines s))
       (some #{"Simulated: y = 3x + 5 + noise"} (:texts s)))))
-   v139_l901)))
+   v139_l909)))
 
 
 (deftest
- t141_l917
+ t141_l925
  (is
   ((fn
     [v]
@@ -1240,11 +1244,11 @@
       (zero? x1)
       (< (abs (- 5 y1)) 0.2)
       (< (abs (- 3 (/ (- y2 y1) (- x2 x1)))) 0.1))))
-   v139_l901)))
+   v139_l909)))
 
 
 (def
- v143_l938
+ v143_l946
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-point :bill-length-mm :bill-depth-mm {:color :species})
@@ -1252,18 +1256,18 @@
 
 
 (deftest
- t144_l942
+ t144_l950
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 342 (:points s)))))
-   v143_l938)))
+   v143_l946)))
 
 
 (def
- v146_l948
+ v146_l956
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/pose :bill-length-mm :bill-depth-mm {:color :species})
@@ -1273,18 +1277,18 @@
 
 
 (deftest
- t147_l954
+ t147_l962
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 342 (:points s)) (= 3 (:lines s)))))
-   v146_l948)))
+   v146_l956)))
 
 
 (deftest
- t148_l958
+ t148_l966
  (is
   ((fn
     [v]
@@ -1294,11 +1298,11 @@
        (-> v pj/plan :panels first :layers last :groups)
        (map (fn [{:keys [x1 y1 x2 y2]}] (/ (- y2 y1) (- x2 x1)))))]
      (and (= 3 (count slopes)) (every? pos? slopes))))
-   v146_l948)))
+   v146_l956)))
 
 
 (def
- v150_l976
+ v150_l984
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/pose :bill-length-mm :bill-depth-mm {:color :species})
@@ -1309,18 +1313,18 @@
 
 
 (deftest
- t151_l982
+ t151_l990
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 342 (:points s)) (= 1 (:lines s)))))
-   v150_l976)))
+   v150_l984)))
 
 
 (deftest
- t152_l986
+ t152_l994
  (is
   ((fn
     [v]
@@ -1330,11 +1334,11 @@
        (-> v pj/plan :panels first :layers last :groups)
        (map (fn [{:keys [x1 y1 x2 y2]}] (/ (- y2 y1) (- x2 x1)))))]
      (and (= 1 (count slopes)) (neg? (first slopes)))))
-   v150_l976)))
+   v150_l984)))
 
 
 (def
- v154_l1002
+ v154_l1010
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-bar :island {:color :species})
@@ -1342,18 +1346,18 @@
 
 
 (deftest
- t155_l1006
+ t155_l1014
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v154_l1002)))
+   v154_l1010)))
 
 
 (def
- v157_l1012
+ v157_l1020
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/pose :flipper-length-mm :body-mass-g {:color :species})
@@ -1363,18 +1367,18 @@
 
 
 (deftest
- t158_l1018
+ t158_l1026
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 342 (:points s)) (= 3 (:lines s)))))
-   v157_l1012)))
+   v157_l1020)))
 
 
 (def
- v160_l1024
+ v160_l1032
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-histogram :body-mass-g {:color :species})
@@ -1382,18 +1386,18 @@
 
 
 (deftest
- t161_l1028
+ t161_l1036
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v160_l1024)))
+   v160_l1032)))
 
 
 (def
- v163_l1036
+ v163_l1044
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :total-bill :tip {:color :smoker})
@@ -1406,18 +1410,18 @@
 
 
 (deftest
- t164_l1043
+ t164_l1051
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 244 (:points s)) (= 2 (:lines s)))))
-   v163_l1036)))
+   v163_l1044)))
 
 
 (def
- v166_l1049
+ v166_l1057
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:color :time})
@@ -1425,18 +1429,18 @@
 
 
 (deftest
- t167_l1053
+ t167_l1061
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v166_l1049)))
+   v166_l1057)))
 
 
 (def
- v169_l1059
+ v169_l1067
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:position :stack, :color :time})
@@ -1444,18 +1448,18 @@
 
 
 (deftest
- t170_l1063
+ t170_l1071
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v169_l1059)))
+   v169_l1067)))
 
 
 (def
- v172_l1069
+ v172_l1077
  (->
   (rdatasets/reshape2-tips)
   (pj/lay-bar :day {:color :sex})
@@ -1464,18 +1468,18 @@
 
 
 (deftest
- t173_l1074
+ t173_l1082
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v172_l1069)))
+   v172_l1077)))
 
 
 (def
- v175_l1082
+ v175_l1090
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :displ :hwy {:color :class})
@@ -1485,18 +1489,18 @@
 
 
 (deftest
- t176_l1088
+ t176_l1096
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 234 (:points s)) (pos? (:lines s)))))
-   v175_l1082)))
+   v175_l1090)))
 
 
 (def
- v178_l1094
+ v178_l1102
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :cty {:color :drv})
@@ -1504,18 +1508,18 @@
 
 
 (deftest
- t179_l1098
+ t179_l1106
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 234 (:points s)))))
-   v178_l1094)))
+   v178_l1102)))
 
 
 (def
- v181_l1104
+ v181_l1112
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-bar :drv)
@@ -1523,18 +1527,18 @@
 
 
 (deftest
- t182_l1108
+ t182_l1116
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (pos? (:polygons s)))))
-   v181_l1104)))
+   v181_l1112)))
 
 
 (def
- v184_l1129
+ v184_l1137
  (->
   (rdatasets/ggplot2-diamonds)
   (tc/random 500 {:seed 1, :repeat? false})
@@ -1543,12 +1547,12 @@
 
 
 (deftest
- t185_l1134
- (is ((fn [v] (= 500 (:points (pj/svg-summary v)))) v184_l1129)))
+ t185_l1142
+ (is ((fn [v] (= 500 (:points (pj/svg-summary v)))) v184_l1137)))
 
 
 (def
- v187_l1141
+ v187_l1149
  (->
   (rdatasets/ggplot2-diamonds)
   (pj/lay-point :carat :price {:color :cut, :alpha 0.3})
@@ -1557,14 +1561,14 @@
 
 
 (deftest
- t188_l1146
+ t188_l1154
  (is
   ((fn [v] (instance? java.awt.image.BufferedImage (pj/plot v)))
-   v187_l1141)))
+   v187_l1149)))
 
 
 (deftest
- t189_l1148
+ t189_l1156
  (is
   ((fn
     [_]
@@ -1584,11 +1588,11 @@
       (< 9000000 (size ".svg") 11000000)
       (< (size ".png") 1000000)
       (= 53940 (:points (pj/svg-summary pose))))))
-   v187_l1141)))
+   v187_l1149)))
 
 
 (def
- v191_l1176
+ v191_l1184
  (def
   quarterly-revenue
   (->
@@ -1601,27 +1605,27 @@
      :thousands-separator ","}))))
 
 
-(def v192_l1184 quarterly-revenue)
+(def v192_l1192 quarterly-revenue)
 
 
 (deftest
- t193_l1186
+ t193_l1194
  (is
-  ((fn [v] (.contains (pr-str (pj/plot v)) "rotate(-45")) v192_l1184)))
+  ((fn [v] (.contains (pr-str (pj/plot v)) "rotate(-45")) v192_l1192)))
 
 
-(def v195_l1193 (pj/options quarterly-revenue {:format :bufimg}))
+(def v195_l1201 (pj/options quarterly-revenue {:format :bufimg}))
 
 
 (deftest
- t196_l1195
+ t196_l1203
  (is
   ((fn [v] (instance? java.awt.image.BufferedImage (pj/plot v)))
-   v195_l1193)))
+   v195_l1201)))
 
 
 (def
- v198_l1203
+ v198_l1211
  (let
   [path (str (java.io.File/createTempFile "plotje-diamonds" ".png"))]
   (->
@@ -1633,9 +1637,9 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__119490#] (bit-and p1__119490# 255)) (vec bs))))))
+    (mapv (fn* [p1__11215#] (bit-and p1__11215# 255)) (vec bs))))))
 
 
 (deftest
- t199_l1213
- (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v198_l1203)))
+ t199_l1221
+ (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v198_l1211)))
