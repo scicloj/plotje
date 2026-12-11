@@ -91,3 +91,21 @@
              (quiet-plot (-> cells
                              (pj/lay-line :month :east)
                              (pj/lay-line :month :west))))))))
+
+(deftest a-split-series-lists-its-legend-as-written-test
+  (let [sales {:quarter ["Q1" "Q2" "Q3" "Q4"]
+               :revenue [120 150 140 190] :cost [90 100 115 120] :tax [20 25 22 30]}
+        cells (pj/arrange [(pj/pose sales :quarter :revenue) (pj/pose sales :quarter :cost)])
+        drawn (fn [v]
+                (let [s (atom nil)
+                      out (with-out-str (reset! s (pj/svg-summary v)))]
+                  {:out out
+                   :legend (filterv #{"revenue" "cost" "tax"} (:texts @s))}))]
+    (testing "the columns in the order of the series, not of the cells, and no warning"
+      (is (= {:out "" :legend ["revenue" "cost" "tax"]}
+             (drawn (pj/lay-line cells :quarter [:revenue :cost :tax])))))
+    (testing "a colour :domain written on the composite orders the legend"
+      (is (= {:out "" :legend ["tax" "cost" "revenue"]}
+             (drawn (-> cells
+                        (pj/lay-line :quarter [:revenue :cost :tax])
+                        (pj/scale :color {:domain [:tax :cost :revenue]}))))))))
