@@ -51,7 +51,18 @@
   (is (thrown-with-msg?
        clojure.lang.ExceptionInfo
        #"pj/lay was given :infer, which names no layer type"
-       (pj/lay (pj/pose (rdatasets/ggplot2-mpg) :class :hwy) :infer))))
+       (pj/lay (pj/pose (rdatasets/ggplot2-mpg) :class :hwy) :infer)))
+  (testing "a pose holding an :infer layer reports the same error, whoever wrote it"
+    (let [mpg (rdatasets/ggplot2-mpg)
+          leaf (-> mpg (pj/pose :class :hwy) (assoc :layers [{:layer-type :infer}]))
+          literal {:data mpg :mapping {:x :class :y :hwy} :layers [{:layer-type :infer}]}
+          root (-> (pj/arrange [(pj/pose mpg :class :hwy) (pj/pose mpg :displ :hwy)])
+                   (assoc :layers [{:layer-type :infer}]))]
+      (doseq [[f pose] [[pj/elaborate leaf] [pj/pose->draft leaf] [pj/plot literal] [pj/plot root]]]
+        (is (thrown-with-msg?
+             clojure.lang.ExceptionInfo
+             #"^A layer of the pose has the layer type :infer, which names no layer type"
+             (f pose)))))))
 
 (deftest arrangement-test
   (let [iris (rdatasets/datasets-iris)

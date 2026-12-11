@@ -801,7 +801,7 @@
 (declare prepare-pose pose-kind validate-pose-shape
          check-position-mapping check-column-ref-types
          check-explicit-mappings check-mapping-in-map-slot
-         check-bare-template! check-pose-mappings-consumed! pose-mapping-keys)
+         check-bare-template! check-no-infer-layer! check-pose-mappings-consumed! pose-mapping-keys)
 
 (defn- mapping-map?
   "True of a map that names aesthetics rather than holding columns of
@@ -969,6 +969,7 @@
   "`pose->draft`, inside one collection of column-type warnings."
   [pose]
   (expect-type pose pose? "pose" "pj/pose->draft")
+  (check-no-infer-layer! pose "pj/pose->draft")
   (check-bare-template! pose)
   (let [written pose
         pose (-> pose
@@ -2121,21 +2122,29 @@
                    structural)
       d (assoc :data (coerce-dataset d)))))
 
+(defn- infer-layer-type-error
+  "The error for `:infer` written as a layer type, which names none: the
+   data chooses one where a pose holds no layer, and `pj/elaborate` writes
+   the choice in. `pj/lay` and a pose holding such a layer report it alike
+   (`check-no-infer-layer!`), so the value means the same in either
+   spelling. `what` begins the sentence."
+  [what caller]
+  (ex-info (str what " :infer, which names no layer type."
+                " A pose that holds no layer draws the layer its data"
+                " chooses, so leave the layer out; or call pj/elaborate,"
+                " which writes the chosen layer into the pose, and add"
+                " layers after it, as in (-> pose pj/elaborate pj/lay-point).")
+           {:caller caller :layer-type :infer}))
+
 (defn- validate-lay-layer-type-key
   "Reject an unregistered layer-type keyword at the pj/lay gate so
    the user gets the same eager error that lay-* gives via :mark, and
-   `:infer`, which names no layer type: the data chooses one where a
-   pose holds no layer, and `pj/elaborate` writes the choice in. Maps
+   `:infer`, which names no layer type (`infer-layer-type-error`). Maps
    are the extension form (a layer-type entry produced by
    layer-type/lookup or hand-built by an extension author)."
   [layer-type-key]
   (when (= :infer layer-type-key)
-    (throw (ex-info (str "pj/lay was given :infer, which names no layer type."
-                         " A pose that holds no layer draws the layer its data"
-                         " chooses, so leave the layer out; or call pj/elaborate,"
-                         " which writes the chosen layer into the pose, and add"
-                         " layers after it, as in (-> pose pj/elaborate pj/lay-point).")
-                    {:caller "pj/lay" :layer-type :infer})))
+    (throw (infer-layer-type-error "pj/lay was given" "pj/lay")))
   (when (and (keyword? layer-type-key)
              (nil? (layer-type/lookup layer-type-key)))
     (let [registered (sort (keys (layer-type/registered)))]
@@ -3273,6 +3282,7 @@
    alone."
   [pose-or-data]
   (let [pose (->pose pose-or-data "pj/elaborate")]
+    (check-no-infer-layer! pose "pj/elaborate")
     (check-bare-template! pose "pj/elaborate")
     (pose/write-choices pose elaborate-layer)))
 
@@ -4634,6 +4644,15 @@
                         " as in (" lay " data"
                         (apply str (map #(str " " (pr-str %)) place)) ")."))))]
     (println msg)))
+
+(defn- check-no-infer-layer!
+  "Precondition for `pj/elaborate` and `pj/pose->draft`, beside
+   `check-bare-template!`: a layer written with the layer type `:infer`,
+   at any depth, reports the error `pj/lay` gives for it."
+  [fr caller]
+  (when (some (fn [node] (some #(= :infer (:layer-type %)) (:layers node)))
+              (tree-seq #(seq (:poses %)) :poses fr))
+    (throw (infer-layer-type-error "A layer of the pose has the layer type" caller))))
 
 (defn- check-bare-template!
   "Precondition for `pj/elaborate` and `pj/pose->draft` (and so for
