@@ -29,6 +29,7 @@ All notable changes to this project will be documented in this file. This change
 - A cell of an arrangement that names columns, with no data and no layer reaching it, reports the error a pose with no data and no layers reports. A layer reaching the cell draws a panel reading "no data".
 - `pj/draft->plan` reports an error for a draft layer with no `:mark`; `pj/elaborate` and `pj/pose->draft` choose a layer's type. On a draft written or edited by hand, write the `:mark`.
 - Drawing a pose that holds no layer warns about a mapping that the layer Plotje chooses for it does not read, as drawing the pose with that layer written does: `(pj/pose mpg {:x :displ :y :hwy :text :model})` names `:text`. Under `:strict` the warning is an error.
+- A panel of a facet over columns, or of `pj/matrix`, in which every layer drawn names its own `:x` or `:y` warns that the panel's column is not drawn, as a cell of `pj/arrange` and a single pose do.
 
 ### Fixed
 

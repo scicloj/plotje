@@ -881,8 +881,11 @@
         ;; layout and the leaf drafts read layer types rather than
         ;; predicting them.
         strip-mode (:strip-labels (defaults/resolve-config (:opts composite)))
+        composite (pose/fit-layers composite)
+        ;; Asked of the cells as the layers are fitted to them: a layer
+        ;; on a pose reaches every cell below it.
+        _ (pose/report-unread-positions! composite :leaves)
         composite (-> composite
-                      pose/fit-layers
                       pose/elaborate
                       (pose/infer-chrome strip-mode)
                       (pose/infer-nested-chrome strip-mode))

@@ -60,3 +60,31 @@
           c (pj/arrange [cell (pj/lay-point flowers :sepal-length :sepal-width)])]
       (is (= [:x :y] (mapv second (pose/unread-positions c))))
       (is (re-find #"a pose maps :x to :sepal-length" (with-out-str (pj/plan c)))))))
+
+(deftest a-cell-is-asked-about-the-layers-placed-in-it-test
+  ;; Read where the draft fits the layers to the cells: a layer that
+  ;; fits no cell is drawn in every cell, so the cells' own `:y` columns
+  ;; are not drawn. `names-another-column?` once kept the layer out of
+  ;; the check, and the warning went silent.
+  (let [hist (fn [v] (pj/lay-histogram v {:y nil}))
+        out (fn [v] (with-out-str (pj/plan v)))]
+    (testing "an arrangement: each cell's :y is named"
+      (let [o (out (hist (pj/arrange [(pj/pose flowers :sepal-length :sepal-width)
+                                      (pj/pose flowers :sepal-length :petal-width)])))]
+        (is (re-find #"Warning: a pose maps :y to :sepal-width, and every layer drawn on it names its own :y" o))
+        (is (re-find #"Warning: a pose maps :y to :petal-width" o))))
+    (testing "a facet over columns: the panel of the facet is named"
+      (let [o (out (hist (pj/facet (pj/pose flowers {:x :sepal-length})
+                                   {:y [:sepal-width :petal-width]})))]
+        (is (re-find #"Warning: a panel of the facet draws :sepal-width on :y, and every layer drawn on it names its own :y, so :sepal-width is not drawn" o))
+        (is (re-find #"a panel of the facet draws :petal-width on :y" o))))
+    (testing "a matrix of marginals, whose margin cells the layer fits, is not warned about"
+      (is (not (re-find #"is not drawn" (out (pj/matrix flowers [:sepal-length :sepal-width]))))))
+    (testing "a series reaching a cell draws the cell's column where it reads it"
+      (is (not (re-find #"is not drawn"
+                        (out (pj/lay-line (pj/arrange [(pj/pose flowers :sepal-length :sepal-width)
+                                                       (pj/pose flowers :sepal-length :petal-width)])
+                                          :sepal-length [:sepal-width :petal-width]))))))
+    (testing "a layer naming no column reaches each cell's columns"
+      (is (= "" (out (pj/lay-point (pj/arrange [(pj/pose flowers :sepal-length :sepal-width)
+                                                (pj/pose flowers :sepal-length :petal-width)]))))))))

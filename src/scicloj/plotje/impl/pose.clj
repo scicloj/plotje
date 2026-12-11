@@ -4005,12 +4005,22 @@
   layer-mapping)
 
 (defn unread-positions
-  "The `:x` and `:y` that a composite in `pose`'s tree writes in its own
-   `:mapping` and that no leaf below reads, because each leaf, or a pose
-   between, writes its own -- on its mapping, or on every one of its
-   layers, which is where a `lay-*` call naming columns keeps them.
-   Returns `[[path k] ...]`, `path` the composite's `:poses` indices from
-   the root."
+  "The `:x` and `:y` that a pose in `pose`'s tree writes in its own
+   `:mapping` and that nothing below it reads. Returns `[[path k] ...]`,
+   `path` the pose's `:poses` indices from the root.
+
+   - A composite's: where each cell, or a pose between, maps its own --
+     on its mapping, or on every one of its own layers, which is where a
+     `lay-*` call naming columns keeps them (Rule C6 in `pose_rules.clj`).
+     Read on the cells as written, before the layers of the poses above
+     are fitted into them: a facet over columns writes on its composite
+     the column its layers share, and those layers, fitted into the
+     cells, name that column themselves.
+   - A cell's: where every layer drawn on it names another column there.
+     Read on the tree `fit-layers` has placed the layers in, as the
+     draft draws it: a layer still on a pose reaches every cell below
+     that pose, and a cell no layer reaches draws a chosen one, which
+     reads the mapping."
   [pose]
   (letfn [(reaches? [node k]
             (cond (nil? node) false
@@ -4033,46 +4043,54 @@
                (mapcat (fn [i child]
                          (walk child (conj path i) (into above (:layers node))))
                        (range) (:poses node)))
-              ;; A leaf: the same question about its own mapping and the
-              ;; layers drawn on it -- its own, and those of the poses
-              ;; above it, which every cell below draws.
-              ;; A layer naming the column the leaf names draws it.
-              (let [layers (into (vec (remove #(names-another-column? (:mapping node) %) above))
-                                 (:layers node))]
+              ;; A cell: its own mapping and the layers drawn on it --
+              ;; its own, and those still on the poses above it. A layer
+              ;; naming the column the cell names draws it, and so does
+              ;; a layer whose series reads it.
+              (let [layers (into (vec above) (:layers node))]
                 (for [k [:x :y]
                       :let [col (mapping-source (get (:mapping node) k))]
                       :when (and (some? col)
                                  (seq layers)
-                                 (every? #(and (contains? (:mapping %) k)
-                                               (not= col (mapping-source (get (:mapping %) k))))
+                                 (every? #(let [v (get (:mapping %) k)]
+                                            (and (contains? (:mapping %) k)
+                                                 (not= col (mapping-source v))
+                                                 (not (some #{col} (resolve/series-columns v)))))
                                          layers))]
                   [path k]))))]
     (vec (walk pose [] []))))
 
 (defn report-unread-positions!
-  "Warn about an `:x` or `:y` written on a composite that no cell reads.
-   `pj/pose` writes the composite's own mapping, and a cell that maps its
-   own `:x` or `:y` overrides it, so without this the write changes
-   nothing and says nothing. The same for a leaf whose layers each name
-   another column there.
+  "Warn about an `:x` or `:y` that a pose writes and nothing below it
+   reads (`unread-positions`). `pj/pose` writes the pose's own mapping,
+   and a cell that maps its own `:x` or `:y`, or whose layers each name
+   another column there, leaves it undrawn, so without this the write
+   changes nothing and says nothing.
 
-   `which` is `:composites` or `:leaves`. The two are asked at different
-   moments: a composite once its facets are expanded, because an
-   expansion makes composites; a leaf as it was written, before that,
-   because the cells an expansion makes each hold the layers of the
-   whole pose, and `fit-layers` reports a layer that fits no cell."
+   `which` is `:composites` or `:leaves`, asked at different moments,
+   both after the facets are expanded into cells: a composite before
+   the layers above the cells are fitted into them, a cell after."
   [pose which]
   (doseq [[path k] (unread-positions pose)
           :let [node (get-in pose (mapcat (fn [i] [:poses i]) path))
                 col (pr-str (mapping-source (get-in node [:mapping k])))]
           :when (= which (if (composite? node) :composites :leaves))]
     (println
-     (if (composite? node)
+     (cond
+       (composite? node)
        (str "Warning: a composite pose maps " k " to " col
             ", and every cell below it names its own " k
             ", on its mapping or on its layers, so it is not drawn."
             " To change the columns of the cells,"
             " arrange them anew: (pj/arrange data [{:x :a :y :b} {:x :c :y :d}]).")
+       (:plotje/facet-cell node)
+       ;; A cell a facet made: the facet, not a pose's mapping, wrote
+       ;; the column.
+       (str "Warning: a panel of the facet draws " col " on " k
+            ", and every layer drawn on it names its own " k
+            ", so " col " is not drawn. To draw it, add a layer that"
+            " names no " k " -- for example (pj/lay-point pose).")
+       :else
        ;; The layers of a pose share one panel, and a layer naming a
        ;; column of its own draws that column there. Nothing is added
        ;; for the pose's column, so it is said.

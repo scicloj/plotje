@@ -974,8 +974,6 @@
         pose (-> pose
                  retire-scales-in-tree
                  pose/coerce-data-in-tree)
-        ;; Asked of the pose as written, before a facet makes cells.
-        _ (pose/report-unread-positions! pose :leaves)
         ;; Asked of the layers the pose holds. The shortcuts run
         ;; `pj/elaborate` before this step, so there they include the
         ;; chosen layers; a pose holding no layer is not asked.
@@ -983,7 +981,11 @@
         pose (cond-> pose
                true wrap-facets
                true pose/expand-facet-nodes
-               true pose/collapse-regular-split)]
+               true pose/collapse-regular-split)
+        ;; A pose drawn as one leaf is asked here; a composite once its
+        ;; layers are fitted to its cells, in `composite-pose->draft`.
+        _ (when-not (pose/composite? pose)
+            (pose/report-unread-positions! pose :leaves))]
     (let [draft (if (pose/composite? pose)
                   (compositor/composite-pose->draft pose)
                   ;; `:share-scales` at the top of a hand-written pose is read as
