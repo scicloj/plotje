@@ -88,13 +88,11 @@
            (= (pj/pose (rdatasets/datasets-iris) :sepal-length :sepal-width)
               (pj/pose (rdatasets/datasets-iris) {:x :sepal-length :y :sepal-width})))))])
 
-;; Under a facet, ggplot2 divides a layer's `data =` among the panels by
-;; the facet column, as it divides the plot's data. Plotje divides the
-;; pose's data only: a layer that carries `:data` of its own is drawn
-;; whole in every panel. Here
-;; the regression fitted to the setosa rows is drawn in each of the
-;; three species panels, where ggplot2 4.0.0 draws it in the setosa
-;; panel alone:
+;; Under a facet, ggplot2 and Plotje both divide a layer's own data
+;; among the panels by the facet column, as they divide the plot's data,
+;; where the layer's data has that column. Here the regression fitted to the setosa rows is
+;; drawn in the setosa panel alone, as ggplot2 4.0.0 draws
+;; `geom_smooth(data = setosa)`:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -109,13 +107,8 @@
     (let [s (pj/svg-summary v)]
       (and (= 3 (:panels s))
            (= 150 (:points s))
-           ;; the setosa line, once in each panel
-           (= 3 (:lines s)))))])
-
-;; For layer data that differs from panel to panel, build the panels
-;; with `pj/arrange`, as
-;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented)
-;; describes.
+           ;; the setosa line, in the setosa panel
+           (= 1 (:lines s)))))])
 
 ;; ## Layer types and positions
 ;;

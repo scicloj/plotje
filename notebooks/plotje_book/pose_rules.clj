@@ -1408,12 +1408,14 @@ s2-tree
             (and (= 150 (:points s))
                  (= 1 (:lines s)))))])
 
-;; A series written on one layer reaches the other layers of the pose.
-;; A vector of columns written on one layer reshapes the pose's dataset into one row per column and value, and
-;; the other layers of the pose read the reshaped rows. Here a point
-;; layer naming no columns follows a line layer drawing two columns as
-;; a series, and draws a point for each row of the reshaped data -- two
-;; for each flower:
+;; A series -- a vector of columns written where one column goes -- is
+;; a mapping like any other, and scopes the same way. A layer naming no
+;; columns is given the panel's columns, and where the panel's column is
+;; a series written on another layer, it is given that series. Each layer
+;; drawing a series reshapes its own data into one row per column and
+;; value. Here a point layer naming no columns follows a line layer
+;; drawing two columns as a series, and draws a point for each flower
+;; and each column, coloured by column:
 
 (-> iris
     (pj/lay-line :sepal-length [:sepal-width :petal-width])
@@ -1422,6 +1424,15 @@ s2-tree
 (kind/test-last
  [(fn [v]
     (and (= 300 (:points (pj/svg-summary v)))
+         ;; one group per column
+         (= 2 (-> v
+                  pj/plan
+                  :panels
+                  first
+                  :layers
+                  second
+                  :groups
+                  count))
          ;; The same two layers without the series draw a point per flower.
          (= 150 (-> iris
                     (pj/lay-line :sepal-length :sepal-width)

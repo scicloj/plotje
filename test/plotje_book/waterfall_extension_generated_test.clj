@@ -197,21 +197,19 @@
       red
       [0.85 0.25 0.25 1.0]
       positive-bars
-      (mapv
-       (fn* [p1__142485#] (nth waterfall-bars p1__142485#))
-       [0 2 5])
+      (mapv (fn* [p1__92956#] (nth waterfall-bars p1__92956#)) [0 2 5])
       negative-bars
       (mapv
-       (fn* [p1__142486#] (nth waterfall-bars p1__142486#))
+       (fn* [p1__92957#] (nth waterfall-bars p1__92957#))
        [1 3 4])]
      (and
       (= 1 (:panels s))
       (= 6 (:polygons s))
       (every?
-       (fn* [p1__142487#] (= green (:color p1__142487#)))
+       (fn* [p1__92958#] (= green (:color p1__92958#)))
        positive-bars)
       (every?
-       (fn* [p1__142488#] (= red (:color p1__142488#)))
+       (fn* [p1__92959#] (= red (:color p1__92959#)))
        negative-bars))))
    v17_l161)))
 

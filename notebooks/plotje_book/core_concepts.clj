@@ -254,13 +254,6 @@
 ;;   pose's dataset. Writing `:data` in a layer's mapping overrides it
 ;;   for that layer alone, as the next section shows.
 ;;
-;; A series is the one mapping that reaches past its layer. A vector of
-;; columns written where one column goes, as in
-;; `(pj/lay-line data :month [:rain :snow])`, is drawn by reshaping the
-;; pose's dataset into one row per column and value, and every layer of
-;; the pose reads the reshaped rows -- see
-;; [Series](./plotje_book.series.html#other-layers-beside-a-series).
-;;
 ;; The same rule covers scales, row filters, plot options and
 ;; arranged poses -- see
 ;; [How values combine](./plotje_book.options_and_scopes.html#how-values-combine).
@@ -800,10 +793,9 @@ scatter-with-regression
 
 (kind/test-last [(fn [v] (= :species (get-in v [:mapping :col])))])
 
-;; The facet divides the pose's data only. A layer that carries `:data`
-;; of its own is drawn whole in every panel -- in ggplot2 the facet
-;; divides a layer's own data too. Here the regression fitted to the
-;; setosa rows is drawn in all three panels:
+;; The facet divides a layer's own `:data` as well, where that data has
+;; the facet's column, as ggplot2 does. Here the regression fitted to
+;; the setosa rows is drawn in the setosa panel alone:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -814,12 +806,32 @@ scatter-with-regression
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 3 (:panels s))
                                 (= 150 (:points s))
-                                ;; one setosa line in each panel
-                                (= 3 (:lines s)))))])
+                                ;; one setosa line, in the setosa panel
+                                (= 1 (:lines s))
+                                (= [1 0 0]
+                                   (mapv #(-> %
+                                              :layers
+                                              second
+                                              :groups
+                                              count)
+                                         (:panels (pj/plan v)))))))])
 
-;; For layer data that differs per panel, build the panels with
-;; `pj/arrange`, so each cell is a pose with its own layer data -- see
-;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented).
+;; A layer whose data lacks the facet's column is read as holding every
+;; value of it, and is drawn whole in every panel. Here the regression is
+;; fitted to all the flowers, from data with no `:species` column, and
+;; drawn in each of the three panels:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/lay-point
+    (pj/lay-smooth {:stat :linear-model
+                    :data (tc/select-columns (rdatasets/datasets-iris)
+                                             [:sepal-length :sepal-width])})
+    (pj/facet :species))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 3 (:panels s))
+                                (= 3 (:lines s)))))])
 
 ;; `pj/arrange` places whole poses side by side. Each pose is a **cell**
 ;; of the arrangement -- a part of the pose, as a panel is a part of
@@ -875,9 +887,9 @@ two-panel
 ;; Each layer takes a color and a legend entry naming its column, the
 ;; two layers' bars are drawn side by side in each band, and the axis
 ;; title names both columns.
-;; On a faceted leaf, every layer is drawn in every panel: in the
-;; faceting example above, each panel has its points and its regression
-;; line.
+;; On a faceted leaf, every layer is drawn in every panel, from the rows
+;; of its data that belong to that panel: in the first example of the
+;; Panels section, each panel has its points and its regression line.
 ;;
 ;; On an arrangement, a layer that names columns is drawn in the cells
 ;; whose panels draw those columns. Added to `two-panel`, a regression

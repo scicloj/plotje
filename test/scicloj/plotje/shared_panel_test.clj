@@ -5,7 +5,8 @@
    columns drawn as layers."
   (:require [clojure.test :refer [deftest testing is]]
             [scicloj.plotje.api :as pj]
-            [scicloj.plotje.impl.pose :as pose]))
+            [scicloj.plotje.impl.pose :as pose]
+            [tablecloth.api :as tc]))
 
 (def cars
   {:displ [1.8 2.0 2.8 3.1 4.2]
@@ -56,7 +57,20 @@
     (let [out (with-out-str (pj/plan (-> cars (pj/lay-histogram :hwy) (pj/lay-point :hwy :cty))))]
       (is (re-find #"Note: the layers of this pose share one panel, and on :y pj/lay-histogram draws a count, pj/lay-point draws :cty" out))))
   (testing "layers agreeing about both axes say nothing"
-    (is (= "" (with-out-str (pj/plan (-> cars (pj/lay-point :displ :hwy) (pj/lay-smooth :displ :hwy))))))))
+    (is (= "" (with-out-str (pj/plan (-> cars (pj/lay-point :displ :hwy) (pj/lay-smooth :displ :hwy)))))))
+  (testing "a layer's own data with no values disagrees with nothing"
+    ;; Its columns have the dtype tech.ml.dataset gives missing values,
+    ;; which is categorical, and say nothing about what the layer draws.
+    (is (= 2 (:points (pj/svg-summary
+                       (-> {:x [1 2] :y [3 4]}
+                           (pj/pose :x :y)
+                           pj/lay-point
+                           (pj/lay-point {:data (tc/dataset {:x [] :y []})}))))))
+    (is (= 2 (:points (pj/svg-summary
+                       (-> {:x [1 2] :y [3 4]}
+                           (pj/pose :x :y)
+                           pj/lay-point
+                           (pj/lay-point {:data (tc/dataset {:x [nil nil] :y [nil nil]})}))))))))
 
 (deftest overlay-is-retired-test
   (let [p (-> cars (pj/lay-point :displ :hwy) (pj/lay-point :displ :cty))]

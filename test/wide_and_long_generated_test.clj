@@ -42,16 +42,16 @@
           [xs
            (->>
             (str/split (str/trim (str (:points attrs))) #"[\s,]+")
-            (map (fn* [p1__83177#] (Double/parseDouble p1__83177#)))
+            (map (fn* [p1__121283#] (Double/parseDouble p1__121283#)))
             (partition 2)
             (map first))]
           [[(+ dx (apply min xs)) (+ dx (apply max xs))]]))]
        (into
         (vec own)
-        (mapcat (fn* [p1__83178#] (walk p1__83178# (+ dx tx))))
+        (mapcat (fn* [p1__121284#] (walk p1__121284# (+ dx tx))))
         kids))
       (sequential? node)
-      (into [] (mapcat (fn* [p1__83179#] (walk p1__83179# dx))) node)
+      (into [] (mapcat (fn* [p1__121285#] (walk p1__121285# dx))) node)
       :else
       []))]
    (vec (sort (walk (pj/plot pose {:width 600, :height 400}) 0.0))))))
@@ -210,7 +210,7 @@
   y-ticks
   [pose]
   (filterv
-   (fn* [p1__83180#] (re-matches #"\d+" p1__83180#))
+   (fn* [p1__121286#] (re-matches #"\d+" p1__121286#))
    (:texts (pj/svg-summary pose)))))
 
 
@@ -769,19 +769,13 @@
       []
       (->
        sales-wide
-       (pj/pose :quarter :revenue)
-       (pj/lay-bar :quarter [:revenue :cost :tax]))))]
-   ["on a composite pose"
-    (verdict
-     (fn*
-      []
-      (->
-       (pj/arrange [(pj/lay-point sales-wide :quarter :revenue)])
-       (pj/lay-bar :quarter [:revenue :cost :tax]))))]]))
+       (pj/pose
+        {:x :quarter, :y [:revenue :cost :tax], :color :revenue})
+       pj/lay-bar)))]]))
 
 
 (deftest
- t89_l547
+ t89_l544
  (is
   ((fn
     [_]
@@ -803,18 +797,14 @@
        []
        (->
         sales-wide
-        (pj/pose :quarter :revenue)
-        (pj/lay-bar :quarter [:revenue :cost :tax])))
-      (fn*
-       []
-       (->
-        (pj/arrange [(pj/lay-point sales-wide :quarter :revenue)])
-        (pj/lay-bar :quarter [:revenue :cost :tax])))]))
+        (pj/pose
+         {:x :quarter, :y [:revenue :cost :tax], :color :revenue})
+        pj/lay-bar))]))
    v87_l529)))
 
 
 (def
- v91_l562
+ v91_l557
  (def
   sales
   (tc/dataset
@@ -828,7 +818,7 @@
 
 
 (def
- v93_l573
+ v93_l568
  (def
   regions-in-one-panel
   (->
@@ -836,19 +826,19 @@
    (pj/lay-bar :quarter [:revenue :cost :tax] {:position :dodge}))))
 
 
-(def v94_l576 regions-in-one-panel)
+(def v94_l571 regions-in-one-panel)
 
 
-(def v95_l578 (kind/pprint regions-in-one-panel))
+(def v95_l573 (kind/pprint regions-in-one-panel))
 
 
 (deftest
- t96_l580
- (is ((fn [v] (= 24 (:polygons (pj/svg-summary v)))) v95_l578)))
+ t96_l575
+ (is ((fn [v] (= 24 (:polygons (pj/svg-summary v)))) v95_l573)))
 
 
 (def
- v98_l585
+ v98_l580
  (def
   series-by-region
   (->
@@ -857,19 +847,19 @@
    (pj/facet :region))))
 
 
-(def v99_l590 series-by-region)
+(def v99_l585 series-by-region)
 
 
-(def v100_l592 (kind/pprint series-by-region))
+(def v100_l587 (kind/pprint series-by-region))
 
 
 (deftest
- t101_l594
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v100_l592)))
+ t101_l589
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v100_l587)))
 
 
 (def
- v103_l599
+ v103_l594
  (def
   series-by-region-and-channel
   (->
@@ -878,19 +868,19 @@
    (pj/facet {:col :region, :row :channel}))))
 
 
-(def v104_l604 series-by-region-and-channel)
+(def v104_l599 series-by-region-and-channel)
 
 
-(def v105_l606 (kind/pprint series-by-region-and-channel))
+(def v105_l601 (kind/pprint series-by-region-and-channel))
 
 
 (deftest
- t106_l608
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v105_l606)))
+ t106_l603
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v105_l601)))
 
 
 (def
- v108_l612
+ v108_l607
  (def
   regions-arranged
   (pj/arrange
@@ -903,14 +893,14 @@
    {:share-scales #{:y}, :align-panels true})))
 
 
-(def v109_l618 regions-arranged)
+(def v109_l613 regions-arranged)
 
 
-(def v110_l620 (kind/pprint regions-arranged))
+(def v110_l615 (kind/pprint regions-arranged))
 
 
 (deftest
- t111_l622
+ t111_l617
  (is
   ((fn
     [v]
@@ -919,13 +909,15 @@
      (apply
       =
       (map
-       (fn* [p1__83181#] (-> p1__83181# :plan :panels first :y-domain))
+       (fn*
+        [p1__121287#]
+        (-> p1__121287# :plan :panels first :y-domain))
        (:sub-plots (pj/plan v))))))
-   v110_l620)))
+   v110_l615)))
 
 
 (def
- v113_l632
+ v113_l627
  (def
   series-and-units
   (pj/arrange
@@ -936,25 +928,25 @@
     (-> sales (pj/lay-line :quarter :units) (pj/facet :region))])))
 
 
-(def v114_l637 series-and-units)
+(def v114_l632 series-and-units)
 
 
-(def v115_l639 (kind/pprint series-and-units))
+(def v115_l634 (kind/pprint series-and-units))
 
 
 (deftest
- t116_l641
+ t116_l636
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:panels s)) (= 24 (:polygons s)) (= 2 (:lines s)))))
-   v115_l639)))
+   v115_l634)))
 
 
 (def
- v118_l658
+ v118_l653
  (defn
   note-of
   "What a pose says when it is drawn."
@@ -963,7 +955,7 @@
 
 
 (def
- v119_l663
+ v119_l658
  (let
   [p
    (->
@@ -974,12 +966,12 @@
 
 
 (deftest
- t120_l667
- (is ((fn [[out panels]] (and (= "" out) (= 1 panels))) v119_l663)))
+ t120_l662
+ (is ((fn [[out panels]] (and (= "" out) (= 1 panels))) v119_l658)))
 
 
 (def
- v121_l669
+ v121_l664
  (->
   sales
   (pj/lay-point :quarter :revenue)
@@ -989,18 +981,18 @@
 
 
 (deftest
- t122_l675
+ t122_l670
  (is
   ((fn
     [{:keys [texts colors]}]
     (and
      (contains? (set texts) "revenue, cost")
      (= 2 (count (disj colors "none")))))
-   v121_l669)))
+   v121_l664)))
 
 
 (def
- v124_l685
+ v124_l680
  (note-of
   (->
    sales
@@ -1013,7 +1005,7 @@
 
 
 (deftest
- t125_l691
+ t125_l686
  (is
   ((fn
     [out]
@@ -1021,28 +1013,28 @@
      (re-find #"Note: the :y axis holds :revenue" out)
      (re-find #":margin is drawn within a small part of it" out)
      (re-find #"\(pj/facet pose \{:y \[:revenue :margin\]\}\)" out)))
-   v124_l685)))
+   v124_l680)))
 
 
 (def
- v127_l699
+ v127_l694
  (note-of
   (-> sales (pj/lay-histogram :revenue) (pj/lay-point :revenue :cost))))
 
 
 (deftest
- t128_l701
+ t128_l696
  (is
   ((fn
     [out]
     (re-find
      #"Note: the layers of this pose share one panel, and on :y"
      out))
-   v127_l699)))
+   v127_l694)))
 
 
 (def
- v130_l707
+ v130_l702
  (try
   (pj/plot
    (->
@@ -1053,7 +1045,7 @@
 
 
 (deftest
- t131_l711
+ t131_l706
  (is
   ((fn
     [msg]
@@ -1061,11 +1053,11 @@
      (re-find #"columns of different kinds" msg)
      (re-find #"pj/arrange" msg)
      (re-find #"pj/facet" msg)))
-   v130_l707)))
+   v130_l702)))
 
 
 (def
- v133_l724
+ v133_l719
  (def
   nested-arrangement
   (pj/arrange
@@ -1073,19 +1065,19 @@
     (pj/lay-point sales :quarter :cost)])))
 
 
-(def v134_l728 nested-arrangement)
+(def v134_l723 nested-arrangement)
 
 
-(def v135_l730 (kind/pprint nested-arrangement))
+(def v135_l725 (kind/pprint nested-arrangement))
 
 
 (deftest
- t136_l732
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v135_l730)))
+ t136_l727
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v135_l725)))
 
 
 (def
- v138_l737
+ v138_l732
  (def
   written-tree
   {:opts {:width 800, :height 560},
@@ -1101,19 +1093,19 @@
         (pj/lay-bar sales :region)]}]}]}))
 
 
-(def v139_l747 (pj/pose written-tree))
+(def v139_l742 (pj/pose written-tree))
 
 
-(def v140_l749 (kind/pprint written-tree))
+(def v140_l744 (kind/pprint written-tree))
 
 
 (deftest
- t141_l751
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v140_l749)))
+ t141_l746
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v140_l744)))
 
 
 (def
- v143_l762
+ v143_l757
  (def
   valued
   {:k ["a" "a" "a" "b" "b" "b"],
@@ -1122,7 +1114,7 @@
 
 
 (def
- v144_l765
+ v144_l760
  (def
   over-t
   {:t [1 2 3 1 2 3 1 2 3],
@@ -1131,33 +1123,33 @@
 
 
 (def
- v145_l769
+ v145_l764
  (def
   filled-bars
   (-> valued (pj/lay-bar :k :v {:color :g, :position :fill}))))
 
 
-(def v146_l772 filled-bars)
+(def v146_l767 filled-bars)
 
 
-(def v147_l774 (kind/pprint filled-bars))
+(def v147_l769 (kind/pprint filled-bars))
 
 
 (def
- v148_l776
+ v148_l771
  (def
   filled-areas
   (-> over-t (pj/lay-area :t :v {:color :s, :position :fill}))))
 
 
-(def v149_l779 filled-areas)
+(def v149_l774 filled-areas)
 
 
-(def v150_l781 (kind/pprint filled-areas))
+(def v150_l776 (kind/pprint filled-areas))
 
 
 (deftest
- t151_l783
+ t151_l778
  (is
   ((fn
     [_]
@@ -1189,11 +1181,11 @@
          (->
           over-t
           (pj/lay-area :t :v {:color :s, :position :fill}))))))))
-   v150_l781)))
+   v150_l776)))
 
 
 (def
- v153_l804
+ v153_l799
  (def
   months
   {:month
@@ -1238,7 +1230,7 @@
 
 
 (def
- v154_l814
+ v154_l809
  (def
   stacked-months
   (->
@@ -1246,14 +1238,14 @@
    (pj/lay-area :month :value {:color :reading, :position :stack}))))
 
 
-(def v155_l817 stacked-months)
+(def v155_l812 stacked-months)
 
 
-(def v156_l819 (kind/pprint stacked-months))
+(def v156_l814 (kind/pprint stacked-months))
 
 
 (def
- v157_l821
+ v157_l816
  (->>
   (pj/plan
    (->
@@ -1268,16 +1260,16 @@
 
 
 (deftest
- t158_l826
+ t158_l821
  (is
   ((fn
     [rows]
     (= ["Jan" "Feb" "Mar" "Apr" "May" "Jun"] (second (first rows))))
-   v157_l821)))
+   v157_l816)))
 
 
 (def
- v160_l835
+ v160_l830
  (def
   themed-cell
   (pj/arrange
@@ -1288,14 +1280,14 @@
    {:width 700, :height 280})))
 
 
-(def v161_l841 themed-cell)
+(def v161_l836 themed-cell)
 
 
-(def v162_l843 (kind/pprint themed-cell))
+(def v162_l838 (kind/pprint themed-cell))
 
 
 (deftest
- t163_l845
+ t163_l840
  (is
   ((fn
     [v]
@@ -1305,22 +1297,22 @@
        (tree-seq sequential? seq (pj/plot v))
        (filter
         (fn*
-         [p1__83182#]
+         [p1__121288#]
          (and
-          (vector? p1__83182#)
-          (= :rect (first p1__83182#))
-          (map? (second p1__83182#))
-          (number? (:width (second p1__83182#)))
-          (> (:width (second p1__83182#)) 100))))
-       (keep (fn* [p1__83183#] (:fill (second p1__83183#))))
+          (vector? p1__121288#)
+          (= :rect (first p1__121288#))
+          (map? (second p1__121288#))
+          (number? (:width (second p1__121288#)))
+          (> (:width (second p1__121288#)) 100))))
+       (keep (fn* [p1__121289#] (:fill (second p1__121289#))))
        distinct
        vec)]
      (= ["rgb(255,255,255)" "rgb(232,232,232)"] fills)))
-   v162_l843)))
+   v162_l838)))
 
 
 (def
- v165_l866
+ v165_l861
  (def
   tooltip-slots
   (mapv
@@ -1335,27 +1327,27 @@
       first
       :groups
       (mapv
-       (fn* [p1__83184#] (vec (take 2 (:tooltips p1__83184#))))))])
+       (fn* [p1__121290#] (vec (take 2 (:tooltips p1__121290#))))))])
    [["a column" {:tooltip :units}]
     ["valid hiccup" {:tooltip [:b "a note"]}]])))
 
 
-(def v166_l874 tooltip-slots)
+(def v166_l869 tooltip-slots)
 
 
 (deftest
- t167_l876
+ t167_l871
  (is
   ((fn
     [rows]
     (and
      (seq (first (second (first rows))))
      (empty? (first (second (second rows))))))
-   v166_l874)))
+   v166_l869)))
 
 
 (def
- v169_l893
+ v169_l888
  (mapv
   (fn
    [pose]
@@ -1378,9 +1370,9 @@
 
 
 (deftest
- t170_l909
+ t170_l904
  (is
   ((fn
     [[long-side wide-facet wide-arrange]]
     (= 3 long-side wide-facet wide-arrange))
-   v169_l893)))
+   v169_l888)))

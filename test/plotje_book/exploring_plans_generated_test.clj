@@ -203,7 +203,7 @@
     [gs]
     (and
      (= 3 (count gs))
-     (every? (fn* [p1__141573#] (= 50 (:n-points p1__141573#))) gs)))
+     (every? (fn* [p1__92044#] (= 50 (:n-points p1__92044#))) gs)))
    v49_l190)))
 
 
@@ -307,9 +307,9 @@
     (and
      (> (count bars) 3)
      (every?
-      (fn* [p1__141574#] (< (:lo p1__141574#) (:hi p1__141574#)))
+      (fn* [p1__92045#] (< (:lo p1__92045#) (:hi p1__92045#)))
       bars)
-     (every? (fn* [p1__141575#] (pos? (:count p1__141575#))) bars)))
+     (every? (fn* [p1__92046#] (pos? (:count p1__92046#))) bars)))
    v74_l266)))
 
 
@@ -515,9 +515,7 @@
   wave
   {:x (range 30),
    :y
-   (map
-    (fn* [p1__141576#] (Math/sin (* p1__141576# 0.3)))
-    (range 30))}))
+   (map (fn* [p1__92047#] (Math/sin (* p1__92047# 0.3))) (range 30))}))
 
 
 (def v114_l439 (-> wave (pj/lay-line :x :y)))

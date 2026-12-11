@@ -10,8 +10,8 @@
 ;; The sections up to Examples teach the main ideas in order: what a
 ;; series is, what the pivot makes of the columns it reads, where a
 ;; series may be written, how the measures are placed against each
-;; other, how a series on each axis is read in pairs, and the limits a
-;; series has.
+;; other, how a series on each axis is read in pairs, and how the layers
+;; of one pose draw series of their own.
 
 (ns plotje-book.series
   (:require
@@ -168,8 +168,8 @@ sales-by-region
 
 ;; A series goes wherever a column goes. Written on the pose it
 ;; reaches every layer below it, which is what scope does for every
-;; other mapping -- the pivot reshapes the dataset the pose carries,
-;; and each layer then reads the columns it invented:
+;; other mapping. Each layer that draws the series pivots the data it
+;; reads into a key column and a value column, and draws those:
 
 (-> sales
     (pj/pose :quarter [:revenue :cost])
@@ -180,20 +180,24 @@ sales-by-region
  [(fn [v] (let [s (pj/svg-summary v)]
             (and (= 1 (:panels s)) (= 2 (:lines s)) (= 8 (:points s)))))])
 
-;; One pivot per plot, though. A series written in a `lay-*` call on a
-;; pose that already reads one is two reshapes of one dataset, and the
-;; second would name columns the first consumed, so Plotje reports an
-;; error:
+;; A series written in a `lay-*` call is that layer's own mapping of the
+;; axis, and wins over the pose's, as a column written there does. Here
+;; the points draw the pose's series and the line draws its own, each
+;; layer pivoting the data for itself. The two series share the panel,
+;; and each column takes a colour of its own:
 
-(try
-  (-> sales
-      (pj/pose {:x :quarter :y [:revenue :cost]})
-      (pj/lay-line :quarter [:revenue :tax]))
-  (catch clojure.lang.ExceptionInfo e
-    (ex-message e)))
+(-> sales
+    (pj/pose {:x :quarter :y [:revenue :cost]})
+    pj/lay-point
+    (pj/lay-line :quarter [:revenue :tax]))
 
 (kind/test-last
- [(fn [msg] (re-find #"two pivots have no shared shape" msg))])
+ [(fn [v] (let [s (pj/svg-summary v)]
+            (and (= 1 (:panels s))
+                 (= 8 (:points s))
+                 (= 2 (:lines s))
+                 (= ["revenue" "cost" "tax"]
+                    (mapv :label (:entries (:legend (pj/plan v))))))))])
 
 ;; Within the lay-* call a series goes wherever a column goes -- as an
 ;; argument, or written under `:x` or `:y` in a map. The two spellings
@@ -429,24 +433,27 @@ sales-by-region
 ;; [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom)
 ;; crosses one list of columns with itself.
 
-;; ## One series per pose
+;; ## A series on each of several layers
 
-;; A series pivots the data of the pose it is on, so a second, different
-;; series on the same pose makes the call that adds it report an
-;; error:
+;; Each layer pivots its own data, so two layers of one pose may draw
+;; two different series. Their columns share the panel's axis, and each
+;; column takes a colour and a legend entry. A count of units drawn
+;; beside amounts of money takes a small part of the axis, and Plotje
+;; prints a Note saying so:
 
-(try
-  (-> sales
-      (pj/lay-bar :quarter [:revenue :cost])
-      (pj/lay-line :quarter [:tax :units]))
-  (catch clojure.lang.ExceptionInfo e
-    (ex-message e)))
+(-> sales
+    (pj/lay-bar :quarter [:revenue :cost])
+    (pj/lay-line :quarter [:tax :units]))
 
 (kind/test-last
- [(fn [msg] (and (re-find #"lay-line reads \[:tax :units\] as series" msg)
-                 (re-find #"already reads \[:revenue :cost\]" msg)))])
+ [(fn [v] (and (= ["revenue" "cost" "tax" "units"]
+                  (mapv :label (:entries (:legend (pj/plan v)))))
+               (= "revenue, cost, tax, units" (:y-label (pj/plan v)))
+               (re-find #"Note: the :y axis holds"
+                        (with-out-str (pj/plan v)))))])
 
-;; Give each series a pose of its own and arrange the poses:
+;; To give each series a panel of its own, give each a pose and arrange
+;; the poses:
 
 (pj/arrange
  [(-> sales
@@ -1084,7 +1091,7 @@ sales-by-region
 
 ;; ### Other layers beside a series
 
-;; #### Two marks over one series
+;; #### A mark over the series of another layer
 
 ;; A second mark over the same measures is written as a second series
 ;; naming the same columns. Each layer draws its own series, in the
@@ -1095,30 +1102,15 @@ sales-by-region
     (pj/lay-point :quarter [:revenue :cost :tax]))
 
 (kind/test-last
- [(fn [v] (= (pj/plot v)
-             (pj/plot (-> sales
-                          (pj/lay-line :quarter [:revenue :cost :tax])
-                          (pj/lay-point :quarter :value {:color :series})))))])
-
-;; The pivot replaces the pose's data when the pose is drawn, so a
-;; second layer may also read the columns it invented -- `:value` for the number and `:series` for the key -- and
-;; draws the same series in another mark. The key column is mapped to
-;; `:color` on the layer whose mapping writes the series, so a second layer
-;; names it to be coloured the same way.
-
-(-> sales
-    (pj/lay-line :quarter [:revenue :cost :tax])
-    (pj/lay-point :quarter :value {:color :series}))
-
-(kind/test-last
  [(fn [v] (let [s (pj/svg-summary v)]
-            (and (= 1 (:panels s)) (pos? (:points s)) (pos? (:lines s)))))])
+            (and (= 1 (:panels s)) (= 12 (:points s)) (= 3 (:lines s)))))])
 
-;; A layer naming no columns reads the columns of the panel -- those of
-;; the series layer, `:quarter` and `:value` -- so it draws at the same
-;; places. It does not read the series layer's `:color`: the key column
-;; is mapped to `:color` only on the layer whose mapping writes the series,
-;; so the twelve points come out one colour:
+;; A layer naming no columns is given the columns of the panel. Where
+;; the panel's column is a series another layer writes, the layer is
+;; given that series, pivots its own data, and draws each column in
+;; that column's colour. So the twelve points below come out in the
+;; three colours of the lines, the same plot as the series written
+;; again on the point layer:
 
 (-> sales
     (pj/lay-line :quarter [:revenue :cost :tax])
@@ -1134,9 +1126,31 @@ sales-by-region
                            second)]
             (and (= 12 (:points s))
                  (= 3 (:lines s))
-                 ;; the point layer is one group, in one colour
+                 ;; the point layer is three groups, one per column
                  (= :point (:mark points))
-                 (= 1 (count (:groups points))))))])
+                 (= 3 (count (:groups points)))
+                 (= (pj/plot v)
+                    (pj/plot (-> sales
+                                 (pj/lay-line :quarter [:revenue :cost :tax])
+                                 (pj/lay-point :quarter [:revenue :cost :tax])))))))])
+
+;; The same holds for a layer naming its `:x` column and leaving `:y`
+;; out, as `(pj/lay-point :quarter)` does. A layer that draws no series
+;; reads its data as written, which has no `:value` or `:series` column,
+;; so naming one of the columns a pivot makes is an error naming the two
+;; spellings above:
+
+(try
+  (-> sales
+      (pj/lay-line :quarter [:revenue :cost :tax])
+      (pj/lay-point :quarter :value {:color :series}))
+  (catch clojure.lang.ExceptionInfo e
+    (ex-message e)))
+
+(kind/test-last
+ [(fn [msg] (and (re-find #"names :value on :y, the value column" msg)
+                 (re-find #"leave :y out of it -- \(pj/lay-point :quarter\)" msg)
+                 (re-find #"write the series on it again: \(pj/lay-point :quarter \[:revenue :cost :tax\]\)" msg)))])
 
 ;; #### Series beside a layer on another column
 
@@ -1320,11 +1334,8 @@ sales-by-region
          ["[:revenue :nope]"
           #(-> sales (pj/lay-bar :quarter [:revenue :nope]))]
          ["a mapping already naming a consumed column"
-          #(-> sales (pj/pose :quarter :revenue)
-               (pj/lay-bar :quarter [:revenue :cost :tax]))]
-         ["a series on a composite pose"
-          #(-> (pj/arrange [(pj/lay-point sales :quarter :revenue)])
-               (pj/lay-bar :quarter [:revenue :cost :tax]))]
+          #(-> sales (pj/pose {:x :quarter :y [:revenue :cost :tax] :color :revenue})
+               pj/lay-bar)]
          ["a pose carrying no data"
           #(-> (pj/pose) (pj/lay-bar :quarter [:revenue :cost]))]
          ["{:y-min [:cost :tax]}"
@@ -1335,16 +1346,14 @@ sales-by-region
 (kind/test-last
  ;; The table renders the messages as strings, so the assertion reads
  ;; the calls again rather than reading the table.
- [(fn [t] (and (= 9 (count (:row-vectors t)))
+ [(fn [t] (and (= 8 (count (:row-vectors t)))
                (every? (fn [f] (try (pj/plot (f)) false (catch Throwable _ true)))
                        [#(-> sales (pj/lay-point :quarter :revenue {:color [:revenue :cost :tax]}))
                         #(-> sales (pj/lay-bar :quarter {:series [:revenue]}))
                         #(-> sales (pj/lay-bar :quarter {:series [:revenue 42]}))
                         #(-> sales (pj/lay-bar :quarter [:revenue :nope]))
-                        #(-> sales (pj/pose :quarter :revenue)
-                             (pj/lay-bar :quarter [:revenue :cost :tax]))
-                        #(-> (pj/arrange [(pj/lay-point sales :quarter :revenue)])
-                             (pj/lay-bar :quarter [:revenue :cost :tax]))
+                        #(-> sales (pj/pose {:x :quarter :y [:revenue :cost :tax] :color :revenue})
+                             pj/lay-bar)
                         #(-> (pj/pose) (pj/lay-bar :quarter [:revenue :cost]))
                         #(-> sales (pj/lay-errorbar :quarter :revenue
                                                     {:y-min [:cost :tax]}))

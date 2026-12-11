@@ -222,7 +222,31 @@
 
 
 (def
- v43_l273
+ v43_l250
+ (->
+  (rdatasets/datasets-iris)
+  (pj/pose :sepal-length)
+  pj/elaborate
+  :layers))
+
+
+(deftest
+ t44_l255
+ (is
+  ((fn
+    [layers]
+    (and
+     (= [{:layer-type :histogram}] layers)
+     (=
+      (pj/plot (pj/pose (rdatasets/datasets-iris) :sepal-length))
+      (pj/plot
+       (pj/elaborate
+        (pj/pose (rdatasets/datasets-iris) :sepal-length))))))
+   v43_l250)))
+
+
+(def
+ v46_l287
  (def
   two-panel
   (pj/pose
@@ -235,36 +259,36 @@
     :data (rdatasets/datasets-iris)})))
 
 
-(def v44_l282 two-panel)
+(def v47_l296 two-panel)
 
 
 (deftest
- t45_l284
+ t48_l298
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 2 (:panels s)) (= 300 (:points s)))))
-   v44_l282)))
+   v47_l296)))
 
 
-(def v47_l290 (kind/pprint two-panel))
+(def v50_l304 (kind/pprint two-panel))
 
 
 (deftest
- t48_l292
+ t51_l306
  (is
   ((fn
     [v]
     (and
      (= 2 (count (:poses v)))
      (= :horizontal (get-in v [:layout :direction]))))
-   v47_l290)))
+   v50_l304)))
 
 
 (def
- v50_l299
+ v53_l313
  (pj/arrange
   [(->
     (rdatasets/datasets-iris)
@@ -277,12 +301,12 @@
 
 
 (deftest
- t51_l307
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v50_l299)))
+ t54_l321
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v53_l313)))
 
 
 (def
- v53_l316
+ v56_l330
  (->
   (pj/arrange
    [(->
@@ -297,7 +321,7 @@
 
 
 (deftest
- t54_l325
+ t57_l339
  (is
   ((fn
     [v]
@@ -308,4 +332,4 @@
      (= :horizontal (get-in v [:poses 0 :layout :direction]))
      (nil? (:data v))
      (every? (comp some? :data) (:poses (first (:poses v))))))
-   v53_l316)))
+   v56_l330)))

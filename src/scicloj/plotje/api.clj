@@ -490,10 +490,10 @@
   [draft]
   (expect-type draft draft? "draft (from pj/draft)" "pj/draft->plan")
   (resolve/with-type-warnings
-   #(if (resolve/composite-draft? draft)
-      (compositor/composite-draft->plan draft)
-      (plan/draft->plan (:layers draft)
-                        (or (:opts draft) {})))))
+    #(if (resolve/composite-draft? draft)
+       (compositor/composite-draft->plan draft)
+       (plan/draft->plan (:layers draft)
+                         (or (:opts draft) {})))))
 
 (defn draft->membrane
   "Compose draft -> plan -> membrane. The 2-arity takes an opts map
@@ -801,7 +801,7 @@
 (declare prepare-pose pose-kind validate-pose-shape
          check-position-mapping check-column-ref-types
          check-explicit-mappings check-mapping-in-map-slot
-         check-pose-shape! pose-mapping-keys)
+         check-bare-template! check-pose-mappings-consumed! pose-mapping-keys)
 
 (defn- mapping-map?
   "True of a map that names aesthetics rather than holding columns of
@@ -882,17 +882,19 @@
    column nothing names becomes `:x`. A `:y` is never filled in. A
    composite pose, and data of four or more columns, are returned
    unchanged, and so is a pose already filled in, so the step is
-   idempotent and safe to include anywhere in a pipeline. The draft runs
-   the same step on every leaf, cells of a composite included. This is
-   the step that lets raw data render a default: the shortcuts
-   `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and `pj/save` apply
-   it to what they are given. `pj/pose` and `pj/->pose` write no
-   mapping.
+   idempotent and safe to include anywhere in a pipeline. A pose that
+   writes a series, on its mapping or on a layer, is returned unchanged
+   too: the draft pivots the series and writes the default after.
+   `pj/elaborate` writes the same default on every leaf, cells of a
+   composite included, along with the layers the data chooses; the
+   shortcuts `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and
+   `pj/save` run `pj/elaborate`, not this step. `pj/pose` and
+   `pj/->pose` write no mapping.
 
    - `(-> data pj/->pose pj/infer-mapping)` -- lift, then default map
    - `(pj/infer-mapping built-pose)` -- no-op on an already-mapped pose"
   [fr]
-  (if (pose? fr)
+  (if (and (pose? fr) (not (pose/holds-series? fr)))
     (pose/infer-default-mapping fr)
     fr))
 
@@ -959,13 +961,17 @@
   "`pose->draft`, inside one collection of column-type warnings."
   [pose]
   (expect-type pose pose? "pose" "pj/pose->draft")
-  (check-pose-shape! pose)
+  (check-bare-template! pose)
   (let [written pose
         pose (-> pose
                  retire-scales-in-tree
                  pose/coerce-data-in-tree)
         ;; Asked of the pose as written, before a facet makes cells.
         _ (pose/report-unread-positions! pose :leaves)
+        ;; Asked of the layers the pose holds. The shortcuts run
+        ;; `pj/elaborate` before this step, so there they include the
+        ;; chosen layers; a pose holding no layer is not asked.
+        _ (check-pose-mappings-consumed! pose)
         pose (cond-> pose
                true wrap-facets
                true pose/expand-facet-nodes
@@ -998,6 +1004,11 @@
    it suppresses), the resolved chrome geometry, and the layout (path
    -> rect). Shared domains are not in the draft: `pj/draft->plan`
    measures each cell and pools the extents of the axes it shares.
+
+   The shortcuts (`pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot`,
+   `pj/save`) run `pj/elaborate` before this step. A pose given to it
+   directly that leaves out a mapping or a layer is drafted with the
+   choices `pj/elaborate` would write.
 
    - `(pose->draft (pj/lay-point data :x :y))`"
   [pose]
@@ -2102,13 +2113,20 @@
 
 (defn- validate-lay-layer-type-key
   "Reject an unregistered layer-type keyword at the pj/lay gate so
-   the user gets the same eager error that lay-* gives via :mark.
-   :infer is the auto-inference sentinel; maps are the extension
-   form (a layer-type entry produced by layer-type/lookup or hand-
-   built by an extension author)."
+   the user gets the same eager error that lay-* gives via :mark, and
+   `:infer`, which names no layer type: the data chooses one where a
+   pose holds no layer, and `pj/elaborate` writes the choice in. Maps
+   are the extension form (a layer-type entry produced by
+   layer-type/lookup or hand-built by an extension author)."
   [layer-type-key]
+  (when (= :infer layer-type-key)
+    (throw (ex-info (str "pj/lay was given :infer, which names no layer type."
+                         " A pose that holds no layer draws the layer its data"
+                         " chooses, so leave the layer out; or call pj/elaborate,"
+                         " which writes the chosen layer into the pose, and add"
+                         " layers after it, as in (-> pose pj/elaborate pj/lay-point).")
+                    {:caller "pj/lay" :layer-type :infer})))
   (when (and (keyword? layer-type-key)
-             (not= :infer layer-type-key)
              (nil? (layer-type/lookup layer-type-key)))
     (let [registered (sort (keys (layer-type/registered)))]
       (throw (ex-info (str "Unknown layer type: " layer-type-key
@@ -2247,22 +2265,9 @@
   (let [in (fn [m] (filterv #(series-mapping? (get m %)) pose/series-aesthetics))
         at-call (in (merge position-mapping opts))
         on-pose (in (:mapping fr))]
-    ;; A series at the call and a series on the pose are two pivots of
-    ;; one dataset: the pivot consumes the columns it reads, so the
-    ;; second would name columns the first had already taken. The layer
-    ;; cannot override the pose here the way another mapping would,
-    ;; because what it would override has already reshaped the data.
-    (when (and (seq at-call) (seq on-pose))
-      (throw (ex-info (str caller " was given a series on " (pr-str (first at-call))
-                           ", and the pose it is added to already reads one on "
-                           (pr-str (first on-pose)) ". A series pivots the data"
-                           " into one value column, and two pivots have no"
-                           " shared shape. Read one of them: drop the series"
-                           " from the " caller " call to use the pose's, or"
-                           " build the layer on a pose of its own.")
-                      {:caller caller
-                       :at-call (first at-call)
-                       :on-pose (first on-pose)})))
+    ;; A series at the call and a series on the pose are two mappings
+    ;; of one aesthetic: the layer's own wins, and the layer pivots its
+    ;; own dataset (`pose/pivot-leaf-series`).
     (cond
       (seq at-call) [at-call :call]
       (seq on-pose) [on-pose :pose])))
@@ -2270,9 +2275,8 @@
 (defn- check-series-call!
   "Check a `lay-*` call that reads several columns as several series,
    where the call alone can say what is wrong: a series written out
-   with a key it does not take, a series at the call on a pose that
-   already reads one, a series added to a composite, and -- where the
-   call has the data -- what the pivot would refuse. The series
+   with a key it does not take, and -- where the call has the data --
+   what the pivot would refuse. The series
    itself stays on the layer's mapping, and the draft pivots it --
    see `pose/pivot-leaf-series`."
   [caller fr position-mapping opts]
@@ -2281,14 +2285,6 @@
                                (get (:mapping fr) k)
                                (or (get opts k) (get position-mapping k))))]
       (doseq [k ks] (check-series-keys! caller (written-at k)))
-      (when (pose/composite? fr)
-        (throw (ex-info (str caller " was given several columns to read as"
-                             " series, on a composite pose. The pivot"
-                             " reshapes the dataset they are read from, and"
-                             " a composite's cells share one, so every cell"
-                             " would be reshaped. Add the layer to a cell"
-                             " before arranging the cells.")
-                        {:caller caller :aesthetic (first ks)})))
       ;; With the data in hand, what the pivot would refuse is reported
       ;; here, naming the call; without it, the draft reports it.
       (when-let [d (or (:data opts) (:data fr))]
@@ -2461,7 +2457,7 @@
   ([layer-type-key pose-or-data]
    ;; A layer naming no column is given its columns later: the panel's
    ;; columns at elaboration, or the first one to three columns of the
-   ;; data at the draft (`infer-mapping`). A layer left without a column
+   ;; data (`pj/elaborate`, or the draft). A layer left without a column
    ;; is reported at the draft, by `pose/check-layer-columns!`.
    (lay-on-pose (->pose pose-or-data (str "pj/lay-" (name layer-type-key)))
                 layer-type-key nil nil))
@@ -3211,6 +3207,47 @@
   ([pose-or-data x-or-mapping] (lay-layer-type :interval-h pose-or-data x-or-mapping))
   ([pose-or-data x y-or-mapping] (lay-layer-type :interval-h pose-or-data x y-or-mapping))
   ([pose-or-data x y mapping] (lay-layer-type :interval-h pose-or-data x y mapping)))
+
+(defn- elaborate-layer
+  "The layer of type `t` naming the columns in `mapping`, as the type's
+   `pj/lay-*` function writes it -- `pj/lay` for a layer type that has
+   none, such as one an extension registers. `pj/elaborate` writes each
+   layer it adds this way, so the elaborated pose equals the pose with
+   the `pj/lay-*` calls written."
+  [t mapping]
+  (let [f (when (keyword? t)
+            (some-> (ns-resolve 'scicloj.plotje.api (symbol (str "lay-" (name t)))) deref))
+        q (cond (and f (seq mapping)) (f (pose) mapping)
+                f (f (pose))
+                :else (lay (pose) t mapping))]
+    (peek (:layers q))))
+
+(defn elaborate
+  "The pose with what it leaves out for Plotje to choose written in, as
+   the `pj/lay-*` functions write it: the columns of data of one to
+   three columns where nothing names them (as `pj/infer-mapping` writes
+   them), and a layer in every cell that no layer reaches, of the type
+   the data chooses there. The result draws the same plot, and holds
+   every layer it draws.
+
+   - `(pj/elaborate (pj/pose mpg :class :hwy))` equals
+     `(-> mpg (pj/pose :class :hwy) pj/lay-boxplot)`.
+   - In a facet over columns, such as `pj/matrix` writes, the cells no
+     layer reaches get one layer per layer type they choose; where one
+     layer naming no column would also be drawn in other cells, a layer
+     per cell names that cell's columns.
+
+   A pose that leaves nothing out comes back equal to itself, and so
+   does a pose with no data. The shortcuts (`pj/draft`, `pj/plan`,
+   `pj/membrane`, `pj/plot`, `pj/save`) run this step after `pj/->pose`,
+   and `pj/pose->draft` makes the same choices for a pose given to it
+   without them, so a pose draws the same plot before and after it. A
+   layer added after it is drawn beside the chosen layers: `(-> mpg (pj/pose :displ :hwy)
+   pj/elaborate pj/lay-smooth)` draws points and a smooth, where
+   `(-> mpg (pj/pose :displ :hwy) pj/lay-smooth)` draws the smooth
+   alone."
+  [pose-or-data]
+  (pose/write-choices (->pose pose-or-data "pj/elaborate") elaborate-layer))
 
 (defn- wrap-options-list
   "Wrap a sorted seq of option keywords across lines so the rendered
@@ -4067,9 +4104,14 @@
    `{:color :species}` is written with `pj/pose`, before or after.
    A map of plot options may come last, as `pj/facet` takes it. Layers
    added afterwards are drawn as in any facet over columns: a layer
-   reading one column on the diagonal, a layer reading two off it."
+   reading one column on the diagonal, a layer reading two off it. A
+   layer added is drawn in place of the layer the cell would choose, so
+   regression lines over the scatter plots are written after the
+   points: `(-> (pj/matrix data cols) pj/lay-point (pj/lay-smooth
+   {:stat :linear-model}))`, or `pj/elaborate` in place of
+   `pj/lay-point`, which writes each cell's chosen layer."
   {:arglists '([data-or-pose cols] [data-or-pose cols options]
-               [data-or-pose xs ys] [data-or-pose xs ys options])}
+                                   [data-or-pose xs ys] [data-or-pose xs ys options])}
   ([data-or-pose cols]
    (matrix data-or-pose cols cols nil))
   ([data-or-pose xs ys-or-options]
@@ -4396,13 +4438,14 @@
 
 (defn draft
   "Resolve raw input into a draft. Literal composition of the atomic
-   steps: `(-> x ->pose pose->draft)`. The 2-arity folds opts into
+   steps: `(-> x ->pose elaborate pose->draft)`. The 2-arity folds opts into
    the pose with `pj/options` first, mirroring `pj/plan` and `pj/plot`:
    `(-> x ->pose (options opts) draft)`.
 
-   Raw data (a dataset or a bare collection of values) is given a
-   default mapping first, as `pj/infer-mapping` gives one, so `(draft data)`
-   works without an explicit `pj/pose` call.
+   `pj/elaborate` writes in what the pose leaves out for Plotje to
+   choose, so raw data (a dataset or a bare collection of values) is
+   given its default mapping and the layer its columns choose, and
+   `(draft data)` works without an explicit `pj/pose` call.
 
    For a leaf pose, returns a `LeafDraft` record (`:layers` is a
    vector of flat maps, one per applicable layer with merged scope;
@@ -4431,7 +4474,7 @@
                           "by pj/draft; pass the original pose to "
                           "pj/draft, or call pj/draft->plan on the draft.")
                      {:got :draft})))
-   (-> pose (->pose "pj/draft") infer-mapping pose->draft))
+   (-> pose (->pose "pj/draft") elaborate pose->draft))
   ([pose opts]
    (-> pose
        (->pose "pj/draft")
@@ -4565,11 +4608,10 @@
                         (apply str (map #(str " " (pr-str %)) place)) ")."))))]
     (println msg)))
 
-(defn- check-pose-shape!
+(defn- check-bare-template!
   "Precondition for pj/pose->draft (and so for every shortcut that
-   threads through it). Surfaces the bare-template footgun (mapping
-   set but no data and no layers) and warns on pose-level mappings
-   that no layer would consume."
+   threads through it): surfaces the bare-template footgun -- mapping
+   set but no data and no layers."
   [fr]
   (when (and (not (pose-has-data-anywhere? fr))
              (find-bare-template-leaf fr))
@@ -4581,18 +4623,18 @@
                            "or attach data via pj/with-data.")
                       {:caller "pj/pose->draft"
                        :pose-shape :bare-template
-                       :mapping (:mapping bare)}))))
-  (check-pose-mappings-consumed! fr))
+                       :mapping (:mapping bare)})))))
 
 (defn plan
   "Convert a pose into a plan. Literal composition of the atomic
-   steps: `(-> x ->pose pose->draft draft->plan)`. The 2-arity folds
+   steps: `(-> x ->pose elaborate pose->draft draft->plan)`. The 2-arity folds
    opts into the pose with `pj/options` first:
    `(-> x ->pose (options opts) plan)`.
 
-   Raw data (a dataset or a bare collection of values) is given a
-   default mapping first, as `pj/infer-mapping` gives one, so `(plan data)`
-   works without an explicit `pj/pose` call.
+   `pj/elaborate` writes in what the pose leaves out for Plotje to
+   choose, so raw data (a dataset or a bare collection of values) is
+   given its default mapping and the layer its columns choose, and
+   `(plan data)` works without an explicit `pj/pose` call.
 
    For a leaf pose, returns a `Plan` record, with one panel per category
    where the pose is faceted by a column. For a composite pose, and for
@@ -4618,11 +4660,11 @@
    ;; One drawing: a column-type warning the draft prints is not
    ;; printed again by the plan (`resolve/with-type-warnings`).
    (resolve/with-type-warnings
-    #(-> pose
-         (->pose "pj/plan")
-         infer-mapping
-         pose->draft
-         draft->plan)))
+     #(-> pose
+          (->pose "pj/plan")
+          elaborate
+          pose->draft
+          draft->plan)))
   ([pose opts]
    (-> pose
        (->pose "pj/plan")
@@ -4737,7 +4779,7 @@
 
 (defn membrane
   "Resolve a pose into a `PlotjeMembrane`. Literal composition of the
-   atomic steps: `(let [pose (->pose x), opts (:opts pose {})]
+   atomic steps: `(let [pose (elaborate (->pose x)), opts (:opts pose {})]
                     (-> pose
                         pose->draft
                         draft->plan
@@ -4757,8 +4799,9 @@
    backends Plotje wires in today: any Membrane backend can consume
    the result of `pj/membrane` via the standard Membrane protocols.
 
-   Raw data (a dataset or a bare collection of values) is given a
-   default mapping first, as `pj/infer-mapping` gives one, so
+   `pj/elaborate` writes in what the pose leaves out for Plotje to
+   choose, so raw data (a dataset or a bare collection of values) is
+   given its default mapping and the layer its columns choose, and
    `(membrane data)` works without an explicit `pj/pose` call.
 
    - `(membrane pose)`
@@ -4775,7 +4818,7 @@
                           "on the draft, or pass the original pose "
                           "to pj/membrane.")
                      {:got :draft})))
-   (let [fr (-> pose (->pose "pj/membrane") infer-mapping)
+   (let [fr (-> pose (->pose "pj/membrane") elaborate)
          opts (:opts fr {})]
      (-> (resolve/with-type-warnings #(-> fr
                                           pose->draft
@@ -4800,7 +4843,7 @@
    leaf and composite shapes. pj/plot is a literal composition of
    the public atomic steps:
 
-   `(let [pose (->pose x)
+   `(let [pose (elaborate (->pose x))
          opts (:opts pose {})
          fmt  (or (:format opts) :svg)
          plan (-> pose pose->draft draft->plan)]
@@ -4813,9 +4856,10 @@
    title rides as `:plotje/title`. `membrane->plot` reads them from
    there.
 
-   Raw data (a dataset or a bare collection of values) is given a
-   default mapping first, as `pj/infer-mapping` gives one, so `(plot data)`
-   renders the inferred default instead of a blank figure.
+   `pj/elaborate` writes in what the pose leaves out for Plotje to
+   choose, so raw data (a dataset or a bare collection of values) is
+   given its default mapping and the layer its columns choose, and
+   `(plot data)` draws that instead of a blank figure.
 
    - `(plot pose)`
    - `(plot pose {:width 800 :title \"My Plot\"})`
@@ -4833,7 +4877,7 @@
                           "by pj/draft; pass the original pose to "
                           "pj/plot to render it end-to-end.")
                      {:got :draft})))
-   (let [fr (-> pose (->pose "pj/plot") infer-mapping)
+   (let [fr (-> pose (->pose "pj/plot") elaborate)
          opts (:opts fr {})
          fmt (or (:format opts) :svg)
          ;; Named rather than threaded because the interaction check
@@ -4841,8 +4885,8 @@
          ;; not in opts, so the plan is what says a tooltip was asked
          ;; for. pj/plan->plot runs the same check from its own methods.
          pl (resolve/with-type-warnings #(-> fr
-                                              pose->draft
-                                              draft->plan))]
+                                             pose->draft
+                                             draft->plan))]
      (render-impl/warn-interaction-ignored! pl fmt opts)
      (-> pl
          (plan->membrane opts)
@@ -5050,14 +5094,14 @@
                             (and (seq cells) (sequential? (first cells)) (not (rendered-plot? (first cells))))))
   ([cells rows?]
    (mapv (fn [c]
-            (cond
-              (column-ref? c) {:x c}
+           (cond
+             (column-ref? c) {:x c}
 
-              (and (sequential? c) (seq c) (not (rendered-plot? c)))
-              (let [inner (normalize-arrange-cells c)]
-                (if rows? inner (arrange* inner {})))
+             (and (sequential? c) (seq c) (not (rendered-plot? c)))
+             (let [inner (normalize-arrange-cells c)]
+               (if rows? inner (arrange* inner {})))
 
-              :else c))
+             :else c))
          (vec cells))))
 
 (defn- check-no-column-cells!
@@ -5681,8 +5725,8 @@
    Arguments:
 
    - `pose` -- a pose, or raw data (a dataset or a bare collection of
-     values), which is given a default mapping first, as
-     `pj/infer-mapping` gives one.
+     values). `pj/elaborate` writes in what it leaves out for Plotje to
+     choose first.
    - `path` -- file path (string or `java.io.File`).
    - `opts` -- same options as plot, but `:format` accepts only `:svg`
      or `:png`.
@@ -5715,7 +5759,7 @@
                             " return types like :bufimg.")
                        {:caller "pj/save" :format opts-fmt}))))
    (let [path-str (str path)
-         fr (-> pose (->pose "pj/save") infer-mapping)
+         fr (-> pose (->pose "pj/save") elaborate)
          fr (if (seq opts) (options fr opts) fr)
          the-plan (saveable-plan "pj/save" fr)
          pose-fmt (:format (:opts fr))

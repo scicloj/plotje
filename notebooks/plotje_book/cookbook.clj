@@ -194,11 +194,10 @@
 ;; dataset. This draws marks from two different tables on one panel --
 ;; ggplot2's `geom_line(data=df2) + geom_point(data=df1)` pattern.
 ;;
-;; Unlike ggplot2, `pj/facet` does not divide a layer's own `:data`:
-;; each panel draws every row of it. A reference value that differs from
-;; panel to panel is built with `pj/arrange` instead, as
-;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented)
-;; describes.
+;; As in ggplot2, `pj/facet` divides a layer's own `:data` among the
+;; panels where that data has the facet's column, and draws data without
+;; the column whole in every panel -- see
+;; [Core Concepts](./plotje_book.core_concepts.html#panels).
 
 (-> (rdatasets/datasets-iris)
     (pj/lay-point :sepal-length :sepal-width {:alpha 0.3})

@@ -311,18 +311,24 @@
 (deftest composite-plan-calls-public-arrows
   (testing "pj/plan on a composite calls each public arrow exactly once"
     (let [pose-calls (atom 0)
+          elaborate-calls (atom 0)
           draft-calls (atom 0)
           plan-calls (atom 0)
           orig-pose pj/->pose
+          orig-elaborate pj/elaborate
           orig-pose->draft pj/pose->draft
           orig-draft->plan pj/draft->plan]
       (with-redefs [pj/->pose (fn
                                 ([x] (swap! pose-calls inc) (orig-pose x))
                                 ([x caller] (swap! pose-calls inc) (orig-pose x caller)))
+                    pj/elaborate (fn [p] (swap! elaborate-calls inc) (orig-elaborate p))
                     pj/pose->draft (fn [p] (swap! draft-calls inc) (orig-pose->draft p))
                     pj/draft->plan (fn [d] (swap! plan-calls inc) (orig-draft->plan d))]
         (pj/plan composite-pose)
-        (is (= 1 @pose-calls)  "pj/plan calls pj/->pose once for a composite")
+        ;; once by pj/plan, and once by pj/elaborate, which lifts what it
+        ;; is given since it also accepts raw data
+        (is (= 2 @pose-calls)  "pj/plan and pj/elaborate each call pj/->pose once")
+        (is (= 1 @elaborate-calls) "pj/plan calls pj/elaborate once for a composite")
         (is (= 1 @draft-calls) "pj/plan calls pj/pose->draft once for a composite")
         (is (= 1 @plan-calls)  "pj/plan calls pj/draft->plan once for a composite")))))
 

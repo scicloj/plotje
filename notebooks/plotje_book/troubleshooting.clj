@@ -74,7 +74,8 @@
 ;; wanted -- a boxplot when you wanted individual points, a line
 ;; when you wanted a scatter.
 ;;
-;; **Cause**: `pj/pose` infers the layer type from column types. The
+;; **Cause**: `pj/pose` infers the layer type from column types, and
+;; `(-> pose pj/elaborate :layers)` shows the layer it chose. The
 ;; defaults fit the most common use case for each column-type pair
 ;; (see [Inference Rules](./plotje_book.inference_rules.html#layer-type)),
 ;; but they can be overridden.

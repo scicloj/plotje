@@ -836,7 +836,9 @@ my-pose
 ;; column types: numerical x and y defaults to `:point`, categorical
 ;; x with numerical y to `:boxplot`, a single numerical column to
 ;; `:histogram`, and so on. Use `:x-type` / `:y-type` on a pose or
-;; layer to override the detected type.
+;; layer to override the detected type. `pj/elaborate` writes the chosen
+;; layer, and the default mapping, into the pose, as the `pj/lay-*`
+;; functions write them, so the choice can be read and built on.
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width))
@@ -1270,7 +1272,8 @@ my-pose
 ;; A **row filter** is the `:where` of a pose: a map from a column to a
 ;; value, or to a set of values, that keeps the rows matching it. A pose
 ;; with a `:where` draws what the filtered data draws; a layer that
-;; carries its own `:data` is not filtered. `pj/pose` writes
+;; carries its own `:data` is filtered too where that data has the
+;; filter's column, and drawn whole where it does not. `pj/pose` writes
 ;; one beside a mapping, as in `(pj/pose data {:where {:species
 ;; "setosa"}})`. Two filters that meet -- a later `pj/pose`, a cell
 ;; under its composite -- combine column by column: a column named in
@@ -1289,11 +1292,16 @@ my-pose
        (= 2 (points (-> w
                         (pj/pose {:x :n :y :n :where {:k "a"}})
                         pj/lay-point)))
-       ;; a layer with its own :data draws all four of its rows
+       ;; a layer with its own :data holding :k is filtered too
+       (= 4 (points (-> w
+                        (pj/pose {:x :n :y :n :where {:k "a"}})
+                        pj/lay-point
+                        (pj/lay-point {:data w}))))
+       ;; and one whose data has no :k draws all four of its rows
        (= 6 (points (-> w
                         (pj/pose {:x :n :y :n :where {:k "a"}})
                         pj/lay-point
-                        (pj/lay-point {:data w})))))))])
+                        (pj/lay-point {:data {:n [1 2 3 4]}})))))))])
 
 ;; ## Marginal
 ;;

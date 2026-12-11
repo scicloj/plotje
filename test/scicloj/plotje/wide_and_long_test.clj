@@ -266,13 +266,25 @@
 
   (testing "a mapping already naming a consumed column is named, not broken"
     (is (thrown-with-msg? Exception #"a series on this pose has already read"
-                          (-> sales (pj/pose :quarter :revenue)
-                              (pj/lay-bar :quarter [:revenue :cost])))))
+                          (-> sales (pj/pose {:x :quarter :y [:revenue :cost] :color :revenue})
+                              pj/lay-bar))))
 
-  (testing "a composite's cells share one dataset, so the pivot is refused"
-    (is (thrown-with-msg? Exception #"on a composite pose"
-                          (-> (pj/arrange [(pj/lay-point with-target :quarter :target)])
-                              (pj/lay-bar :quarter [:revenue :cost])))))
+  ;; Each layer pivots its own dataset: a layer's own series is a
+  ;; mapping of its own `:y`, which wins over the pose's `:y`, as for a
+  ;; plain column.
+  (testing "a layer's series wins over a column the pose names on that axis"
+    (is (= {:panels 1 :polygons 8}
+           (select-keys (pj/svg-summary
+                         (-> sales (pj/pose :quarter :revenue)
+                             (pj/lay-bar :quarter [:revenue :cost])))
+                        [:panels :polygons]))))
+
+  (testing "a series on a composite's root layer is pivoted in each cell"
+    (is (= {:panels 1 :points 4 :polygons 8}
+           (select-keys (pj/svg-summary
+                         (-> (pj/arrange [(pj/lay-point with-target :quarter :target)])
+                             (pj/lay-bar :quarter [:revenue :cost])))
+                        [:panels :points :polygons]))))
 
   ;; A series written out is a mapping map, and every other mapping map
   ;; is held to `pose/check-explicit-mapping!`. Without this check the
@@ -320,23 +332,26 @@
                        (-> sales (pj/pose {:x :quarter :y [:revenue :cost]})
                            pj/lay-line (pj/facet :series)))))))
 
-  (testing "a series at the call and one on the pose are two pivots, and reported"
-    ;; The pivot consumes the columns it reads, so the second would
-    ;; name columns the first had taken -- the same rule that refuses
-    ;; two series in one call.
-    (is (thrown-with-msg? Exception #"two pivots have no shared shape"
-                          (-> with-target (pj/pose {:x :quarter :y [:revenue :cost]})
-                              (pj/lay-line :quarter [:revenue :target])))))
+  (testing "a series at the call wins over the pose's, and pivots the layer's dataset"
+    (let [v (-> with-target (pj/pose {:x :quarter :y [:revenue :cost]})
+                (pj/lay-line :quarter [:revenue :target]))]
+      (is (= {:panels 1 :lines 2}
+             (select-keys (pj/svg-summary v) [:panels :lines])))
+      (is (= ["revenue" "target"]
+             (mapv :label (:entries (:legend (pj/plan v))))))))
 
-  ;; The capability a series on pj/pose would add is already reachable:
-  ;; the first lay-* pivots onto the pose, so every later layer reads
-  ;; the invented columns as it reads any other mapping.
-  (testing "layers of different kinds read one series"
+  ;; Each layer pivots its own dataset, so a layer drawing no series
+  ;; has no `:value` column to read. The error names the two spellings
+  ;; that draw the series in that layer.
+  (testing "layers of different kinds draw one series"
     (is (= {:panels 1 :points 8}
            (select-keys (pj/svg-summary
                          (-> sales (pj/lay-bar :quarter [:revenue :cost])
-                             (pj/lay-point :quarter :value)))
-                        [:panels :points])))))
+                             (pj/lay-point :quarter)))
+                        [:panels :points])))
+    (is (thrown-with-msg? Exception #"leave :y out of it -- \(pj/lay-point :quarter\) -- or write the series on it again: \(pj/lay-point :quarter \[:revenue :cost\]\)"
+                          (-> sales (pj/lay-bar :quarter [:revenue :cost])
+                              (pj/lay-point :quarter :value))))))
 
 ;; ---- A series reads its value column through a scale ----
 

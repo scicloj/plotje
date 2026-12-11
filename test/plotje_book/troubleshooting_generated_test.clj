@@ -47,27 +47,27 @@
 
 
 (def
- v12_l85
+ v12_l86
  (-> (rdatasets/datasets-iris) (pj/pose :species :sepal-width)))
 
 
 (deftest
- t13_l88
- (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v12_l85)))
+ t13_l89
+ (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v12_l86)))
 
 
 (def
- v15_l92
+ v15_l93
  (-> (rdatasets/datasets-iris) (pj/lay-point :species :sepal-width)))
 
 
 (deftest
- t16_l95
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v15_l92)))
+ t16_l96
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v15_l93)))
 
 
 (def
- v18_l107
+ v18_l108
  (def
   subject-scores
   {:day [1 2 3 4 1 2 3 4 1 2 3 4],
@@ -76,23 +76,23 @@
 
 
 (def
- v20_l118
+ v20_l119
  (-> subject-scores (pj/lay-line :day :score {:color :subject})))
 
 
 (deftest
- t21_l121
+ t21_l122
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:lines s)) (contains? (:colors s) "rgb(51,51,51)"))))
-   v20_l118)))
+   v20_l119)))
 
 
 (def
- v23_l131
+ v23_l132
  (->
   subject-scores
   (pj/lay-line
@@ -102,12 +102,12 @@
 
 
 (deftest
- t24_l134
- (is ((fn [v] (= 3 (:lines (pj/svg-summary v)))) v23_l131)))
+ t24_l135
+ (is ((fn [v] (= 3 (:lines (pj/svg-summary v)))) v23_l132)))
 
 
 (def
- v26_l157
+ v26_l158
  (try
   (->
    {:hour [9 9 10 10 11 11], :value [1 2 3 4 5 6]}
@@ -117,25 +117,25 @@
 
 
 (deftest
- t27_l163
+ t27_l164
  (is
-  ((fn [msg] (re-find #"requires a categorical column" msg)) v26_l157)))
+  ((fn [msg] (re-find #"requires a categorical column" msg)) v26_l158)))
 
 
 (def
- v29_l170
+ v29_l171
  (->
   {:hour [9 9 10 10 11 11], :value [1 2 3 4 5 6]}
   (pj/lay-boxplot :hour :value {:x-type :categorical})))
 
 
 (deftest
- t30_l173
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v29_l170)))
+ t30_l174
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v29_l171)))
 
 
 (def
- v32_l196
+ v32_l197
  (try
   (->
    {:cohort [2020 2021 2022], :n [3 5 4]}
@@ -146,7 +146,7 @@
 
 
 (deftest
- t33_l203
+ t33_l204
  (is
   ((fn
     [msg]
@@ -154,11 +154,11 @@
      (re-find #"got 2021 for :x" msg)
      (re-find #"past the ends of this axis" msg)
      (re-find #"\[\"2020\" \"2021\" \"2022\"\]" msg)))
-   v32_l196)))
+   v32_l197)))
 
 
 (def
- v35_l212
+ v35_l213
  (->
   {:cohort [2020 2021 2022], :n [3 5 4]}
   (pj/lay-bar :cohort :n {:x-type :categorical, :color "#a6cee3"})
@@ -170,18 +170,18 @@
 
 
 (deftest
- t36_l217
+ t36_l218
  (is
   ((fn
     [fr]
     (=
      ["2020" "2021" "2022"]
      (->> fr pj/plan :panels first :x-domain)))
-   v35_l212)))
+   v35_l213)))
 
 
 (def
- v38_l241
+ v38_l242
  (->
   {:species ["setosa" "versicolor" "virginica"], :pct [33.3 33.3 33.3]}
   (pj/lay-bar :species :pct)
@@ -192,18 +192,18 @@
 
 
 (deftest
- t39_l245
+ t39_l246
  (is
   ((fn
     [fr]
     (=
      [nil -6]
      (->> fr pj/plan :panels first :layers (mapv :offset-y))))
-   v38_l241)))
+   v38_l242)))
 
 
 (def
- v41_l261
+ v41_l262
  (->
   {:species ["setosa" "versicolor" "virginica"], :pct [33.3 33.3 33.3]}
   (pj/lay-bar :species :pct {:color "#a6cee3"})
@@ -212,7 +212,7 @@
 
 
 (deftest
- t42_l266
+ t42_l267
  (is
   ((fn
     [fr]
@@ -224,15 +224,15 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__83375#] (= :text (:mark p1__83375#))))
+      (filter (fn* [p1__83522#] (= :text (:mark p1__83522#))))
       first
       :style
       :align-x)))
-   v41_l261)))
+   v41_l262)))
 
 
 (def
- v44_l297
+ v44_l298
  (with-out-str
   (->
    (rdatasets/ggplot2-diamonds)
@@ -241,13 +241,13 @@
 
 
 (deftest
- t45_l302
+ t45_l303
  (is
-  ((fn [out] (re-find #"does not recognize.*:scale-y" out)) v44_l297)))
+  ((fn [out] (re-find #"does not recognize.*:scale-y" out)) v44_l298)))
 
 
 (def
- v47_l307
+ v47_l308
  (->
   (rdatasets/ggplot2-diamonds)
   (pj/lay-point :carat :price {:alpha 0.1})
@@ -255,12 +255,12 @@
 
 
 (deftest
- t48_l311
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v47_l307)))
+ t48_l312
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v47_l308)))
 
 
 (def
- v50_l340
+ v50_l341
  (try
   (->
    (rdatasets/datasets-iris)
@@ -270,28 +270,28 @@
 
 
 (deftest
- t51_l346
+ t51_l347
  (is
   ((fn
     [msg]
     (re-find
      #"draws from one column, and was given :sepal-length on :x and :sepal-width on :y"
      msg))
-   v50_l340)))
+   v50_l341)))
 
 
 (def
- v53_l351
+ v53_l352
  (-> (rdatasets/datasets-iris) (pj/lay-histogram :sepal-length)))
 
 
 (deftest
- t54_l354
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v53_l351)))
+ t54_l355
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v53_l352)))
 
 
 (def
- v56_l364
+ v56_l365
  (try
   (->
    (rdatasets/datasets-iris)
@@ -302,18 +302,18 @@
 
 
 (deftest
- t57_l371
+ t57_l372
  (is
   ((fn
     [msg]
     (re-find
      #"Log scale on :x requires numeric data, but column :species is non-numeric"
      msg))
-   v56_l364)))
+   v56_l365)))
 
 
 (def
- v59_l388
+ v59_l389
  (try
   (->
    {:x [1 2 3 4 5], :y [2 4 3 5 4]}
@@ -324,14 +324,14 @@
 
 
 (deftest
- t60_l395
+ t60_l396
  (is
   ((fn [msg] (re-find #"not supported with polar coordinates" msg))
-   v59_l388)))
+   v59_l389)))
 
 
 (def
- v62_l401
+ v62_l402
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :day)
@@ -340,12 +340,12 @@
 
 
 (deftest
- t63_l406
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v62_l401)))
+ t63_l407
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v62_l402)))
 
 
 (def
- v65_l435
+ v65_l436
  (with-out-str
   (->
    (rdatasets/datasets-iris)
@@ -355,7 +355,7 @@
 
 
 (deftest
- t66_l441
+ t66_l442
  (is
   ((fn
     [out]
@@ -372,11 +372,11 @@
          {:tooltip true})
         (str
          (java.io.File/createTempFile "plotje-trouble" ".svg")))))))
-   v65_l435)))
+   v65_l436)))
 
 
 (def
- v68_l455
+ v68_l456
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -384,18 +384,18 @@
 
 
 (deftest
- t69_l459
+ t69_l460
  (is
   ((fn
     [v]
     (and
      (= 150 (:points (pj/svg-summary v)))
      (re-find #"data-tooltip" (str (pj/plot v)))))
-   v68_l455)))
+   v68_l456)))
 
 
 (def
- v71_l477
+ v71_l478
  (try
   (->
    (rdatasets/datasets-iris)
@@ -406,18 +406,18 @@
 
 
 (deftest
- t72_l484
+ t72_l485
  (is
   ((fn
     [msg]
     (and
      (re-find #"panel aesthetic" msg)
      (re-find #"read from a pose's mapping" msg)))
-   v71_l477)))
+   v71_l478)))
 
 
 (def
- v74_l493
+ v74_l494
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -425,12 +425,12 @@
 
 
 (deftest
- t75_l497
- (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v74_l493)))
+ t75_l498
+ (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v74_l494)))
 
 
 (def
- v77_l504
+ v77_l505
  (->
   (pj/arrange
    [(pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
@@ -442,12 +442,12 @@
 
 
 (deftest
- t78_l508
- (is ((fn [v] (= 6 (:panels (pj/svg-summary v)))) v77_l504)))
+ t78_l509
+ (is ((fn [v] (= 6 (:panels (pj/svg-summary v)))) v77_l505)))
 
 
 (def
- v80_l521
+ v80_l522
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -455,12 +455,12 @@
 
 
 (deftest
- t81_l525
- (is ((fn [v] (some #{"mean"} (:texts (pj/svg-summary v)))) v80_l521)))
+ t81_l526
+ (is ((fn [v] (some #{"mean"} (:texts (pj/svg-summary v)))) v80_l522)))
 
 
 (def
- v83_l533
+ v83_l534
  (->
   {:team ["North" "South" "East" "West" "Central"],
    :spend [12 19 15 24 31],
@@ -470,7 +470,7 @@
 
 
 (deftest
- t84_l539
+ t84_l540
  (is
   ((fn
     [v]
@@ -481,11 +481,11 @@
       (every?
        (set (:texts s))
        ["North" "South" "East" "West" "Central"]))))
-   v83_l533)))
+   v83_l534)))
 
 
 (deftest
- t86_l552
+ t86_l553
  (is
   ((fn
     [_]
@@ -505,19 +505,19 @@
      (and
       (= ["North" "South"] (drawn {:text "team"}))
       (= ["note" "note"] (drawn {:text "note"})))))
-   v83_l533)))
+   v83_l534)))
 
 
-(def v88_l579 (-> (tc/dataset [[1 2] [3 4] [5 7]]) (pj/lay-point 0 1)))
+(def v88_l580 (-> (tc/dataset [[1 2] [3 4] [5 7]]) (pj/lay-point 0 1)))
 
 
 (deftest
- t89_l582
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v88_l579)))
+ t89_l583
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v88_l580)))
 
 
 (def
- v91_l591
+ v91_l592
  (->
   (tc/dataset [[1 2] [3 4] [5 7]])
   (tc/rename-columns [:x :y])
@@ -525,12 +525,12 @@
 
 
 (deftest
- t92_l595
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v91_l591)))
+ t92_l596
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v91_l592)))
 
 
 (def
- v94_l613
+ v94_l614
  (try
   (->
    (rdatasets/datasets-iris)
@@ -541,7 +541,7 @@
 
 
 (deftest
- t95_l620
+ t95_l621
  (is
   ((fn
     [msg]
@@ -550,11 +550,11 @@
      (re-find #"no column on :x" msg)
      (re-find #"It names :y :sepal-width" msg)
      (re-find #"Available columns" msg)))
-   v94_l613)))
+   v94_l614)))
 
 
 (def
- v97_l629
+ v97_l630
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:x :sepal-length})
@@ -562,12 +562,12 @@
 
 
 (deftest
- t98_l633
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v97_l629)))
+ t98_l634
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v97_l630)))
 
 
 (def
- v100_l648
+ v100_l649
  (try
   (->
    (rdatasets/datasets-iris)
@@ -578,18 +578,18 @@
 
 
 (deftest
- t101_l655
+ t101_l656
  (is
   ((fn
     [msg]
     (and
      (re-find #"names :petal-width on :y, and no panel draws it" msg)
      (re-find #":sepal-width and :petal-length on :y" msg)))
-   v100_l648)))
+   v100_l649)))
 
 
 (def
- v103_l662
+ v103_l663
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:x :sepal-length})
@@ -598,18 +598,18 @@
 
 
 (deftest
- t104_l667
+ t104_l668
  (is
   ((fn
     [v]
     (=
      {:panels 3, :points 450}
      (select-keys (pj/svg-summary v) [:panels :points])))
-   v103_l662)))
+   v103_l663)))
 
 
 (def
- v106_l674
+ v106_l675
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:x :sepal-length})
@@ -619,18 +619,18 @@
 
 
 (deftest
- t107_l680
+ t107_l681
  (is
   ((fn
     [v]
     (=
      {:panels 2, :points 600}
      (select-keys (pj/svg-summary v) [:panels :points])))
-   v106_l674)))
+   v106_l675)))
 
 
 (def
- v109_l692
+ v109_l693
  (->
   {:cohort [:a :b :c], :growth [12 19 15], :tax [3 5 4]}
   (pj/lay-bar :growth :cohort {:color "#377eb8"})
@@ -638,7 +638,7 @@
 
 
 (deftest
- t110_l696
+ t110_l697
  (is
   ((fn
     [v]
@@ -649,11 +649,11 @@
       (=
        #{"rgb(55,126,184)" "rgb(230,85,13)"}
        (disj (:colors s) "none")))))
-   v109_l692)))
+   v109_l693)))
 
 
 (def
- v112_l707
+ v112_l708
  (->
   {:cohort [:a :b :c], :growth [12 19 15], :tax [3 5 4]}
   (pj/lay-bar :growth :cohort {:color "#377eb8"})
@@ -662,7 +662,7 @@
 
 
 (deftest
- t113_l712
+ t113_l713
  (is
   ((fn
     [v]
@@ -674,11 +674,11 @@
       (=
        #{"rgb(55,126,184)" "rgb(230,85,13)"}
        (disj (:colors s) "none")))))
-   v112_l707)))
+   v112_l708)))
 
 
 (def
- v115_l732
+ v115_l733
  (->
   (pj/arrange
    [(pj/lay-bar
@@ -695,7 +695,7 @@
 
 
 (deftest
- t116_l737
+ t116_l738
  (is
   ((fn
     [v]
@@ -707,8 +707,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__83376#]
-         (mapv :mark (-> p1__83376# :plan :panels first :layers)))
+         [p1__83523#]
+         (mapv :mark (-> p1__83523# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -719,32 +719,32 @@
         (->
          (pj/arrange [(pj/lay-bar d :growth :cohort)])
          (pj/lay-bar :tax :cohort)))))))
-   v115_l732)))
+   v115_l733)))
 
 
 (def
- v118_l769
+ v118_l770
  (def
   template
   (-> (pj/pose nil {:x :x, :y :y, :color :group}) pj/lay-point)))
 
 
 (def
- v119_l773
+ v119_l774
  (try
   (-> template (pj/with-data {:x [1 2 3], :y [4 5 6]}))
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t120_l778
+ t120_l779
  (is
   ((fn [msg] (re-find #"\[:group\] not present in the dataset" msg))
-   v119_l773)))
+   v119_l774)))
 
 
 (def
- v122_l785
+ v122_l786
  (->
   (pj/pose nil {:x :x, :y :y})
   pj/lay-point
@@ -752,12 +752,12 @@
 
 
 (deftest
- t123_l789
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v122_l785)))
+ t123_l790
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v122_l786)))
 
 
 (def
- v125_l805
+ v125_l806
  (->
   [{:category "A", :value 100}
    {:category "B", :value 50}
@@ -767,12 +767,12 @@
 
 
 (deftest
- t126_l811
- (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v125_l805)))
+ t126_l812
+ (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v125_l806)))
 
 
 (def
- v128_l817
+ v128_l818
  (->
   [{:category "A", :value 100}
    {:category "B", :value 50}
@@ -784,12 +784,12 @@
 
 
 (deftest
- t129_l825
- (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v128_l817)))
+ t129_l826
+ (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v128_l818)))
 
 
 (def
- v131_l834
+ v131_l835
  (->
   [{:category "A", :value 100}
    {:category "B", :value 50}
@@ -800,31 +800,31 @@
 
 
 (deftest
- t132_l841
+ t132_l842
  (is
   ((fn
     [v]
     (and
      (= 3 (:polygons (pj/svg-summary v)))
      (= ["C" "B" "A"] (-> v pj/plan :panels first :y-domain))))
-   v131_l834)))
+   v131_l835)))
 
 
 (def
- v134_l863
+ v134_l864
  (->
   {:x [1 2 3 4 5 6], :y [1 1 1 1 1 1], :n [1 4 9 16 25 36]}
   (pj/lay-point :x :y {:size :n})))
 
 
 (deftest
- t135_l866
+ t135_l867
  (is
   ((fn
     [fr]
     (let
      [radii
-      (fn* [p1__83377#] (sort (:sizes (pj/svg-summary p1__83377#))))
+      (fn* [p1__83524#] (sort (:sizes (pj/svg-summary p1__83524#))))
       now
       (radii fr)
       before
@@ -835,11 +835,11 @@
       (every?
        (fn [[a b]] (> a b))
        (map vector (butlast (rest now)) (butlast (rest before)))))))
-   v134_l863)))
+   v134_l864)))
 
 
 (def
- v137_l882
+ v137_l883
  (->
   {:x [1 2 3 4 5 6], :y [1 1 1 1 1 1], :n [1 4 9 16 25 36]}
   (pj/lay-point :x :y {:size :n})
@@ -847,12 +847,12 @@
 
 
 (deftest
- t138_l886
- (is ((fn [v] (= 6 (:points (pj/svg-summary v)))) v137_l882)))
+ t138_l887
+ (is ((fn [v] (= 6 (:points (pj/svg-summary v)))) v137_l883)))
 
 
 (def
- v140_l899
+ v140_l900
  (try
   (->
    (rdatasets/datasets-iris)
@@ -862,18 +862,18 @@
 
 
 (deftest
- t141_l905
+ t141_l906
  (is
   ((fn
     [msg]
     (and
      (re-find #"requires :y-min < :y-max" msg)
      (re-find #"lay-rule-h" msg)))
-   v140_l899)))
+   v140_l900)))
 
 
 (def
- v143_l912
+ v143_l913
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -881,28 +881,28 @@
 
 
 (deftest
- t144_l916
- (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v143_l912)))
+ t144_l917
+ (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v143_l913)))
 
 
 (def
- v146_l930
+ v146_l931
  (with-out-str (pj/with-config {:annotation-stroke "firebrick"} nil)))
 
 
 (deftest
- t147_l933
+ t147_l934
  (is
   ((fn
     [msg]
     (and
      (re-find #"does not recognize configuration key" msg)
      (re-find #":annotation-stroke was renamed to :rule-color" msg)))
-   v146_l930)))
+   v146_l931)))
 
 
 (def
- v149_l943
+ v149_l944
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -911,12 +911,12 @@
 
 
 (deftest
- t150_l948
- (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v149_l943)))
+ t150_l949
+ (is ((fn [v] (= 1 (:lines (pj/svg-summary v)))) v149_l944)))
 
 
 (def
- v152_l965
+ v152_l966
  (with-out-str
   (->
    {:team ["red" "green" "blue"], :score [3 5 4]}
@@ -926,18 +926,18 @@
 
 
 (deftest
- t153_l970
+ t153_l971
  (is
   ((fn
     [out]
     (and
      (re-find #":nudge-x was renamed to :dx" out)
      (re-find #"Write :dx" out)))
-   v152_l965)))
+   v152_l966)))
 
 
 (def
- v155_l977
+ v155_l978
  (->
   {:team ["red" "green" "blue"], :score [3 5 4]}
   (pj/lay-bar :team :score {:color "#a6cee3"})
@@ -951,7 +951,7 @@
 
 
 (deftest
- t156_l982
+ t156_l983
  (is
   ((fn
     [fr]
@@ -986,11 +986,11 @@
            :align-x :center,
            :offset-y -10,
            :text "half a band"})))))))
-   v155_l977)))
+   v155_l978)))
 
 
 (def
- v158_l1029
+ v158_l1030
  (->
   {:x [1 2 3], :y [2 4 3], :r [1 2 3]}
   (pj/pose :x :y)
@@ -999,18 +999,18 @@
 
 
 (deftest
- t159_l1034
+ t159_l1035
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:points s)) (pos? (:lines s)))))
-   v158_l1029)))
+   v158_l1030)))
 
 
 (def
- v161_l1052
+ v161_l1053
  (def
   points-data
   {:dose [1 1 2 2 3 3],
@@ -1019,14 +1019,14 @@
 
 
 (def
- v162_l1055
+ v162_l1056
  (->
   points-data
   (pj/lay-point :dose :response {:color :batch, :position :dodge})))
 
 
 (deftest
- t163_l1058
+ t163_l1059
  (is
   ((fn
     [v]
@@ -1049,11 +1049,11 @@
        (->
         points-data
         (pj/lay-point :dose :response {:color :batch}))))))
-   v162_l1055)))
+   v162_l1056)))
 
 
 (def
- v165_l1080
+ v165_l1081
  (->
   points-data
   (pj/lay-point
@@ -1063,7 +1063,7 @@
 
 
 (deftest
- t166_l1083
+ t166_l1084
  (is
   ((fn
     [v]
@@ -1076,11 +1076,11 @@
         :dose
         :response
         {:color :batch, :x-type :categorical})))))
-   v165_l1080)))
+   v165_l1081)))
 
 
 (def
- v168_l1100
+ v168_l1101
  (try
   (->
    {:x ["a" "b" "c"], :y ["a" "b" "c"], :v [1 2 3]}
@@ -1090,14 +1090,14 @@
 
 
 (deftest
- t169_l1106
+ t169_l1107
  (is
   ((fn [msg] (re-find #"requires a numeric column for :x" msg))
-   v168_l1100)))
+   v168_l1101)))
 
 
 (def
- v171_l1113
+ v171_l1114
  (->
   (for
    [[i day]
@@ -1111,18 +1111,18 @@
 
 
 (deftest
- t172_l1119
+ t172_l1120
  (is
   ((fn
     [v]
     (let
      [texts (set (:texts (pj/svg-summary v)))]
      (every? texts ["Mon" "Sun"])))
-   v171_l1113)))
+   v171_l1114)))
 
 
 (def
- v174_l1134
+ v174_l1135
  (try
   (->
    {:group [], :measurement []}
@@ -1132,18 +1132,18 @@
 
 
 (deftest
- t175_l1140
+ t175_l1141
  (is
   ((fn
     [msg]
     (re-find
      #"requires a numeric column for :y, but :measurement has no rows"
      msg))
-   v174_l1134)))
+   v174_l1135)))
 
 
 (def
- v177_l1147
+ v177_l1148
  (try
   (->
    {:group [nil nil], :measurement [nil nil]}
@@ -1153,25 +1153,25 @@
 
 
 (deftest
- t178_l1153
+ t178_l1154
  (is
-  ((fn [msg] (re-find #":measurement has no values" msg)) v177_l1147)))
+  ((fn [msg] (re-find #":measurement has no values" msg)) v177_l1148)))
 
 
 (def
- v180_l1172
+ v180_l1173
  (try
   (-> {:x [1 2], :y [1 2]} (pj/lay-text :x :y {:text :nope}) pj/plot)
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t181_l1178
- (is ((fn [msg] (re-find #"not a label either" msg)) v180_l1172)))
+ t181_l1179
+ (is ((fn [msg] (re-find #"not a label either" msg)) v180_l1173)))
 
 
 (def
- v183_l1195
+ v183_l1196
  (try
   (->
    {:height [1 2 3], :weight [1 2 3]}
@@ -1182,14 +1182,14 @@
 
 
 (deftest
- t184_l1202
+ t184_l1203
  (is
   ((fn [msg] (re-find #"not a pair of two finite numbers" msg))
-   v183_l1195)))
+   v183_l1196)))
 
 
 (def
- v186_l1219
+ v186_l1220
  (with-out-str
   (pj/save
    (pj/lay-point (rdatasets/datasets-iris) :sepal-length :sepal-width)
@@ -1197,16 +1197,16 @@
 
 
 (deftest
- t187_l1223
+ t187_l1224
  (is
   ((fn
     [out]
     (re-find #"extension \.jpg, which is neither \.svg nor \.png" out))
-   v186_l1219)))
+   v186_l1220)))
 
 
 (def
- v189_l1304
+ v189_l1305
  (try
   (pj/lay-point
    (rdatasets/datasets-iris)
@@ -1215,7 +1215,7 @@
 
 
 (deftest
- t190_l1309
+ t190_l1310
  (is
   ((fn
     [msg]
@@ -1223,11 +1223,11 @@
      (re-find #"was given pairs of columns" msg)
      (re-find #"pj/arrange" msg)
      (re-find #"pj/matrix data xs ys" msg)))
-   v189_l1304)))
+   v189_l1305)))
 
 
 (def
- v192_l1317
+ v192_l1318
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1235,7 +1235,7 @@
 
 
 (deftest
- t193_l1321
+ t193_l1322
  (is
   ((fn
     [v]
@@ -1261,11 +1261,11 @@
          (rdatasets/ggplot2-mpg)
          (pj/lay-point :displ :hwy)
          (pj/lay-point :displ :year)))))))
-   v192_l1317)))
+   v192_l1318)))
 
 
 (def
- v195_l1353
+ v195_l1354
  (pj/with-config
   {:theme {:bg "#1a1a2e"}}
   (->
@@ -1275,7 +1275,7 @@
 
 
 (deftest
- t196_l1358
+ t196_l1359
  (is
   ((fn
     [svg]
@@ -1283,12 +1283,12 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__83378#] (= "rgb(26,26,46)" (:fill p1__83378#))))))
-   v195_l1353)))
+     (some (fn* [p1__83525#] (= "rgb(26,26,46)" (:fill p1__83525#))))))
+   v195_l1354)))
 
 
 (def
- v198_l1376
+ v198_l1377
  (->
   (pj/arrange
    [(->
@@ -1303,7 +1303,7 @@
 
 
 (deftest
- t199_l1384
+ t199_l1385
  (is
   ((fn
     [v]
@@ -1316,14 +1316,14 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__83379#]
-        (mapv :mark (-> p1__83379# :plan :panels first :layers)))
+        [p1__83526#]
+        (mapv :mark (-> p1__83526# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
-   v198_l1376)))
+   v198_l1377)))
 
 
 (def
- v201_l1408
+ v201_l1409
  (->
   (pj/arrange
    [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1332,7 +1332,7 @@
 
 
 (deftest
- t202_l1412
+ t202_l1413
  (is
   ((fn
     [v]
@@ -1341,8 +1341,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__83380#]
-        (mapv :mark (-> p1__83380# :plan :panels first :layers)))
+        [p1__83527#]
+        (mapv :mark (-> p1__83527# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1360,8 +1360,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__83381#]
-        (mapv :mark (-> p1__83381# :plan :panels first :layers)))
+        [p1__83528#]
+        (mapv :mark (-> p1__83528# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1369,4 +1369,4 @@
         (pj/lay-histogram :displ)
         pj/plan
         :sub-plots)))))
-   v201_l1408)))
+   v201_l1409)))

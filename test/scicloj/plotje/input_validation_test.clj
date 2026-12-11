@@ -760,8 +760,11 @@
     (testing "registered keyword passes through"
       (is (some? (pj/lay pose :point))))
 
-    (testing ":infer sentinel passes through"
-      (is (some? (pj/lay pose :infer))))
+    (testing ":infer names no layer type, and the error names the alternatives"
+      (is (thrown-with-msg?
+           clojure.lang.ExceptionInfo
+           #"pj/lay was given :infer, which names no layer type.*leave the layer out.*pj/elaborate"
+           (pj/lay pose :infer))))
 
     (testing "extension map (entry shape) passes through"
       (is (some? (pj/lay pose {:mark :point}))))))

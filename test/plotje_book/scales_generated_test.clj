@@ -17,7 +17,7 @@
   gapminder-2007
   (->
    (rdatasets/gapminder-gapminder)
-   (tc/select-rows (fn* [p1__79309#] (= 2007 (:year p1__79309#)))))))
+   (tc/select-rows (fn* [p1__85491#] (= 2007 (:year p1__85491#)))))))
 
 
 (def v4_l41 gapminder-2007)
@@ -101,8 +101,8 @@
       :sub-plots
       (mapv
        (fn*
-        [p1__79310#]
-        (-> p1__79310# :plan :panels first :x-scale :type))))))
+        [p1__85492#]
+        (-> p1__85492# :plan :panels first :x-scale :type))))))
    v16_l147)))
 
 
@@ -556,14 +556,14 @@
       (-> fr pj/plan :panels first :layers first :groups first :bars)
       ratios
       (map
-       (fn* [p1__79311#] (/ (:hi p1__79311#) (:lo p1__79311#)))
+       (fn* [p1__85493#] (/ (:hi p1__85493#) (:lo p1__85493#)))
        bars)]
      (and
       (= 8 (count bars))
       (every?
        (fn*
-        [p1__79312#]
-        (< (Math/abs (- p1__79312# (first ratios))) 1.0E-9))
+        [p1__85494#]
+        (< (Math/abs (- p1__85494# (first ratios))) 1.0E-9))
        ratios))))
    v82_l593)))
 
@@ -613,7 +613,7 @@
       first
       :groups
       (mapcat :ys)
-      (mapv (fn* [p1__79313#] (Math/round (double p1__79313#)))))))
+      (mapv (fn* [p1__85495#] (Math/round (double p1__85495#)))))))
    v88_l640)))
 
 
@@ -912,7 +912,7 @@
 (def
  v133_l987
  (->
-  {:bin (map (fn* [p1__79314#] (str "bin-" p1__79314#)) (range 40)),
+  {:bin (map (fn* [p1__85496#] (str "bin-" p1__85496#)) (range 40)),
    :count (range 40)}
   (pj/lay-bar :bin :count)
   (pj/scale :x {:n-ticks 8})))
@@ -926,7 +926,7 @@
     (let
      [labels
       (filter
-       (fn* [p1__79315#] (.startsWith p1__79315# "bin-"))
+       (fn* [p1__85497#] (.startsWith p1__85497# "bin-"))
        (:texts (pj/svg-summary v)))]
      (= 8 (count labels))))
    v133_l987)))
@@ -1353,7 +1353,7 @@
         (update
          squares
          :n
-         (fn [ns] (mapv (fn* [p1__79316#] (* 100 p1__79316#)) ns)))
+         (fn [ns] (mapv (fn* [p1__85498#] (* 100 p1__85498#)) ns)))
         (pj/lay-point :step :row {:size :n})
         pj/plan
         :size-legend
@@ -1619,7 +1619,7 @@
    :row (range 40),
    :n
    (map
-    (fn* [p1__79317#] (Math/pow 10 (/ p1__79317# 10.0)))
+    (fn* [p1__85499#] (Math/pow 10 (/ p1__85499# 10.0)))
     (range 40))}
   (pj/lay-point :step :row {:color :n})
   (pj/scale :color {:type :log, :range :viridis})))

@@ -77,7 +77,10 @@ graph TD
 
 ;; `impl/pose.clj` holds the pose operations: `resolve-tree` (merges
 ;; mappings, data and options from the root down to every leaf),
-;; `elaborate` (writes in what the draft chooses), `expand-facet-nodes`
+;; `elaborate` (the choices the draft makes for each leaf, written onto
+;; that leaf), `write-choices` (published as `pj/elaborate`: the default
+;; mapping and the chosen layers, written as the `pj/lay-*` functions
+;; write them), `expand-facet-nodes`
 ;; (a facet over columns as cells), `fit-layers` (the cells of a
 ;; composite, or of a facet over columns, that draw each layer),
 ;; `shared-axis-groups` (which cells share an axis), and

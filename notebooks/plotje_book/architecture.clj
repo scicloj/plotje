@@ -2,7 +2,9 @@
 ;;
 ;; Plotje has a five-stage pipeline: a **pose** becomes a **draft**,
 ;; then a **plan**, a **membrane**, and finally a **plot**. Each stage is produced from the
-;; previous one by a single step. The user-facing functions
+;; previous one by a single step. One more step, `pj/elaborate`, takes a
+;; pose to a pose: it writes in what the pose leaves out for Plotje to
+;; choose. The user-facing functions
 ;; `pj/draft`, `pj/plan`, and `pj/plot` call those steps in order,
 ;; with `pj/options` folded in to inject pose-level options. Because
 ;; each step is a public function, you can inspect each intermediate
@@ -35,12 +37,14 @@
 graph LR
   X[\"Raw data\"] -->|pj/->pose| B[\"Pose\"]
   B -->|pj/options pj/lay-* ...| B
-  B -->|pj/pose->draft| D[\"Draft\"]
+  B -->|pj/elaborate| E[\"Elaborated pose\"]
+  E -->|pj/pose->draft| D[\"Draft\"]
   D -->|pj/draft->plan| P[\"Plan\"]
   P -->|pj/plan->membrane| M[\"Membrane\"]
   M -->|pj/membrane->plot| F[\"Plot\"]
   style X fill:#eee,stroke-dasharray:3 3
   style B fill:#d1c4e9
+  style E fill:#d1c4e9
   style D fill:#e8f5e9
   style P fill:#fff3e0
   style M fill:#e3f2fd
@@ -158,9 +162,8 @@ graph LR
 ;; flows through unchanged (idempotent). This is the structural lift
 ;; that lets every downstream function accept either raw data or a
 ;; pose. It stops there -- it sets no mapping. The default mapping
-;; that makes a bare dataset render is filled in when the pose is
-;; drafted, and `pj/infer-mapping` writes it onto the pose ahead of
-;; that (see "Where Inference Happens" below).
+;; that makes a bare dataset render is written by the next step,
+;; `pj/elaborate` (see "Where Inference Happens" below).
 ;;
 ;; The example traced through every stage is iris petal
 ;; measurements, with a scatter and per-species regression line.
@@ -196,7 +199,47 @@ trace-pose
                               (= [:point :smooth]
                                  (mapv :layer-type (:layers v)))))])
 
-;; ### Step 2: pj/pose->draft
+;; ### Step 2: pj/elaborate
+;;
+;; Write into the pose what it leaves out for Plotje to choose, as the
+;; `pj/lay-*` functions write it: the default mapping of data with one
+;; to three columns, and a layer, of the type the data chooses, in every
+;; cell that no layer reaches. The result is a pose, and it draws the
+;; same plot. `trace-pose` names its columns and writes its layers, so
+;; it comes back equal to itself:
+
+(= trace-pose (pj/elaborate trace-pose))
+
+(kind/test-last [true?])
+
+;; The same columns with no `pj/lay-*` call are given the layer they
+;; choose, a scatter:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :petal-length :petal-width {:color :species})
+    pj/elaborate
+    :layers)
+
+(kind/test-last
+ [(fn [layers]
+    (let [lean (pj/pose (rdatasets/datasets-iris)
+                        :petal-length :petal-width {:color :species})]
+      (and (= [{:layer-type :point}] layers)
+           ;; the step left out, pj/pose->draft makes the same choice
+           (= (pj/svg-summary lean)
+              (-> lean
+                  pj/pose->draft
+                  pj/draft->plan
+                  (pj/plan->plot :svg {})
+                  pj/svg-summary)
+              (pj/svg-summary (pj/elaborate lean))))))])
+
+;; `pj/pose->draft` makes the same choices for a pose given to it
+;; without them, so the plot is the same whether or not this step runs
+;; first. [What elaboration writes](#what-elaboration-writes), below,
+;; shows the step on more poses.
+
+;; ### Step 3: pj/pose->draft
 ;;
 ;; Flatten a pose into a draft. For a leaf, returns a `LeafDraft`
 ;; record carrying the merged layer maps and the pose-level options.
@@ -232,7 +275,7 @@ trace-pose
                                      (every? #(= :species (:color %)) layers)))
                               (= {} (:opts d))))])
 
-;; ### Step 3: pj/draft->plan
+;; ### Step 4: pj/draft->plan
 ;;
 ;; Resolve the draft into computed geometry. Reads `:opts` from the
 ;; draft to apply title, dimensions, axis labels, and so on. The
@@ -265,7 +308,7 @@ trace-pose
 
 (kind/test-last [true?])
 
-;; ### Step 4: pj/plan->membrane
+;; ### Step 5: pj/plan->membrane
 ;;
 ;; Convert the plan into a `PlotjeMembrane` -- a tree of membrane
 ;; drawing primitives positioned in drawing-space coordinates,
@@ -302,7 +345,7 @@ trace-pose
 ;; and how a `PlotjeMembrane` composes with hand-built Membrane
 ;; elements.
 
-;; ### Step 5: pj/membrane->plot
+;; ### Step 6: pj/membrane->plot
 ;;
 ;; Convert the membrane into the rendered output for a chosen
 ;; format. Dispatches on the format keyword.
@@ -360,7 +403,8 @@ trace-pose
 ;;   one-argument form is `pj/->pose`. With more arguments it reads
 ;;   column arguments (`(pj/pose data :x :y)`) and a mapping, and on an
 ;;   existing pose it merges them into that pose's mapping. It infers
-;;   nothing: the default mapping is filled in when the pose is drafted.
+;;   nothing: the default mapping is written by `pj/elaborate`, which
+;;   the other shortcuts run.
 ;; - **pj/draft** -- from raw input to a draft.
 ;; - **pj/plan** -- from raw input to a plan.
 ;; - **pj/membrane** -- from raw input to a membrane tree.
@@ -379,7 +423,7 @@ trace-pose
 ^:kindly/hide-code
 (kind/mermaid "
 graph LR
-  X[\"Raw data\"] --> B[\"Pose\"] --> D[\"Draft\"] --> P[\"Plan\"] --> M[\"Membrane\"] --> F[\"Plot\"]
+  X[\"Raw data\"] --> B[\"Pose\"] --> E[\"Elaborated pose\"] --> D[\"Draft\"] --> P[\"Plan\"] --> M[\"Membrane\"] --> F[\"Plot\"]
   X -.->|pj/pose| B
   X -.->|pj/draft| D
   X -.->|pj/plan| P
@@ -387,6 +431,7 @@ graph LR
   X -.->|pj/plot| F
   style X fill:#eee,stroke-dasharray:3 3
   style B fill:#d1c4e9
+  style E fill:#d1c4e9
   style D fill:#e8f5e9
   style P fill:#fff3e0
   style M fill:#e3f2fd
@@ -394,11 +439,10 @@ graph LR
 ")
 
 ;; The shortcuts from `pj/draft` on are near-literal compositions of
-;; these steps: each lifts raw input with `pj/->pose`, applies the
-;; shared `pj/infer-mapping` step (which gives a pose that names no
-;; `:x` or `:y` column the default mapping of its data, and changes
-;; nothing on a pose whose mapping names one), and runs the chain up to
-;; its stage. Their source shows the pipeline directly. Two things are
+;; these steps: each lifts raw input with `pj/->pose`, runs
+;; `pj/elaborate` (which writes in what the pose leaves out for Plotje
+;; to choose, and changes nothing on a pose that leaves nothing out),
+;; and runs the chain up to its stage. Their source shows the pipeline directly. Two things are
 ;; simplified below for clarity: the `pj/->pose` caller-name argument
 ;; -- which only tunes error messages -- is elided, and `pj/pose` is
 ;; shown at its 1-arity (its other arities also read column arguments
@@ -415,7 +459,7 @@ graph LR
 ;;   ([x]
 ;;    (-> x
 ;;        ->pose
-;;        infer-mapping
+;;        elaborate
 ;;        pose->draft))
 ;;   ([x opts]
 ;;    (-> x
@@ -427,7 +471,7 @@ graph LR
 ;;   ([x]
 ;;    (-> x
 ;;        ->pose
-;;        infer-mapping
+;;        elaborate
 ;;        pose->draft
 ;;        draft->plan))
 ;;   ([x opts]
@@ -440,7 +484,7 @@ graph LR
 ;;   ([x]
 ;;    (let [pose (-> x
 ;;                   ->pose
-;;                   infer-mapping)
+;;                   elaborate)
 ;;          opts (:opts pose {})]
 ;;      (-> pose
 ;;          pose->draft
@@ -456,7 +500,7 @@ graph LR
 ;;   ([x]
 ;;    (let [pose (-> x
 ;;                   ->pose
-;;                   infer-mapping)
+;;                   elaborate)
 ;;          opts (:opts pose {})
 ;;          fmt  (or (:format opts) :svg)]
 ;;      (-> pose
@@ -475,7 +519,7 @@ graph LR
 ;;   ([x path opts]
 ;;    (let [pose (-> x
 ;;                   ->pose
-;;                   infer-mapping)
+;;                   elaborate)
 ;;          pose (if opts (options pose opts) pose)
 ;;          fmt  (resolve-format pose path)]  ; :format opt, else path extension
 ;;      ;; render the plan to fmt bytes, write them to path,
@@ -490,8 +534,8 @@ graph LR
 ;; record fields, and the title under `:plotje/title`, so
 ;; `membrane->plot` reads them without the plan.
 ;;
-;; `pj/save` is the file-output sibling: it lifts and infers the same
-;; way, resolves the file format (from a `:format` option or the path
+;; `pj/save` is the file-output sibling: it lifts and elaborates the
+;; same way, resolves the file format (from a `:format` option or the path
 ;; extension), renders the plan to those bytes, and writes them to
 ;; disk, returning the file it wrote as a `java.io.File` (`str` of it
 ;; is the path). `resolve-format` and `write-file` above stand in for
@@ -520,6 +564,7 @@ graph LR
       via-plan (pj/plan pose-with-opts)
       via-arrows (-> pose-with-opts
                      pj/->pose
+                     pj/elaborate
                      pj/pose->draft
                      pj/draft->plan)]
   {:title-match (= (:title via-plan) (:title via-arrows))
@@ -548,11 +593,11 @@ graph LR
 
 ;; ## Where Inference Happens
 ;;
-;; Two of the steps also **infer**: they fill in choices the user
-;; did not specify. Inference is what lets a dataset alone -- with
-;; no mapping, no layers, no options -- produce a complete plot. Most
-;; one-line examples in this book rely on inference at one or both
-;; of these stages. The
+;; Three of the steps also **infer**: `pj/elaborate`, `pj/pose->draft`
+;; and `pj/draft->plan` fill in choices the user did not specify.
+;; Inference is what lets a dataset alone -- with no mapping, no
+;; layers, no options -- produce a complete plot. Most one-line
+;; examples in this book rely on it. The
 ;; [Inference Rules](./plotje_book.inference_rules.html) chapter is
 ;; the authoritative reference for what each stage infers.
 
@@ -570,32 +615,37 @@ graph LR
 ;;
 ;; - **Mapping inference** fills in `:x`, `:y` and `:color` on data of
 ;;   one to three columns: one column to `:x`, two columns to `:x` and
-;;   `:y`, and a third column to `:color`. It runs
-;;   in `pj/pose->draft`, after a facet over columns is expanded into
-;;   cells, on every leaf, cells of a
-;;   composite included. It writes the default in two cases: where no
+;;   `:y`, and a third column to `:color`. It runs in `pj/elaborate`, on
+;;   every leaf, the cells of a composite and of a facet over columns
+;;   included, and `pj/pose->draft` makes the same choice for a pose
+;;   given to it without that step. On a leaf where a series is written,
+;;   it runs in `pj/pose->draft`, after the series is pivoted. It writes the
+;;   default in two cases: where no
 ;;   mapping and no layer names an `:x` or a `:y` column, and where the
 ;;   first layer names no column, whatever later layers name (the
 ;;   example below this list shows a later layer naming the default's
 ;;   columns). Where a layer names `:y` alone and its layer type draws
 ;;   from two columns, `:x` is filled in with the first column nothing
 ;;   names, so `(pj/lay-point data {:y :b})` draws `:b` against `:a`.
-;;   `pj/infer-mapping` is the same step as a public function: it
-;;   writes the default onto the pose, where it can be read before
-;;   drafting. `pj/->pose`, `pj/pose` and the `pj/lay-*` functions read
+;;   `pj/infer-mapping` writes the same default onto a leaf pose, and
+;;   writes no layer. `pj/->pose`, `pj/pose` and the `pj/lay-*` functions read
 ;;   no column of the data when they are called: a layer naming no
 ;;   column is given its columns when the pose is drafted, and a layer
 ;;   left without a column reports an error then.
-;; - **Layer-type inference** is written into the draft. A pose with no
-;;   `pj/lay-*` call is given one layer, of the type its columns choose:
-;;   a categorical x with a numerical y gives a boxplot, a temporal x
-;;   with a numerical y gives a line, a numerical x and y give a
-;;   scatter, and one numerical column gives a histogram.
-;;   `pose/elaborate` makes the choice, so the draft layer already
-;;   holds its `:mark` and `:stat`. `pj/draft->plan` chooses the stat of
-;;   a layer whose type leaves it open -- a bar with no `:y` column
-;;   counts -- and gives a draft layer written by hand with no `:mark`
-;;   the type its columns choose.
+;; - **Layer-type inference** is the first stage of drawing. A pose
+;;   with no `pj/lay-*` call is given one layer, of the type its columns
+;;   choose: a categorical x with a numerical y gives a boxplot, a
+;;   temporal x with a numerical y gives a line, a numerical x and y
+;;   give a scatter, and one numerical column gives a histogram. So is
+;;   every cell of a composite that no layer reaches. `pj/elaborate`
+;;   writes these layers into the pose, as the `pj/lay-*` functions
+;;   write them, and the shortcuts run it before `pj/pose->draft`;
+;;   given a pose without them, `pj/pose->draft` chooses the same
+;;   layers. The draft layer then holds its `:mark` and `:stat`, and
+;;   `pj/draft->plan` chooses no layer type for a pose. It chooses the
+;;   stat of a layer whose type leaves it open -- a bar with no `:y`
+;;   column counts -- and gives a draft layer written by hand with no
+;;   `:mark` the type its columns choose.
 ;; - **Column-type inference** lives in `pj/draft->plan`.
 ;;   `:x-type`/`:y-type`/`:color-type` default from the data
 ;;   (numerical / categorical / temporal); a user-supplied
@@ -606,14 +656,15 @@ graph LR
 ;;   mappings; the coordinate system defaults to `:cartesian`.
 ;;
 ;; Mapping inference and the choice of a layer type run in
-;; `pj/pose->draft`; the rest runs in `pj/draft->plan`.
+;; `pj/elaborate`, and in `pj/pose->draft` for a pose given to it
+;; without that step; the rest runs in `pj/draft->plan`.
 ;; Every inferred default has an explicit override (`pj/scale`,
 ;; `pj/coord`, `pj/options`, mapping keys like `:x-type`), so the
 ;; user can opt out of any single inference without losing the
 ;; others.
 ;;
 ;; Below, `pj/pose->draft` gives a pose built by `pj/->pose` the default
-;; mapping of its three columns, with no `pj/infer-mapping` call in
+;; mapping of its three columns, with no `pj/elaborate` call in
 ;; between. The points keep the color of the default beside a smooth
 ;; that names the default's `:x` and `:y` columns:
 
@@ -633,14 +684,46 @@ graph LR
 
 ;; ### What elaboration writes
 ;;
-;; Before it flattens a pose, `pj/pose->draft` writes into the pose
-;; what the draft would otherwise have to choose, in this order: the
-;; rows the pose keeps (its `:where`); a series pivoted into a key
-;; column and a value column; the default mapping of data with one to
-;; three columns; one layer, where the pose names columns and has no
-;; layer; the panel's columns, into each layer that reads them; a layer
-;; type for each layer left to inference; and the flip of a column
-;; named on `:y` alone. The function that does this is `pose/elaborate`.
+;; `pj/elaborate` writes into a pose what its `pj/lay-*` spelling would
+;; state and the pose leaves out: the default mapping of data with one
+;; to three columns, and a layer, with its type, in every cell that no
+;; layer reaches. The result draws the same plot. A lean pose and its
+;; elaborated form:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :class :hwy)
+    pj/elaborate
+    :layers)
+
+(kind/test-last
+ [(fn [layers]
+    (and (= [{:layer-type :boxplot}] layers)
+         (= (-> (rdatasets/ggplot2-mpg)
+                (pj/pose :class :hwy)
+                pj/lay-boxplot)
+            (-> (rdatasets/ggplot2-mpg)
+                (pj/pose :class :hwy)
+                pj/elaborate))))])
+
+;; A layer added after `pj/elaborate` is drawn beside the chosen layer,
+;; where a layer added to the lean pose replaces it:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :class :hwy)
+    pj/elaborate
+    pj/lay-point)
+
+(kind/test-last
+ [(fn [v]
+    ;; seven boxes, and the 234 points beside the boxplot's 19 outliers
+    (= {:polygons 7 :points 253}
+       (select-keys (pj/svg-summary v) [:polygons :points])))])
+
+;; Then, before it flattens the pose, `pj/pose->draft` writes in what
+;; no `pj/lay-*` call states, in this order: the rows the pose keeps
+;; (its `:where`); a series pivoted into a key column and a value
+;; column; the panel's columns, into each layer that reads them; and
+;; the flip of a column named on `:y` alone.
 ;; [Panels](./plotje_book.panels.html#the-panels-columns) shows which
 ;; of the panel's columns a layer reads, and
 ;; [Layer Types](./plotje_book.layer_types.html#columns-a-layer-type-draws-from)
@@ -672,7 +755,7 @@ composite-pose
                            (and (= 2 (:panels s))
                                 (= 300 (:points s)))))])
 
-;; `pj/draft` (the composition of `->pose`, `infer-mapping` and
+;; `pj/draft` (the composition of `->pose`, `elaborate` and
 ;; `pose->draft`) returns a `CompositeDraft` -- wrap in `kind/pprint` to
 ;; inspect:
 
@@ -766,7 +849,7 @@ composite-pose
                               (= 300 (:points s))))])
 
 ;; The composition holds for both leaf and composite poses -- `pj/plan`
-;; runs the same steps either way, `->pose`, `infer-mapping`,
+;; runs the same steps either way, `->pose`, `elaborate`,
 ;; `pose->draft` and `draft->plan`, as in the pseudocode above --
 ;; because each step dispatches on shape at the bottom of its call.
 
@@ -989,7 +1072,11 @@ series-by-key
 ;; what the error depends on. A call reports what its own arguments
 ;; decide. `pj/pose->draft` reports what depends on which columns the
 ;; data has, and on how the layers of a panel or the cells of a facet
-;; relate. `pj/draft->plan` reports what is known once a layer's stat
+;; relate. `pj/elaborate` places the layers it chooses among the cells
+;; of a facet over columns or an arrangement, so in the shortcuts it is
+;; the step that reports a layer naming a column no cell has;
+;; `pj/pose->draft`, given the pose directly, reports the same error.
+;; `pj/draft->plan` reports what is known once a layer's stat
 ;; and mark meet the values of its columns -- a bar given two
 ;; categorical columns, a mark polar coordinates have no drawing for --
 ;; and panels too small for the canvas.
@@ -1043,13 +1130,20 @@ series-by-key
                           [mistake step (first (str/split (ex-message e) #"(?<=\.) "))])))
           pose (try (build) (catch Exception _ nil))]
       (or (report "the call" build)
-          (report "pj/pose->draft" #(pj/pose->draft pose))
-          (report "pj/draft->plan" #(pj/draft->plan (pj/pose->draft pose))))))})
+          (report "pj/elaborate" #(pj/elaborate pose))
+          (report "pj/pose->draft" #(-> pose
+                                        pj/elaborate
+                                        pj/pose->draft))
+          (report "pj/draft->plan" #(-> pose
+                                        pj/elaborate
+                                        pj/pose->draft
+                                        pj/draft->plan)))))})
 
 (kind/test-last
  [(fn [table]
     (= (concat (repeat 3 "the call")
-               (repeat 4 "pj/pose->draft")
+               (repeat 3 "pj/pose->draft")
+               ["pj/elaborate"]
                (repeat 3 "pj/draft->plan"))
        (map second (:row-vectors table))))])
 

@@ -184,8 +184,8 @@ two-col-pose
 
 (kind/test-last [(fn [v] (= 5 (:points (pj/svg-summary v))))])
 
-;; `pj/infer-mapping` is the step the drawing functions run, and it
-;; shows the mapping the rule chooses:
+;; `pj/infer-mapping` writes the default as the drawing functions do,
+;; and shows the mapping the rule chooses:
 
 (-> two-col-pose
     pj/infer-mapping
@@ -993,6 +993,44 @@ explicit-group-pose
                               first
                               :layers))
              (:sub-plots (pj/plan v)))))])
+
+;; `pj/elaborate` writes these choices into the pose, as the `pj/lay-*`
+;; functions write them: one histogram layer and one point layer, each
+;; drawn in the cells that chose its type.
+
+(-> (rdatasets/datasets-iris)
+    (pj/matrix [:sepal-length :sepal-width])
+    pj/elaborate
+    :layers)
+
+(kind/test-last
+ [(fn [layers]
+    (= [{:layer-type :histogram} {:layer-type :point}] layers))])
+
+;; A layer added to the elaborated pose is drawn beside the chosen
+;; layers, where a layer added to the matrix as written replaces them.
+;; So a scatter plot matrix of numerical columns with regression lines
+;; is `pj/elaborate`, then the smooth, which draws from two columns and
+;; so is drawn in the scatters alone. Writing `pj/lay-point` in place of
+;; `pj/elaborate`, as ggplot2's `geom_point() + geom_smooth()` does,
+;; draws the same plot: the points reach the scatters, and the diagonal
+;; still draws the histograms it chooses.
+
+(-> (rdatasets/datasets-iris)
+    (pj/matrix [:sepal-length :sepal-width])
+    pj/elaborate
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last
+ [(fn [v]
+    (and (= {:panels 4 :lines 2}
+            (select-keys (pj/svg-summary v) [:panels :lines]))
+         ;; the spelling with pj/lay-point draws the same plot
+         (= (pj/plot v)
+            (pj/plot (-> (rdatasets/datasets-iris)
+                         (pj/matrix [:sepal-length :sepal-width])
+                         pj/lay-point
+                         (pj/lay-smooth {:stat :linear-model}))))))])
 ;;
 ;; A single numerical column produces a histogram:
 

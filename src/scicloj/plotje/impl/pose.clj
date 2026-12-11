@@ -2302,7 +2302,8 @@
                         ;; with no rows.
                         {:data (tc/select-rows ds (get rows [cv rv] []))
                          :facet-col (facet-label cv)
-                         :facet-row (facet-label rv)})))
+                         :facet-row (facet-label rv)
+                         ::keys {crefs cv rrefs rv}})))
 
                    crefs
                    (let [ck (facet-keys ds :col crefs)
@@ -2310,7 +2311,8 @@
                      (vec
                       (for [cv (ordered :col crefs ck col-domain)]
                         {:data (tc/select-rows ds (rows cv))
-                         :facet-col (facet-label cv)})))
+                         :facet-col (facet-label cv)
+                         ::keys {crefs cv}})))
 
                    rrefs
                    (let [rk (facet-keys ds :row rrefs)
@@ -2318,11 +2320,68 @@
                      (vec
                       (for [rv (ordered :row rrefs rk row-domain)]
                         {:data (tc/select-rows ds (rows rv))
-                         :facet-row (facet-label rv)}))))]
+                         :facet-row (facet-label rv)
+                         ::keys {rrefs rv}}))))]
     ;; Data of no rows holds no value to facet by. It draws one panel,
     ;; reading "no data", as the same pose with no facet does, rather
     ;; than no panel and an empty image.
     (if (seq variants) variants [{:data ds}])))
+
+(defn- facet-conditions
+  "The facet panel `variant`'s key, as the pairs of column and value of
+   `ds` it selects by: the facet's columns that `ds` has."
+  [ds variant]
+  (let [names (rowid/visible-names ds)]
+    (vec (for [[refs tuple] (::keys variant)
+               [ref v] (map vector refs tuple)
+               :let [c (resolve/resolve-col-name ds ref)]
+               :when (contains? names c)]
+           [c v]))))
+
+(declare layer-series-caller)
+
+(defn- report-rows-in-no-panel!
+  "Report the rows of a layer's own data that no panel of the facet
+   draws: rows whose value on a facet column is not among the panels,
+   which are made from the pose's data."
+  [layer variants]
+  (when (and (:data layer) (not (::leaf-pivot layer)) (some ::keys variants))
+    (let [ds (coerce-dataset (:data layer))
+          condss (keep #(not-empty (facet-conditions ds %)) variants)]
+      (when (seq condss)
+        (let [n (tc/row-count ds)
+              in-a-panel? (fn [i]
+                            (some (fn [conds]
+                                    (every? (fn [[c v]] (same-value? ((ds c) i) v)) conds))
+                                  condss))
+              dropped (count (remove in-a-panel? (range n)))]
+          (defaults/report-removed-rows!
+           dropped
+           (str "of the data of " (layer-series-caller layer)
+                " whose value on " (str/join ", " (map (comp pr-str first) (first condss)))
+                " is in no panel of the facet")))))))
+
+(defn- split-layer-data
+  "The part of a layer's own data, `ld`, drawn in the facet panel
+   `variant`: the rows whose values match the panel's key on each facet
+   column `ld` has. A facet applies to every layer whose data has its
+   column, as ggplot2 divides a layer's `data =` among the panels; data
+   lacking every one of the facet's columns is read as holding each of
+   their values, and is drawn whole in every panel. Values match as
+   `same-value?` matches them, so `4` in a layer's data is the panel of
+   a pose whose data holds `4.0`."
+  [ld variant]
+  (let [ds (coerce-dataset ld)
+        conds (facet-conditions ds variant)]
+    (if (empty? conds)
+      ld
+      (let [cols (mapv (fn [[c _]] (ds c)) conds)
+            vs (mapv second conds)
+            n (tc/row-count ds)]
+        (tc/select-rows ds
+                        (filterv (fn [i]
+                                   (every? true? (map (fn [col v] (same-value? (col i) v)) cols vs)))
+                                 (range n)))))))
 
 (defn- mapping-scale-spec
   "The scale spec a mapping states, or nil where it states none.
@@ -2756,10 +2815,7 @@
    column name listed among them would read as one more value. A
    series' key column is not such a column: its values are the names of
    the series' columns, the entries a one-column layer drawing each
-   column takes (`series-key-column?`). Nor is the `nil` the pivot
-   writes on `:color` for a layer beside a series that reads the data
-   as written, which keeps the key column off rows that do not hold it
-   (`:plotje/unkeyed-color`, `read-series-column`)."
+   column takes (`series-key-column?`)."
   [leaf]
   (let [leaf-mapping (or (:mapping leaf) {})
         layers (:layers leaf)
@@ -2769,11 +2825,10 @@
                                           (not (series-key-column? (data-of %2)
                                                                    (mapping-source (:color %1)))))
                                     resolved layers))]
-    (mapv (fn [m l]
+    (mapv (fn [m]
             (and (not by-column?)
-                 (or (not (color-specified? m))
-                     (and (:plotje/unkeyed-color l) (nil? (:color m))))))
-          resolved layers)))
+                 (not (color-specified? m))))
+          resolved)))
 
 (defn- default-color
   "The default colour of a layer labelled `label`, in the form a pose
@@ -3245,205 +3300,313 @@
   (let [t (:layer-type l)]
     (if (keyword? t) (str "pj/lay-" (name t)) "pj/lay")))
 
-(defn- leaf-series
-  "What pivots the leaf's own data, as `{:from :pose|:layers :cols [...]
-   :idxs [...]}` -- the series on the leaf's mapping, or the series the
-   layers drawing from the leaf's data write -- or nil where nothing
-   does. Throws where two series would pivot one dataset: a series on
-   the pose and one on a layer, or two layers writing different series.
-   Two layers writing the same series share one pivot."
-  [leaf]
-  (let [leaf-mapping (or (:mapping leaf) {})
-        layers (vec (or (:layers leaf) []))
-        on-leaf (series-in leaf-mapping)
-        on-layers (vec (keep-indexed (fn [i l] (when (and (seq (series-in (:mapping l)))
-                                                          (nil? (:data l)))
-                                                 i))
-                                     layers))
-        spec-of (fn [m] (select-keys m (series-in m)))
-        cols-of (fn [m] (vec (mapcat #(:cols (series-mapping (get m %))) (series-in m))))]
+(declare drawn-on-side?)
+
+(defn- layer-reads-aesthetic?
+  "Whether a layer of `leaf` reads a mapping on the axis `a` -- so whether
+   a series there reaches it (rule 2: a series reaches a layer only on an
+   aesthetic the layer reads, as a plain column does). Not where its stat
+   computes what it draws on `a` (`stat/computes`: a histogram's count on
+   `:y`), not for a rug on an axis its `:side` draws no tick on, and not
+   for a layer placed in the drawing area, which reads drawing units.
+
+   The rug is a special case for one layer type, as in `panel-axes-read`;
+   the general form is a declaration on `register!` of the axes a layer
+   type reads."
+  [leaf layer a]
+  (let [own (or (:mapping layer) {})
+        lt (:layer-type layer)
+        info (cond (and (keyword? lt) (not= :infer lt)) (layer-type/lookup lt)
+                   (map? lt) lt)
+        mark (or (:mark own) (:mark info))]
     (cond
-      (and (seq on-leaf) (seq on-layers))
-      (throw (ex-info (str (layer-series-caller (layers (first on-layers)))
-                           " reads a series on "
-                           (pr-str (first (series-in (:mapping (layers (first on-layers))))))
-                           ", and the pose it is on already reads one on "
-                           (pr-str (first on-leaf)) ". A series pivots the data"
-                           " into one value column, and two pivots have no"
-                           " shared shape. Read one of them, or build the"
-                           " layer on a pose of its own.")
-                      {:on-pose (first on-leaf)}))
+      (= :drawing-area (:in own)) false
+      ;; On its side, a layer reads what is named on `:y` -- the column
+      ;; moves to `:x` and the stat computes the other axis -- so a
+      ;; series on `:y` reaches a histogram there, as `{:y :a}` does.
+      (drawn-on-side? leaf) (= :y a)
+      ;; Asked of the mappings as the pivot leaves them, a series read
+      ;; as its value column: the written-out form,
+      ;; `{:series [...] :as :measure}`, names no column until then, and
+      ;; a bar naming no `:y` counts.
+      (let [as-pivoted (fn [mp]
+                         (into {} (map (fn [[k v]] [k (if (series-mapping v) series-value-column v)]))
+                               mp))]
+        (try (layer-computes (update layer :mapping as-pivoted)
+                             (as-pivoted (or (:mapping leaf) {}))
+                             (:data leaf) a)
+             (catch Exception _ nil))) false
+      (= :rug mark) (let [side (or (:side own)
+                                   (when (and (some? (mapping-source (:y own)))
+                                              (not (contains? own :x)))
+                                     :y)
+                                   :x)]
+                      (or (= :both side) (= side a)))
+      :else true)))
 
-      (seq on-leaf)
-      {:from :pose :cols (cols-of leaf-mapping)}
+(defn- series-spec
+  "The series of a mapping's series values, `{aesthetic {:cols [...] :as
+   label}}`, for telling whether two layers draw the same series."
+  [m]
+  (into {} (keep (fn [[k v]] (when-let [s (series-mapping v)] [k s]))) m))
 
-      (seq on-layers)
-      (let [specs (distinct (map #(spec-of (:mapping (layers %))) on-layers))]
-        (when (next specs)
-          (throw (ex-info (str (layer-series-caller (layers (last on-layers)))
-                               " reads " (pr-str (cols-of (:mapping (layers (last on-layers)))))
-                               " as series, and a layer on the same pose already reads "
-                               (pr-str (cols-of (:mapping (layers (first on-layers)))))
-                               ". A series pivots the pose's data into one value"
-                               " column, and two pivots have no shared shape. Give"
-                               " each series a pose of its own and arrange the"
-                               " poses.")
-                          {:series (vec specs)})))
-        {:from :layers :cols (cols-of (:mapping (layers (first on-layers)))) :idxs on-layers}))))
+(defn- effective-series
+  "The series a layer of `leaf` draws, as `{aesthetic value}`: on each
+   aesthetic, its own mapping's value, and the leaf's where the layer
+   writes nothing there -- scope, as for any mapping -- where that value
+   is a series and the layer reads the aesthetic (`layer-reads-aesthetic?`).
+   A layer writing its own value for the aesthetic does not get the
+   leaf's series. Series in pairs, one on `:x` and one on `:y`, reach a
+   layer reading both axes, and no other."
+  [leaf layer]
+  (let [m (or (:mapping leaf) {})
+        own (or (:mapping layer) {})
+        scoped (into {}
+                     (for [a series-aesthetics
+                           :let [v (if (contains? own a) (get own a) (get m a))]
+                           :when (series-mapping v)]
+                       [a v]))
+        read (into {} (filter (fn [[a _]] (layer-reads-aesthetic? leaf layer a))) scoped)]
+    (if (and (next scoped) (not= (count read) (count scoped)))
+      {}
+      read)))
+
+(defn- own-column-on?
+  "Whether `layer`'s own mapping names a column of the data it reads, or
+   a series, on the axis `a`. A written value, such as a label's
+   `{:x 2.0}`, names no column."
+  [leaf layer a]
+  (let [own (or (:mapping layer) {})
+        v (get own a)]
+    (or (some? (series-mapping v))
+        (and (contains? own a)
+             (let [src (mapping-source v)
+                   data (or (:data layer) (:data leaf))
+                   cols (when data (try (set (tc/column-names (coerce-dataset data)))
+                                        (catch Exception _ nil)))]
+               (and (some? src)
+                    (if cols (contains? cols src) (resolve/column-ref? src))))))))
+
+(defn- give-panel-series
+  "A leaf whose layers naming no column on an axis, where the panel's
+   column on that axis is a series another layer writes, are given that
+   series: `(-> data (pj/lay-line :t [:a :b]) pj/lay-point)` draws the
+   points of both columns, coloured by column, as the lines are. The
+   panel's column on an axis is the leaf's own where its mapping names
+   one -- a series there reaches the layers by scope, and is not copied
+   -- and otherwise that of the first layer naming one there, as
+   `leaf-place` reads it. A layer is given the series on the axes it
+   reads from the panel (`panel-axes-read`) and reads at all
+   (`layer-reads-aesthetic?`), as a plain column would be given.
+
+   Each layer then pivots its own dataset (`pivot-leaf-series`)."
+  [leaf]
+  (let [m (or (:mapping leaf) {})
+        layers (vec (or (:layers leaf) []))
+        panel (into {}
+                    (for [a series-aesthetics
+                          :when (not (or (series-mapping (get m a))
+                                         (some? (mapping-source (get m a)))))
+                          :let [l (first (filter #(own-column-on? leaf % a) layers))
+                                v (when l (get (:mapping l) a))]
+                          :when (series-mapping v)]
+                      [a v]))]
+    (if (empty? panel)
+      leaf
+      (assoc leaf :layers
+             (mapv (fn [l]
+                     (let [own (or (:mapping l) {})
+                           reads (set (panel-axes-read leaf l))
+                           add (into {}
+                                     (for [[a v] panel
+                                           :when (and (not (contains? own a))
+                                                      (contains? reads a)
+                                                      (layer-reads-aesthetic? leaf l a))]
+                                       [a v]))]
+                       (if (seq add)
+                         (assoc l :mapping (merge own add))
+                         l)))
+                   layers)))))
+
+(defn- check-invented-columns!
+  "Throw where a layer drawing no series names a column that another
+   layer's series invents -- the value column, `:value`, or the key
+   column, `:series` -- and its data does not hold. Each layer pivots its
+   own dataset, so a layer drawing no series reads its data as written,
+   where those columns do not exist. The message names the two spellings
+   that draw the series in that layer: the axis left out, so that the
+   layer is given the series (`give-panel-series`, or scope from the
+   pose), or the series written again on the layer. `effs` are the
+   layers' `effective-series`, aligned with `layers`."
+  [leaf layers effs]
+  (let [invented (into {}
+                       (for [[l eff] (map vector layers effs)
+                             :when (seq eff)
+                             :let [spec (series-spec eff)
+                                   ks (vec (keys spec))
+                                   pairs? (next ks)
+                                   owner (if (every? #(series-mapping (get (:mapping l) %)) ks)
+                                           (layer-series-caller l)
+                                           "the pose")
+                                   key-col (if pairs?
+                                             (or (first (remove #(= % default-series-label)
+                                                                (map :as (vals spec))))
+                                                 default-series-label)
+                                             (:as (get spec (first ks))))]
+                             [col what] (cons [key-col "key column"]
+                                              (for [k ks]
+                                                [(if pairs?
+                                                   (get series-pair-value-columns k)
+                                                   series-value-column)
+                                                 "value column"]))]
+                         [col {:what what :owner owner :spec spec}]))]
+    (when (seq invented)
+      (doseq [[l eff] (map vector layers effs)
+              :when (empty? eff)
+              :let [ds (or (:data l) (:data leaf))
+                    names (when ds (try (set (tc/column-names (coerce-dataset ds)))
+                                        (catch Exception _ nil)))]
+              :when names
+              [k v] (or (:mapping l) {})
+              :let [src (mapping-source v)]
+              :when (and (some? src) (not (map? src)) (not (vector? src))
+                         (not (contains? names src))
+                         (contains? invented src))]
+        (let [{:keys [what owner spec]} (invented src)
+              caller (layer-series-caller l)
+              [a {:keys [cols]}] (first spec)
+              other ({:x :y :y :x} a)
+              own-other (mapping-source (get (:mapping l) other))
+              left-out (if (and (some? own-other) (not= other k))
+                         (str "(" caller " " (pr-str own-other) ")")
+                         (str "a bare " caller))
+              again (str "(" caller " "
+                         (if (= :y a)
+                           (str (if (some? own-other) (pr-str own-other) ":x-column") " " (pr-str cols))
+                           (str (pr-str cols)
+                                (when (some? own-other) (str " " (pr-str own-other)))))
+                         ")")]
+          (throw (ex-info (str caller " names " (pr-str src) " on " (pr-str k) ", the " what
+                               " that the series " (pr-str cols) " of " owner " pivots into."
+                               " Each layer pivots its own data, and this layer draws no"
+                               " series, so it reads its data as written, which has no column "
+                               (pr-str src) ". To draw the series in this layer too, leave "
+                               (pr-str a) " out of it -- " left-out " -- or write the series"
+                               " on it again: " again ".")
+                          {:caller caller :aesthetic k :column src :series cols})))))))
 
 (defn check-series-leaf!
-  "Throw where the series on a leaf cannot be pivoted together with the
-   rest of it: two series pivoting one dataset (see `leaf-series`), or
-   the pose's own mapping naming a column the pivot consumes -- that
-   aesthetic would apply to the pivoted rows, which no longer hold the
-   column. A layer naming such a column is not refused: it reads the
-   data as written, before the pivot (`pivot-leaf-series`). Run by every
-   `lay-*` call on a leaf, so the call that makes the conflict is the
-   one that reports it, and by the draft."
+  "Throw where the series of a leaf cannot be pivoted together with the
+   rest of each layer's mapping: the pose's own mapping naming a column
+   its series consumes, or a layer drawing a series -- its own, or the
+   pose's by scope -- whose mapping names one of the series' columns on
+   another aesthetic, where the pivoted rows would have no such column.
+   Run by every `lay-*` call on a leaf, so the call that makes the
+   conflict is the one that reports it, and by the draft."
   [leaf]
-  (when-let [{:keys [from cols]} (leaf-series leaf)]
-    (let [consumed (set cols)
-          named (concat (when (= :layers from)
-                          [["this pose's mapping" (or (:mapping leaf) {})]])
-                        (when (= :pose from)
-                          [["this pose's mapping" (dissoc (:mapping leaf) :x :y)]]))
-          hits (vec (for [[what mapping] named
-                          [k v] mapping
+  (let [leaf (give-panel-series leaf)
+        m (or (:mapping leaf) {})
+        pose-ks (series-in m)
+        cols (vec (mapcat #(:cols (series-mapping (get m %))) pose-ks))
+        consumed (set cols)
+        layers (or (:layers leaf) [])
+        effs (mapv #(effective-series leaf %) layers)
+        ;; The pose's own mapping, where a layer draws the pose's series
+        ;; -- or where no layer is written, and the pose draws it.
+        pose-drawn? (and (seq pose-ks)
+                         (or (empty? layers)
+                             (some (fn [eff] (some #(= (get eff %) (get m %)) pose-ks)) effs)))
+        hits (when pose-drawn?
+               (vec (for [[k v] (apply dissoc m pose-ks)
                           :let [src (mapping-source v)]
                           :when (and (not (map? src)) (consumed src))]
-                      [what k src]))]
-      (when (seq hits)
-        (let [[what k col] (first hits)]
-          (throw (ex-info (str what " names " (pr-str col) " on " k ", a column that"
-                               " a series on this pose has already read: the series"
-                               " pivots " (pr-str cols) " into a key column and a"
-                               " value column, so the rows it draws have no column "
-                               (pr-str col) ". To draw " (pr-str col) " as well, name"
-                               " it in a lay-* call -- a layer reads the data as"
-                               " written -- or drop the mapping that names it.")
-                          {:columns cols :conflicts hits})))))))
-
-(defn- read-series-column
-  "A layer beside a series that names one of the series' own columns --
-   points on `:revenue` beside lines for `[:revenue :cost]`. On the
-   aesthetic the series is on, the layer reads the series' pivoted rows
-   for that column: the value column, kept to the rows whose key is the
-   column, so it shares the series' panel, axis and colour. On another
-   aesthetic it reads the data as written, on the series' panel. A layer
-   with data or a series of its own, or naming no such column, is
-   returned as it is. `keyed` is what the series' own layer maps to the
-   key column -- `{:color label}` -- added beneath the layer's mapping,
-   so the layer's marks take the colour of the column's series.
-
-   A layer naming a column of the data as written on every aesthetic
-   the series is on -- points on `:cyl` beside a series of `[:hwy
-   :cty]` -- draws none of the series, so it reads the data as written too: on the
-   pivoted rows each of its rows would be drawn once per series column.
-   `unkeyed` is the key column's mapping a series on the pose hands
-   down to every layer, written as `nil`, which that layer takes so
-   that it does not read a column the data as written does not hold.
-
-   So does a layer that names no column on an aesthetic the series is
-   on and does not read the panel's column there (`panel-axes-read`) --
-   a counting bar on `:drv` beside points for `[:hwy :cty]` on `:y`.
-   On the pivoted rows such a layer would count each row once per
-   series column. `leaf` is the leaf before the pivot: an aesthetic
-   its own mapping names reaches every layer by scope."
-  [leaf layer pv consumed wide keyed unkeyed]
-  (let [m (:mapping layer)
-        hits (into {} (for [[k v] m
-                            :let [src (mapping-source v)]
-                            :when (and (not (map? src)) (consumed src))]
-                        [k src]))
-        ;; A column the data as written holds. A layer may instead
-        ;; name the columns the pivot invents -- `(pj/lay-point
-        ;; :quarter :value {:color :series})` -- and reads the pivoted
-        ;; rows for them.
-        wide-columns (when wide (set (tc/column-names (coerce-dataset wide))))
-        ;; The layer's own column, or the leaf's where the layer names
-        ;; none there: a layer reads the leaf's column by scope.
-        own-column? (fn [k] (let [src (mapping-source (if (contains? m k)
-                                                        (get m k)
-                                                        (get (:mapping leaf) k)))]
-                              (and (some? src) (not (map? src))
-                                   (contains? wide-columns src))))
-        reads-none? (fn [k] (and (nil? (get m k))
-                                 (nil? (get (:mapping leaf) k))
-                                 (not (some #{k} (panel-axes-read leaf layer)))))]
-    (cond
-      (or (:data layer) (seq (series-in m)) (nil? wide))
-      layer
-
-      (empty? hits)
-      (if (every? #(or (own-column? %) (reads-none? %)) (keys (:values pv)))
-        (cond-> (assoc layer
-                       :data wide
-                       ;; An aesthetic the layer reads nothing on is written as
-                       ;; `nil`, as `unkeyed` is, so that a column the leaf's
-                       ;; mapping later names there -- the value column a facet
-                       ;; over columns writes into its cells -- does not reach
-                       ;; the data as written, which has no such column.
-                       :mapping (merge unkeyed
-                                       (into {} (for [k (keys (:values pv))
-                                                      :when (reads-none? k)]
-                                                  [k nil]))
-                                       m))
-          ;; The `nil` on `:color` keeps the key column off data that
-          ;; does not hold it, and is no colour the writer chose: the
-          ;; layer's colour is still the draft's to give, as for any
-          ;; layer that specifies none (`default-color-layers`).
-          (and (contains? unkeyed :color) (not (contains? m :color)))
-          (assoc :plotje/unkeyed-color true))
-        layer)
-
-      :else
-      (let [on-series (select-keys hits (keys (:values pv)))
-            col (first (vals on-series))
-            label (:label pv)
-            long-data (:data pv)
-            nm #(if (keyword? %) (name %) (str %))
-            ;; The key the pivot gave this column; none for series in
-            ;; pairs, whose keys name two columns.
-            key-of (when col
-                     (some #(when (= (nm %) (nm col)) %) (distinct (long-data label))))]
-        (if (and key-of
-                 (= 1 (count (set (vals on-series))))
-                 (= (set (keys hits)) (set (keys on-series))))
-          (do
-            (assoc layer
-                   :data (tc/select-rows long-data (rows-where (long-data label) key-of))
-                   :mapping (merge keyed m (into {} (for [k (keys on-series)] [k ((:values pv) k)])))
-                   :plotje/series-columns (into {}
-                                                (for [k (keys on-series)]
-                                                  [k {:from (mapping-source ((:values pv) k))
-                                                      :columns [col]}]))))
-          (assoc layer :data wide))))))
+                      ["this pose's mapping" k src])))]
+    (when (seq hits)
+      (let [[what k col] (first hits)]
+        (throw (ex-info (str what " names " (pr-str col) " on " k ", a column that"
+                             " a series on this pose has already read: the series"
+                             " pivots " (pr-str cols) " into a key column and a"
+                             " value column, so the rows it draws have no column "
+                             (pr-str col) ". To draw " (pr-str col) " as well, name"
+                             " it in a lay-* call that draws no series -- such a layer"
+                             " reads the data as written -- or drop the mapping that"
+                             " names it.")
+                        {:columns cols :conflicts hits}))))
+    ;; The pose's mapping naming, on another aesthetic, a column that a
+    ;; layer's own series reads: named as the pose's, which wrote it.
+    (doseq [[l eff] (map vector layers effs)
+            :when (seq eff)
+            :let [cols (vec (distinct (mapcat #(:cols (series-mapping %)) (vals eff))))
+                  consumed (set cols)
+                  from-pose (apply dissoc m (concat (keys (or (:mapping l) {}))
+                                                    (keys eff)
+                                                    (series-in m)))
+                  [k col] (first (for [[k v] from-pose
+                                       :let [src (mapping-source v)]
+                                       :when (and (not (map? src)) (consumed src))]
+                                   [k src]))]
+            :when col]
+      (throw (ex-info (str "this pose's mapping names " (pr-str col) " on " k
+                           ", a column that the series " (pr-str cols) " of "
+                           (layer-series-caller l) " reads: the series pivots "
+                           (pr-str cols) " into a key column and a value column,"
+                           " so the rows that layer draws have no column "
+                           (pr-str col) ". Name another column on " k
+                           " in the pose's mapping, or write " (pr-str {k col})
+                           " on the layers that draw no series.")
+                      {:columns cols :conflicts [["this pose's mapping" k col]]})))
+    (doseq [[l eff] (map vector layers effs)
+            :when (seq eff)
+            :let [ds (or (:data l) (:data leaf))]
+            :when ds]
+      (check-series! (layer-series-caller l) ds
+                     (let [mm (merge-mappings m (:mapping l))]
+                       (merge (apply dissoc mm (series-in mm)) eff))))
+    (check-invented-columns! leaf layers effs)))
 
 (declare note-columns-of-different-size! names-another-column?)
 
+(def ^:dynamic *quiet-ancestor-pivots*
+  "True while `elaborate` reads a cell of a composite with its
+   ancestors' layers beside its own. What it writes into those layers is
+   not kept, and the draft pivots their series again, so their pivots
+   print nothing here: a cell reports each drop and each Note once."
+  false)
+
 (defn pivot-leaf-series
   "A leaf whose series are pivoted: the columns a series reads become a
-   key column and a value column, and the mapping that wrote the series
+   key column and a value column, and the mapping that drew the series
    names those two instead -- the key column on `:color`, or on `:group`
    where that mapping writes `:color` itself, so the series stay
    separate marks either way.
 
-   A series on the leaf's mapping is read by every layer below it; a
-   series on a layer is that layer's. The pivoted data replaces the data
-   the series was read from: the leaf's, or the layer's own `:data`.
-   Checked first by `check-series-leaf!`.
+   Each layer whose mapping, after scope, holds a series pivots its own
+   dataset: its own `:data`, else the leaf's. A series on the leaf's
+   mapping reaches every layer below it that writes no value of its own
+   there and reads that aesthetic (`effective-series`, rule 2); a
+   series on a layer is that layer's; a layer naming no column beside
+   another layer's series is given it (`give-panel-series`). A layer
+   drawing no series reads its dataset as written.
 
-   A layer with no data or series of its own that names a column the
-   series consumes -- points on `:revenue` beside lines for `[:revenue
-   :cost]` -- reads that column's rows of the series, in the series'
-   colour (`read-series-column`).
+   Layers reading the same dataset with the same series share one
+   pivot. Where every layer reading the leaf's data draws the same
+   series, the leaf's data is pivoted once and the leaf carries the
+   pivot's record (`:plotje/series-columns`); otherwise the leaf's data
+   stays as written, and each layer drawing a series carries its pivoted
+   rows as its `:data`, marked `::leaf-pivot` -- rows of the leaf's
+   data, which a facet splits and a legend orders as the leaf's own --
+   with its own record. The two give the same plot: one shared pivot is
+   the form every layer agreeing takes. Checked first by
+   `check-series-leaf!`.
 
    `leaf` carries its full context, as `elaborate-leaf` receives it.
-   Idempotent: a pivoted leaf names no series."
+   Idempotent: a pivoted leaf names no series that is not drawn."
   [leaf]
   (check-series-leaf! leaf)
-  (let [leaf-mapping (or (:mapping leaf) {})
+  (let [leaf (give-panel-series leaf)
+        leaf-mapping (or (:mapping leaf) {})
         layers (vec (or (:layers leaf) []))
+        wide (:data leaf)
         no-data (fn [k]
                   (ex-info (str "A pose reads several columns on " (pr-str k)
                                 " as series and has no data to pivot. Pass"
@@ -3454,126 +3617,160 @@
         ;; only where the writer named the key column with `:as`, or
         ;; titled the legend (`legend-titled?`). A `:shape` reading the
         ;; key column is the same legend, and is untitled with it.
-        rewrite (fn [m {:keys [data values label named?]} outer]
-                  (let [;; A `:color` that sets only a scale names no
+        ;; `scope` is the mapping above `m` where the series reached `m`
+        ;; from it: whether that mapping writes a `:color` decides, as
+        ;; `m`'s own does, whether the key column goes on `:group`.
+        rewrite (fn [m {:keys [data values label named?]} outer scope]
+                  (let [cm (merge scope m)
+                        ;; A `:color` that sets only a scale names no
                         ;; colour, so the key column takes that scale.
-                        scale-only (let [c (:color m)]
+                        scale-only (let [c (:color cm)]
                                      (when (and (map? c) (nil? (mapping-source c)))
                                        c))
-                        group-key (if (and (contains? m :color) (not scale-only))
+                        group-key (if (and (contains? cm :color) (not scale-only))
                                     :group
                                     :color)
                         untitled (fn [k v]
-                                   (if (or named? (legend-titled? leaf m k))
+                                   (if (or named? (legend-titled? leaf cm k))
                                      v
                                      {:from label :scale {:label ""}}))
                         keyed (cond
                                 scale-only (cond-> (assoc scale-only :from label)
-                                             (not (or named? (legend-titled? leaf m :color)))
+                                             (not (or named? (legend-titled? leaf cm :color)))
                                              (update :scale #(assoc (or (as-scale-spec %) {})
                                                                     :label "")))
                                 (= :color group-key) (untitled :color label)
                                 :else label)
                         m (cond-> m
-                            (= label (:shape m)) (update :shape #(untitled :shape %)))]
+                            (= label (:shape cm)) (assoc :shape (untitled :shape (:shape cm))))]
                     (merge (apply dissoc m (series-in m))
                            values {group-key keyed}
                            (series-colour-type (or outer m) (when outer m) data label group-key))))
-        ;; A layer with data of its own pivots that data.
-        layers (mapv (fn [l]
-                       (if (and (:data l) (seq (series-in (:mapping l))))
-                         (let [pv (pivot-mapping (layer-series-caller l) (:data l) (:mapping l))]
-                           (assoc l
-                                  :data (:data pv)
-                                  :mapping (rewrite (:mapping l) pv leaf-mapping)
-                                  :plotje/series-columns (series-record pv)))
-                         l))
-                     layers)
-        leaf (assoc leaf :layers layers)]
-    (if-let [{:keys [from idxs cols]} (leaf-series leaf)]
-      (let [wide (:data leaf)
-            ;; The columns of a series share an axis as the layers of a
-            ;; panel do, so the same Note is due before they are pivoted
-            ;; into one value column, where the columns can no longer
-            ;; be told apart.
-            ;; A layer beside the series, naming another column on that
-            ;; axis, is counted here too: after the pivot the series is
-            ;; one column, `:value`, which names nothing the writer
-            ;; wrote.
-            series-m (if (= :pose from) leaf-mapping (:mapping (layers (first idxs))))
-            wide-cols (when wide (set (tc/column-names (coerce-dataset wide))))
-            beside-of (fn [k]
-                        (when wide
-                          (distinct
-                           (for [[i l] (map-indexed vector layers)
-                                 :when (and (not (contains? (set idxs) i))
-                                            (nil? (:data l))
-                                            (not= :drawing-area (:in (:mapping l))))
-                                 :let [c (mapping-source (get (:mapping l) k))]
-                                 :when (and c (wide-cols c))]
-                             c))))
-            _ (when wide
-                (doseq [k (series-in series-m)
-                        :let [series-cols (:cols (series-mapping (get series-m k)))]
-                        :when (#{:x :y} k)]
-                  (note-columns-of-different-size!
-                   k
-                   (zipmap (distinct (concat series-cols (beside-of k))) (repeat wide))
-                   (cons leaf-mapping (map :mapping layers))
-                   true)))
-            pivoted (if (= :pose from)
-                      (let [pv (pivot-mapping "pj/pose"
-                                              (or wide (throw (no-data (first (series-in leaf-mapping)))))
-                                              leaf-mapping)]
-                        (assoc leaf
-                               :data (:data pv)
-                               :mapping (rewrite leaf-mapping pv nil)
-                               ::pivot pv))
-                      (let [first-l (layers (first idxs))
-                            pv (pivot-mapping (layer-series-caller first-l)
-                                              (or wide
-                                                  (throw (no-data (first (series-in (:mapping first-l))))))
-                                              (:mapping first-l))]
-                        (assoc leaf
-                               :data (:data pv)
-                               :layers (reduce (fn [ls i]
-                                                 (update-in ls [i :mapping] rewrite pv leaf-mapping))
-                                               layers idxs)
-                               ::pivot pv)))
-            pv (::pivot pivoted)
-            ;; A series on the pose's mapping keys every layer already;
-            ;; a series on a layer keys only that layer.
-            sm (when (= :layers from) (:mapping ((:layers pivoted) (first idxs))))
-            keyed (merge (into {} (for [[k v] sm :when (= (mapping-source v) (:label pv))] [k v]))
-                         (select-keys sm [:color-type]))
-            ;; What a series on the pose's mapping added to that mapping
-            ;; for the key column, as `nil`s.
-            unkeyed (when (= :pose from)
-                      (let [pm (:mapping pivoted)]
-                        (into {}
-                              (for [[k v] pm
-                                    :when (or (= (mapping-source v) (:label pv))
-                                              (and (= :color-type k)
-                                                   (not (contains? leaf-mapping :color-type))))]
-                                [k nil]))))]
-        (-> pivoted
-            (dissoc ::pivot)
-            (assoc :plotje/series-columns (series-record pv))
-            (update :layers (fn [ls]
-                              (vec (map-indexed
-                                    (fn [i l]
-                                      (if (contains? (set idxs) i)
-                                        l
-                                        ;; A layer beside the series, drawing a
-                                        ;; column of its own, is one more column
-                                        ;; on the series' axis. Its colour is the
-                                        ;; draft's to give, by the rule for
-                                        ;; one-column layers
-                                        ;; (`default-color-layers`).
-                                        (read-series-column
-                                         leaf l pv (set cols) wide keyed unkeyed)))
-                                    ls))))))
-      leaf)))
+        effs (mapv #(effective-series leaf %) layers)
+        reads-leaf (vec (keep-indexed (fn [i l] (when (nil? (:data l)) i)) layers))
+        leaf-specs (distinct (map #(series-spec (effs %)) reads-leaf))
+        pose-ks (series-in leaf-mapping)
+        pose-spec (series-spec (select-keys leaf-mapping pose-ks))
+        ;; An ancestor's layer that writes a series of its own -- one
+        ;; added to a composite, read in each cell -- is pivoted with
+        ;; the cell's data, never written onto the cell
+        ;; (`elaborate`), so the cell's data stays as written there.
+        ancestor-series? (some #(and (::ancestor (meta (layers %)))
+                                     (seq (series-in (:mapping (layers %)))))
+                               reads-leaf)
+        shared (cond
+                 (and (empty? reads-leaf) (seq pose-spec) wide) pose-spec
+                 (and (= 1 (count leaf-specs)) (seq (first leaf-specs))
+                      (not ancestor-series?))
+                 (first leaf-specs))
+        ;; The columns of a series share an axis as the layers of a
+        ;; panel do, so the same Note is due before they are pivoted
+        ;; into one value column, where the columns can no longer be
+        ;; told apart. A layer beside the series, naming another column
+        ;; on that axis, is counted here too: after the pivot the series
+        ;; is one column, `:value`, which names nothing the writer
+        ;; wrote.
+        wide-cols (when wide (set (tc/column-names (coerce-dataset wide))))
+        beside-of (fn [k]
+                    (when wide
+                      (distinct
+                       (for [i reads-leaf
+                             :let [l (layers i)]
+                             :when (not= :drawing-area (:in (:mapping l)))
+                             :let [c (mapping-source (get (:mapping l) k))]
+                             :when (and c (not (vector? c)) (wide-cols c))]
+                         c))))
+        ;; One Note per axis, over the columns of every series drawn
+        ;; from the leaf's data there and the columns beside them --
+        ;; an ancestor's layers aside while their pivots are quiet
+        ;; (`*quiet-ancestor-pivots*`).
+        _ (when wide
+            (let [noted (cond->> reads-leaf
+                          *quiet-ancestor-pivots* (remove #(::ancestor (meta (layers %)))))
+                  specs (distinct (remove empty? (cons (when (empty? reads-leaf) pose-spec)
+                                                       (map #(series-spec (effs %)) noted))))]
+              (doseq [k [:x :y]
+                      :let [cols (distinct (mapcat #(get-in % [k :cols]) specs))]
+                      :when (seq cols)]
+                (note-columns-of-different-size!
+                 k
+                 (zipmap (distinct (concat cols (beside-of k))) (repeat wide))
+                 (cons leaf-mapping (map :mapping layers))
+                 true))))
+        ;; One pivot per dataset and series.
+        pivots (atom {})
+        pivot (fn [caller ds m]
+                (let [k [(System/identityHashCode ds) (series-spec (select-keys m (series-in m)))]]
+                  (or (get @pivots k)
+                      (let [pv (pivot-mapping caller ds m)]
+                        (swap! pivots assoc k pv)
+                        pv))))
+        ;; The mapping a layer draws its series with: the leaf's beneath
+        ;; its own, with the series it draws and no other.
+        drawn-mapping (fn [l eff]
+                        (let [mm (merge-mappings leaf-mapping (:mapping l))]
+                          (merge (apply dissoc mm (series-in mm)) eff)))
+        own-pivot (fn [l eff]
+                    (let [own (or (:mapping l) {})
+                          ds (or (:data l) wide
+                                 (throw (no-data (first (keys eff)))))
+                          pv (binding [defaults/*report-removed-rows?*
+                                       (and defaults/*report-removed-rows?*
+                                            (not (and *quiet-ancestor-pivots*
+                                                      (::ancestor (meta l)))))]
+                               (pivot (layer-series-caller l) ds (drawn-mapping l eff)))
+                          inherited? (some #(not (contains? own %)) (keys eff))]
+                      (cond-> (assoc l
+                                     :data (:data pv)
+                                     :mapping (rewrite (merge own eff) pv leaf-mapping
+                                                       (when inherited? leaf-mapping))
+                                     :plotje/series-columns (series-record pv))
+                        (nil? (:data l)) (assoc ::leaf-pivot true))))]
+    (if shared
+      (let [pose-shared? (= shared pose-spec)
+            pv (pivot (if pose-shared?
+                        "pj/pose"
+                        (layer-series-caller (layers (first reads-leaf))))
+                      (or wide (throw (no-data (first (keys shared)))))
+                      (if pose-shared?
+                        leaf-mapping
+                        (drawn-mapping (layers (first reads-leaf))
+                                       (effs (first reads-leaf)))))
+            reads-leaf? (set reads-leaf)]
+        (-> leaf
+            (assoc :data (:data pv)
+                   :plotje/series-columns (series-record pv))
+            (cond-> pose-shared? (assoc :mapping (rewrite leaf-mapping pv nil nil)))
+            (assoc :layers
+                   (vec (map-indexed
+                         (fn [i l]
+                           (cond
+                             ;; A layer with data of its own pivots that
+                             ;; data, where it draws a series.
+                             (not (reads-leaf? i))
+                             (if (seq (effs i)) (own-pivot l (effs i)) l)
+
+                             (seq (series-in (:mapping l)))
+                             (update l :mapping rewrite pv leaf-mapping nil)
+
+                             :else l))
+                         layers)))))
+      (assoc leaf :layers
+             (mapv (fn [l eff]
+                     (if (seq eff)
+                       (own-pivot l eff)
+                       ;; A layer drawing no series reads its dataset as
+                       ;; written, so the leaf's series is no mapping of
+                       ;; its: the aesthetic it does not read (rule 2) is
+                       ;; written `nil`, as an explicit `nil` erases a
+                       ;; mapping from above.
+                       (let [own (or (:mapping l) {})
+                             unread (into {} (for [k pose-ks
+                                                   :when (not (contains? own k))]
+                                               [k nil]))]
+                         (cond-> l
+                           (seq unread) (assoc :mapping (merge own unread))))))
+                   layers effs)))))
 
 (defn- layer-axis-draws
   "What a layer of `leaf` draws on `axis`, for comparing the layers that
@@ -3600,7 +3797,11 @@
             ;; among another layer's categories.)
             cols (series-columns leaf layer axis src)]
         (cond-> {:column src :columns cols :type (resolve/column-type data m axis)}
-          (not= cols [src]) (assoc :series (series-title cols)))))))
+          (not= cols [src]) (assoc :series (series-title cols))
+          ;; A column with no values has the dtype tech.ml.dataset gives
+          ;; missing values, not a type of its own (`resolve/column-phrase`),
+          ;; so it does not disagree with another layer's column.
+          (resolve/no-values? data src) (assoc :no-values true))))))
 
 (def ^:private small-share-of-axis
   "The part of a shared axis below which a column counts as drawn flat:
@@ -3710,7 +3911,7 @@
               :let [draws (keep (fn [l] (when-let [d (layer-axis-draws leaf l axis)]
                                           (assoc d :caller (caller l))))
                                 layers)
-                    columns (filter :column draws)
+                    columns (filter #(and (:column %) (not (:no-values %))) draws)
                     stats (filter :computes draws)
                     describe (fn [d] (str (:caller d) " draws "
                                           (if (:column d)
@@ -4885,15 +5086,27 @@
   (count (distinct (remove nil? [(mapping-source (:x m)) (mapping-source (:y m))]))))
 
 (defn- names-another-column?
-  "Whether a layer's own mapping names a column on `:x` or `:y` other
-   than the one the cell's own mapping names there."
+  "Whether a layer's own mapping names something on `:x` or `:y` other
+   than what the cell's own mapping names there: another column, or
+   `nil` where the cell draws a column.
+
+   The two clauses are one rule read from each side. An axis the cell
+   specifies with `nil` -- a margin -- has no column, so any column the
+   layer names there is another; and a layer's `nil` on an axis keeps
+   the layer out of cells that draw a column on that axis, so
+   `(pj/lay-bar {:x :class :y nil})` is drawn in the top cell of a
+   matrix of marginals alone. On a single pose a layer's `nil` still
+   removes the column it would inherit there, as an explicit `nil`
+   does for any mapping."
   [own-mapping layer]
   (let [lm (:mapping layer)]
-    ;; An axis the cell specifies with `nil` -- a margin -- has no
-    ;; column, so any column the layer names there is another.
     (boolean (some (fn [k] (let [varied (mapping-source (get own-mapping k))
                                  mine (mapping-source (get lm k))]
-                             (and (contains? own-mapping k) mine (not= varied mine))))
+                             (or (and (contains? own-mapping k) mine (not= varied mine))
+                                 ;; A written `nil`, not a value or a
+                                 ;; series written out, which name no
+                                 ;; column either.
+                                 (and (contains? lm k) (nil? (get lm k)) (some? varied)))))
                    [:x :y]))))
 
 (defn- layer-fits-cell?
@@ -5158,13 +5371,32 @@
       (println (str "Warning: " msg)))
     (println (str "Warning: " msg))))
 
+(defn- where-indices
+  "The row indices of `ds` that the row filter `w` keeps: the first
+   key's matches, narrowed by each further key. Nil where `w` is empty."
+  [ds w]
+  (reduce (fn [idxs [c v]]
+            (let [col (ds c)]
+              (if idxs
+                (let [kept (rows-where (mapv col idxs) v)]
+                  (mapv idxs kept))
+                (rows-where col v))))
+          nil
+          w))
+
 (defn apply-where
   "A pose whose written row filter, `:where`, is applied to its data:
    `{:where {:species \"setosa\"}}` keeps the rows whose `:species` is
    \"setosa\". Several keys must all match; a set is any of its values.
    The filter is consumed, so the result carries the filtered data and
-   no `:where`. A pose with no data keeps its filter for the data it
-   is given later.
+   no `:where`. A pose with no data, and no layer with data of its own,
+   keeps its filter for the data it is given later.
+
+   The filter applies to the pose's data and to each layer's own `:data`,
+   each by the columns of the filter that dataset has: a dataset lacking
+   a column is read as holding every value of it, so a `:where` naming
+   two columns filters a dataset by whichever of them it has. A column
+   that no dataset has is reported.
 
    Numbers compare by value (`same-value?`). A value that appears
    nowhere in its column is reported -- a misspelling, or a category the
@@ -5181,20 +5413,27 @@
                            " of values, as {:where {:drv \"f\"}}, and was given "
                            (pr-str w) ".")
                       {:where w})))
-    (if (and (map? w) (some? (:data pose)))
-      (let [ds (coerce-dataset (:data pose))
-            names (rowid/visible-names ds)
-            missing (vec (remove names (keys w)))
+    (if (and (map? w) (or (some? (:data pose)) (some :data (:layers pose))))
+      (let [ds (some-> (:data pose) coerce-dataset)
+            layer-dss (keep #(some-> (:data %) coerce-dataset) (:layers pose))
+            dss (cond->> layer-dss ds (cons ds))
+            has? (fn [d c] (contains? (rowid/visible-names d) c))
+            names (into #{} (mapcat rowid/visible-names) dss)
+            missing (vec (remove (fn [c] (some #(has? % c) dss)) (keys w)))
             _ (when (seq missing)
                 (throw (ex-info (str "A row filter names " (pr-str missing)
                                      ", which the data does not have. Available"
                                      " columns: " (vec (sort-by str names)) ".")
                                 {:where w :missing missing})))
-            ;; Stops at the first match, so only a value that is absent
-            ;; costs a whole pass over its column.
+            ;; A value is absent where no dataset holding its column
+            ;; holds it. Stops at the first match, so only a value that
+            ;; is absent costs a whole pass over its column.
             absent (vec (for [[c v] w
                               x (if (set? v) v [v])
-                              :when (not (some #(same-value? % x) (ds c)))]
+                              :when (not (some (fn [d]
+                                                 (and (has? d c)
+                                                      (some #(same-value? % x) (d c))))
+                                               dss))]
                           [c x]))
             ;; An empty set is any of no values, which selects no rows
             ;; and names no value the check above could find absent.
@@ -5212,29 +5451,50 @@
                   (if (:strict (defaults/config))
                     (throw (ex-info msg {:where w :absent absent}))
                     (warn-where! msg))))
-            ;; The first key's matches, narrowed by each further key.
-            idxs (reduce (fn [idxs [c v]]
-                           (let [col (ds c)]
-                             (if idxs
-                               (let [kept (rows-where (mapv col idxs) v)]
-                                 (mapv idxs kept))
-                               (rows-where col v))))
-                         nil
-                         w)
+            ;; The rows of a dataset the filter keeps, by the columns of
+            ;; the filter it has; nil where it has none of them.
+            own-where (fn [d] (not-empty (into {} (filter (fn [[c _]] (has? d c))) w)))
+            idxs (when ds (when-let [w' (own-where ds)] (where-indices ds w')))
             ;; Each value is in its column, and no row holds them all.
-            _ (when (and (next w) (empty? absent) (empty? empty-sets)
+            all-held? (and ds (next w) (= (count (own-where ds)) (count w)))
+            _ (when (and all-held? (empty? absent) (empty? empty-sets)
                          idxs (empty? idxs))
                 (let [msg (str "A row filter " (pr-str w) " selects no rows:"
                                " each value is in its column, and no row holds"
                                " them all.")]
                   (if (:strict (defaults/config))
                     (throw (ex-info msg {:where w}))
-                    (warn-where! msg))))]
-        ;; Tagged before the rows are selected, so a filtered cell
-        ;; numbers its rows as the dataset does, as a facet's panels do
-        ;; (`impl/rowid`).
+                    (warn-where! msg))))
+            ;; A dataset the filter leaves with no rows, where some other
+            ;; dataset holds the value -- the check above finds a value
+            ;; that no dataset holds. The layers reading it draw nothing.
+            _ (when (and (empty? absent) (empty? empty-sets))
+                (doseq [[who d] (cond->> (keep (fn [l] (when (:data l)
+                                                         [(str "the data of " (layer-series-caller l))
+                                                          (coerce-dataset (:data l))]))
+                                               (:layers pose))
+                                  ds (cons ["the pose's data" ds]))
+                        :let [w' (own-where d)]
+                        :when (and w' (empty? (where-indices d w'))
+                                   (not (and all-held? (identical? d ds))))]
+                  (let [msg (str "A row filter " (pr-str w') " selects no rows of " who
+                                 ", so the layers reading it draw nothing.")]
+                    (if (:strict (defaults/config))
+                      (throw (ex-info msg {:where w}))
+                      (warn-where! msg)))))
+            ;; Tagged before the rows are selected, so a filtered cell
+            ;; numbers its rows as the dataset does, as a facet's panels do
+            ;; (`impl/rowid`).
+            filter-ds (fn [d] (if-let [w' (own-where d)]
+                                (tc/select-rows (rowid/tag d) (where-indices d w'))
+                                d))]
         (-> pose
-            (assoc :data (if idxs (tc/select-rows (rowid/tag ds) idxs) ds))
+            (cond-> ds (assoc :data (if idxs (tc/select-rows (rowid/tag ds) idxs) ds)))
+            (update :layers (fn [ls]
+                              (when ls
+                                (mapv #(cond-> % (:data %) (update :data (comp filter-ds coerce-dataset)))
+                                      ls))))
+            (cond-> (nil? (:layers pose)) (dissoc :layers))
             (dissoc :where)))
       pose)))
 
@@ -5411,6 +5671,22 @@
             (contains? (layer-type/column-counts (:layer-type layer)) 1)
             (not (contains? (:mapping layer) :x)))))
 
+(defn- drawn-on-side?
+  "Whether `leaf` is drawn on its side (`side-on`): it names a column
+   only on `:y` -- in its own mapping or in its layers' -- and each of
+   its layers draws from one column and names no `:x`. A series counts
+   as a column. Rule 2 asks this too (`layer-reads-aesthetic?`): on its
+   side, a layer reads what is named on `:y`, and its stat computes the
+   other axis."
+  [leaf]
+  (let [m (:mapping leaf)
+        layers (:layers leaf)
+        y (or (:y m) (some #(:y (:mapping %)) layers))]
+    (boolean (and (some? y)
+                  (nil? (:x m))
+                  (seq layers)
+                  (not-any? keeps-from-side-on? layers)))))
+
 (defn- side-on
   "A leaf naming a column only on `:y` -- in its own mapping or in its
    layers' -- whose layers each draw from one column
@@ -5440,10 +5716,7 @@
 
                  (and (contains? mapping :y-type) (not (contains? mapping :x-type)))
                  (-> (dissoc :y-type) (assoc :x-type (:y-type mapping)))))]
-    (if (and (some? y)
-             (nil? (:x m))
-             (seq layers)
-             (not-any? keeps-from-side-on? layers))
+    (if (drawn-on-side? leaf)
       (do
         ;; On its side is the one way such a leaf is drawn, so `:flip`
         ;; specified says what is inferred, and any other coordinate
@@ -5529,16 +5802,12 @@
      (:plotje/empty-cell pose) pose
 
      (leaf? pose)
-     (let [anc-layers (vec (:layers parent-ctx))
-           _ (when-let [l (first (filter #(seq (series-in (:mapping %))) anc-layers))]
-               (throw (ex-info (str "A layer added to a composite pose reads "
-                                    (pr-str (vec (mapcat #(:cols (series-mapping (get (:mapping l) %)))
-                                                         (series-in (:mapping l)))))
-                                    " as series. The pivot reshapes the dataset the"
-                                    " series is read from, and a composite's cells share"
-                                    " one, so every cell would be reshaped. Add the layer"
-                                    " to a cell before arranging the cells.")
-                               {:layer-type (:layer-type l)})))
+     (let [;; An ancestor's layers are drawn in the cell and are not
+           ;; the cell's own: what the cell's elaboration writes into
+           ;; them is not kept, and the draft elaborates them again. So
+           ;; a series one of them writes is pivoted with the cell's data
+           ;; there, and never written onto the cell (`pivot-leaf-series`).
+           anc-layers (mapv #(vary-meta % assoc ::ancestor true) (:layers parent-ctx))
            resolved {:data (or (:data pose) (:data parent-ctx))
                      ;; The coordinate system an ancestor specifies is
                      ;; the leaf's, where it specifies none: `side-on`
@@ -5553,7 +5822,8 @@
                      :where (not-empty (merge (:where parent-ctx) (:where pose)))
                      :mapping (merge-mappings (:mapping parent-ctx) (:mapping pose))
                      :layers (into anc-layers (:layers pose))}
-           done (elaborate-leaf resolved)
+           done (binding [*quiet-ancestor-pivots* true]
+                  (elaborate-leaf resolved))
            own-layers (subvec (:layers done) (count anc-layers))]
        ;; A cell whose filter leaves no rows draws a panel reading "no
        ;; data", as a facet's panel of no rows does, and does not vote
@@ -5914,8 +6184,33 @@
         ;; As the axis lists them: display labels
         ;; (`stat/format-category-column`), so a keyword category is
         ;; found by its label.
-        category-order (memoize
-                        (fn [col]
+        ;; A layer's pivot of the leaf's data (`::leaf-pivot`) is the
+        ;; whole of the rows it draws, as the leaf's data is for the
+        ;; other layers.
+        whole-of     (let [memo (atom {})]
+                       (fn [layer]
+                         (when whole
+                           (if (::leaf-pivot layer)
+                             (let [d (:data layer)
+                                   k (System/identityHashCode d)]
+                               (or (get @memo k)
+                                   (let [ds (coerce-dataset d)]
+                                     (swap! memo assoc k ds)
+                                     ds)))
+                             whole))))
+        ;; Remembered by the dataset's identity and the column: a
+        ;; dataset's own hash reads every value.
+        by-data      (fn [f]
+                       (let [memo (atom {})]
+                         (fn [d col]
+                           (let [k [(System/identityHashCode d) col]]
+                             (if-let [e (find @memo k)]
+                               (val e)
+                               (let [v (f d col)]
+                                 (swap! memo assoc k v)
+                                 v))))))
+        category-order (by-data
+                        (fn [whole col]
                           (some->> (data-category-order whole [col])
                                    (map defaults/fmt-category-label)
                                    distinct
@@ -5925,19 +6220,22 @@
         ;; Only for a column of the whole data read as it stands: a
         ;; layer bringing its own data, or a value written in place of
         ;; a column, has no rows here to take an order from.
-        legend-order (memoize
-                      (fn [col]
-                        (when (resolve/column-ref? col)
+        legend-order (by-data
+                      (fn [whole col]
+                        (when (and whole (resolve/column-ref? col)
+                                   (contains? (set (tc/column-names whole)) col))
                           (data-category-order whole [col]))))
         ;; Where the axis reads the column as categories, by the one
         ;; function: the type written beside the axis, else the
         ;; column's own.
-        categories-of (fn [resolved axis]
+        categories-of (fn [whole resolved axis]
                         (let [col (get resolved axis)]
                           (when (and whole (resolve/column-ref? col)
                                      (contains? (set (tc/column-names whole)) col)
                                      (= :categorical (resolve/column-type whole resolved axis)))
-                            (category-order col))))]
+                            (category-order whole col))))
+        _            (doseq [l applicable]
+                       (report-rows-in-no-panel! l variants))]
     (vec
      (for [[variant-idx variant] (map-indexed vector variants)
            [layer-idx layer] (map-indexed vector applicable)]
@@ -5989,7 +6287,9 @@
                                (:y (stat/computes resolved)))
                         (dissoc resolved :y :y-type)
                         resolved)
-             layer-own-data?  (some? (:data layer))
+             ;; A layer's pivot of the leaf's data (`::leaf-pivot`)
+             ;; is the leaf's rows, read as the leaf's are.
+             layer-own-data?  (and (some? (:data layer)) (not (::leaf-pivot layer)))
              written          resolved
              ;; The columns of the data as written a series on `:x` or
              ;; `:y` reads, where the layer draws one: the plan titles
@@ -6003,7 +6303,11 @@
                                                             (series-columns leaf layer axis c))]
                                                :when (and cols (not= cols [c]))]
                                            [axis cols])))
-             given-data       (rowid/tag (coerce-dataset (or (:data layer) (:data variant))))
+             ;; A layer's own data is split by the facet as the leaf's
+             ;; is, where it has the facet's column (`split-layer-data`).
+             given-data       (rowid/tag (coerce-dataset (if-let [ld (:data layer)]
+                                                           (split-layer-data ld variant)
+                                                           (:data variant))))
              ;; An :x or :y given as a value becomes data before anything
              ;; else looks at the mapping, so every check and every later
              ;; stage sees the ordinary shape: columns named by a mapping.
@@ -6078,13 +6382,304 @@
               (assoc :__fit-y-to-x true)
               (:facet-row variant) (assoc :facet-row (:facet-row variant)
                                           :__facet-row-column facet-row)
-              (and (not layer-own-data?) (categories-of resolved :x))
-              (assoc :__x-order (categories-of resolved :x))
-              (and (not layer-own-data?) (categories-of resolved :y))
-              (assoc :__y-order (categories-of resolved :y))
-              (and (not layer-own-data?) (legend-order (:color resolved)))
-              (assoc :__color-order (legend-order (:color resolved)))
-              (and (not layer-own-data?) (legend-order (:shape resolved)))
-              (assoc :__shape-order (legend-order (:shape resolved))))
+              (and (not layer-own-data?) (categories-of (whole-of layer) resolved :x))
+              (assoc :__x-order (categories-of (whole-of layer) resolved :x))
+              (and (not layer-own-data?) (categories-of (whole-of layer) resolved :y))
+              (assoc :__y-order (categories-of (whole-of layer) resolved :y))
+              (and (not layer-own-data?) (legend-order (whole-of layer) (:color resolved)))
+              (assoc :__color-order (legend-order (whole-of layer) (:color resolved)))
+              (and (not layer-own-data?) (legend-order (whole-of layer) (:shape resolved)))
+              (assoc :__shape-order (legend-order (whole-of layer) (:shape resolved))))
              (cond-> (= :infer (:mark resolved))
                (-> (dissoc :mark :stat)))))))))
+
+;; ---- The step: `pj/elaborate` ----
+;;
+;; What a lean pose leaves out, written into it as `pj/lay-*` writes
+;; it: the default mapping of data of one to three columns, and a layer
+;; in every cell that no layer reaches, of the type the draft chooses
+;; there. The draft's own choices (`elaborate-leaf`) stay, and decide
+;; wherever the step leaves a pose as written.
+
+(defn- columns-facet?
+  "Whether `pose` holds a facet over columns -- a `:facet` naming columns
+   on `:x` or `:y`, as `pj/matrix` writes one."
+  [pose]
+  (boolean (some (fn [x] (and (map? x) (or (contains? x :x) (contains? x :y))))
+                 (tree-seq map? #(filter map? (vals %)) (or (:facet pose) {})))))
+
+(defn- chosen-layer-type
+  "The layer type the draft draws a layer naming no column with on the
+   leaf `resolved` -- the type `elaborate-leaf` gives a leaf with a place
+   and no layer -- or nil where it chooses none: no data, or no place."
+  [resolved]
+  (let [t (try (-> resolved
+                   (assoc :layers [{:layer-type :infer}])
+                   elaborate-leaf
+                   :layers
+                   first
+                   :layer-type)
+               (catch Throwable _ nil))]
+    (when (and (keyword? t) (not= :infer t)) t)))
+
+(defn- context-at
+  "The node at `path` of `pose`, and what it gets from above merged with
+   its own: data, row filter, mapping and coordinate system."
+  [pose path]
+  (loop [node pose
+         path (seq path)
+         ctx {}]
+    (let [ctx {:data (or (:data node) (:data ctx))
+               :where (not-empty (merge (:where ctx) (:where node)))
+               :mapping (merge-mappings (:mapping ctx) (:mapping node))
+               :coord (if (contains? (:opts node) :coord)
+                        (get-in node [:opts :coord])
+                        (:coord ctx))}]
+      (if path
+        (recur (nth (:poses node) (first path)) (next path) ctx)
+        [node ctx]))))
+
+(defn- resolved-cell
+  "A leaf to choose a layer type on: the context of `node` with the
+   mapping `m` and no layer."
+  [node ctx m]
+  {:data (:data ctx)
+   :where (:where ctx)
+   :opts (cond-> (:opts node)
+           (and (some? (:coord ctx)) (not (contains? (:opts node) :coord)))
+           (assoc :coord (:coord ctx)))
+   :mapping m
+   :layers []})
+
+(defn- path-keys [path] (vec (interleave (repeat :poses) path)))
+
+(defn- layers-along
+  "The layers of every node from the root of the fitted pose `fitted`
+   down to the node at `path`: `fit-layers` leaves a layer that reaches
+   every cell on the composite it was written on."
+  [fitted path]
+  (loop [node fitted
+         path (seq path)
+         acc (vec (:layers fitted))]
+    (if path
+      (let [child (nth (:poses node) (first path))]
+        (recur child (next path) (into acc (:layers child))))
+      acc)))
+
+(defn- leaf-paths [pose]
+  (if (seq (:poses pose))
+    (mapv :path (leaf-entries (dissoc pose :mapping) (or (:mapping pose) {}) {} []))
+    [[]]))
+
+(defn holds-series?
+  "Whether a series is written on `leaf`'s mapping or on one of `layers`
+   -- those that reach it. The two writers of the default mapping before
+   the draft, `pj/infer-mapping` and `pj/elaborate`, leave such a leaf
+   as written: the draft pivots the series first and writes the default
+   after, where the columns the series reads are no longer columns of
+   the rows drawn."
+  ([leaf] (holds-series? leaf (:layers leaf)))
+  ([leaf layers]
+   (boolean (or (seq (series-in (or (:mapping leaf) {})))
+                (some #(seq (series-in (or (:mapping %) {}))) layers)))))
+
+(defn- with-default-mappings
+  "`pose` with the default mapping of each leaf written on it: the keys
+   `infer-default-mapping` adds for the leaf with the layers that reach
+   it, and no other.
+
+   Read as the draft reads it: after the layers above are fitted to the
+   cells (`fit-layers`), so a cell that no layer reaches and that names
+   no column is left empty, as drawn. A leaf is left as written where
+   the default would change which layers above it reach it -- a cell
+   naming no column fits no layer naming none, and would fit one once
+   it names two -- and where a series is written on it or on a layer
+   reaching it, which the draft pivots before writing a default."
+  [pose]
+  (let [composite? (seq (:poses pose))
+        fitted (fn [p] (if composite? (fit-layers p) p))
+        reach (fn [f path] (mapv #(select-keys % [:layer-type :mapping]) (layers-along f path)))
+        f0 (fitted pose)
+        written (reduce
+                 (fn [acc path]
+                   (let [[node ctx] (context-at pose path)
+                         fnode (get-in f0 (path-keys path))
+                         layers (vec (layers-along f0 path))
+                         resolved {:data (:data ctx)
+                                   :mapping (:mapping ctx)
+                                   :layers layers
+                                   :facet (:facet node)}
+                         done (when-not (or (:plotje/empty-cell node)
+                                            (:plotje/empty-cell fnode)
+                                            (holds-series? ctx layers))
+                                (infer-default-mapping resolved))
+                         added (apply dissoc (or (:mapping done) {}) (keys (or (:mapping resolved) {})))]
+                     (cond-> acc (seq added) (assoc path added))))
+                 {}
+                 (leaf-paths pose))
+        write (fn [p paths]
+                (reduce (fn [p path]
+                          (update-in p (conj (path-keys path) :mapping)
+                                     #(merge-mappings (written path) (or % {}))))
+                        p
+                        paths))
+        q (write pose (keys written))]
+    (if-not (and composite? (seq written))
+      q
+      (let [f1 (fitted q)
+            kept (filter #(= (reach f0 %) (reach f1 %)) (keys written))]
+        (if (= (count kept) (count written))
+          q
+          (write pose kept))))))
+
+(defn- facet-cells-filled
+  "The layers to write on the facet over columns `node` -- what reaches
+   it from above is `ctx` and `reaching` -- for its cells that no layer
+   reaches: one layer per layer type those cells choose, naming no
+   column, where the facet draws that layer in exactly the cells that
+   chose its type (`cells-fitting-layer`). Otherwise one layer per such
+   cell, naming the fewest of the cell's columns that keep it to that
+   cell, a `nil` on an axis where the cell draws no column
+   (`names-another-column?`). Nil where every cell is reached;
+   `::as-written` where some cell chooses no type, or has no such
+   naming -- the draft then chooses there, as it does today."
+  [node ctx reaching lay-layer]
+  (when (:data ctx)
+    (let [m (:mapping ctx)
+          e (expand-facet-nodes (assoc node :data (:data ctx) :mapping m :layers reaching))
+          entries (vec (leaf-entries (dissoc e :mapping) (or (:mapping e) {}) {} []))
+          fitted (fit-layers e)
+          cells (vec (for [en entries :when (not (:plotje/empty-cell (:leaf en)))]
+                       (cell-panel-mapping en (:data e))))
+          unreached (vec (for [en entries
+                               :let [leaf (get-in fitted (path-keys (:path en)))]
+                               :when (and (not (:plotje/empty-cell leaf))
+                                          (not (:plotje/empty-cell (:leaf en)))
+                                          (empty? (layers-along fitted (:path en))))]
+                           (cell-panel-mapping en (:data e))))
+          drawn-in (fn [layer]
+                     (let [f (set (cells-fitting-layer e layer))]
+                       (if (empty? f) (set cells) f)))
+          namings (fn [c]
+                    (cond-> []
+                      (some? (:x c)) (conj {:x (:x c)})
+                      (some? (:y c)) (conj {:y (:y c)})
+                      (and (some? (:x c)) (some? (:y c))) (conj {:x (:x c) :y (:y c)})
+                      (not (and (some? (:x c)) (some? (:y c)))) (conj (select-keys c [:x :y]))))]
+      (when (seq unreached)
+        (let [chosen (mapv (fn [c] [c (chosen-layer-type (resolved-cell node ctx c))]) unreached)]
+          (if-not (every? second chosen)
+            ::as-written
+            (let [ls (vec (mapcat
+                           (fn [t]
+                             (let [mine (set (keep (fn [[c u]] (when (= t u) c)) chosen))
+                                   l0 (lay-layer t nil)]
+                               (if (= mine (drawn-in l0))
+                                 [l0]
+                                 (for [c unreached :when (mine c)]
+                                   (or (some (fn [mp]
+                                               (let [l (try (lay-layer t mp) (catch Throwable _ nil))]
+                                                 (when (and l (= #{c} (drawn-in l))) l)))
+                                             (namings c))
+                                       ::none)))))
+                           (distinct (map second chosen))))]
+              (if (some #{::none} ls) ::as-written ls))))))))
+
+(defn- root-placed
+  "For a composite `fitted` whose leaves at `paths-by-type` (a map from
+   layer type to the paths of the cells that chose it) no layer
+   reaches: the types whose one layer naming no column, written at the
+   root, is drawn in exactly those cells (`layer-fits-cell?`, as
+   `fit-layers` reads it), so `(-> arrangement pj/lay-point)` is how
+   the step writes them. Not tried where a cell holds a facet, which the
+   draft expands into cells before fitting."
+  [fitted paths-by-type lay-layer]
+  (let [m (or (:mapping fitted) {})
+        entries (vec (leaf-entries (dissoc fitted :mapping) m {} []))]
+    (if (some #(:facet (:leaf %)) entries)
+      #{}
+      (set (for [[t paths] paths-by-type
+                 :let [l0 (lay-layer t nil)
+                       fits (set (for [e entries
+                                       :when (and (not (:plotje/empty-cell (:leaf e)))
+                                                  (layer-fits-cell? (cell-panel-mapping e (:data fitted)) l0))]
+                                   (:path e)))]
+                 :when (= fits (set paths))]
+             t)))))
+
+(declare write-choices*)
+
+(defn- quietly
+  "Call `f` with what it prints discarded, and with collections of its
+   own for the warnings printed once per drawing: the step asks the
+   draft's own choices (`elaborate-leaf`) what it would choose, and the
+   draft then reads the layers the step writes and prints each message
+   once. With the drawing's collections, a message the step met first
+   would be recorded as printed and never shown."
+  [f]
+  (binding [*out* (java.io.StringWriter.)
+            resolve/*type-warnings* (atom #{})
+            *where-warnings* (atom #{})]
+    (f)))
+
+(defn write-choices
+  "The step `pj/elaborate`: `pose` with what it leaves out for Plotje to
+   choose written in, as the `pj/lay-*` functions write it, so the
+   result draws the same plot and holds every layer it draws.
+
+   - The default mapping of data of one to three columns, on each leaf
+     where `infer-default-mapping` writes one: only the keys it adds.
+   - A layer in every cell no layer reaches -- a leaf with a column on
+     `:x` or `:y` that holds no layer and that no layer above it is
+     drawn in -- of the type the draft chooses there, naming no column.
+     In a composite, the layer is written at the root where one layer
+     of that type naming no column is drawn in exactly the cells that
+     chose the type, as `(-> arrangement pj/lay-point)` writes it, so a
+     layer added later draws over it; otherwise on each such cell.
+   - In a facet over columns, the cells no layer reaches are given one
+     layer per type they choose (`facet-cells-filled`).
+
+   `lay-layer` is `(fn [layer-type mapping] layer)`, the layer the
+   type's `pj/lay-*` function writes with that mapping. A pose that
+   leaves nothing out comes back equal to itself; so does a pose with no
+   data, which has no columns to choose a layer from. The draft's own
+   choices stay for what the step leaves as written. It prints nothing
+   (`quietly`): drawing the result prints what drawing the pose would."
+  [pose lay-layer]
+  (quietly #(write-choices* pose lay-layer)))
+
+(defn- write-choices*
+  [pose lay-layer]
+  (let [q (with-default-mappings pose)
+        fq (if (seq (:poses q)) (fit-layers q) q)
+        actions (vec (for [path (leaf-paths q)
+                           :let [[node ctx] (context-at q path)
+                                 fnode (get-in fq (path-keys path))
+                                 reaching (layers-along fq path)]
+                           :when (not (or (:plotje/empty-cell node) (:plotje/empty-cell fnode)))]
+                       (cond
+                         (columns-facet? node)
+                         (let [ls (facet-cells-filled node ctx reaching lay-layer)]
+                           (when-not (or (nil? ls) (= ::as-written ls))
+                             {:path path :layers ls}))
+
+                         (and (empty? reaching) (position-mapping-key (:mapping ctx)))
+                         (when-let [t (chosen-layer-type (resolved-cell node ctx (:mapping ctx)))]
+                           {:path path :type t}))))
+        actions (filterv some? actions)
+        chosen (filter :type actions)
+        at-root (if (and (seq (:poses q)) (seq chosen))
+                  (root-placed q (update-vals (group-by :type chosen) #(mapv :path %)) lay-layer)
+                  #{})
+        root-types (filterv at-root (distinct (map :type chosen)))]
+    (as-> q r
+      (reduce (fn [r {:keys [path layers type]}]
+                (cond
+                  layers (update-in r (conj (path-keys path) :layers) (fnil into []) layers)
+                  (at-root type) r
+                  :else (assoc-in r (conj (path-keys path) :layers) [(lay-layer type nil)])))
+              r
+              actions)
+      (if (seq root-types)
+        (update r :layers (fnil into []) (mapv #(lay-layer % nil) root-types))
+        r))))

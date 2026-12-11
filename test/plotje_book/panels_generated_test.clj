@@ -228,8 +228,8 @@
        :sub-plots
        (mapv
         (fn*
-         [p1__83031#]
-         (-> p1__83031# :plan :panels first :layers first :mark)))))))
+         [p1__79299#]
+         (-> p1__79299# :plan :panels first :layers first :mark)))))))
    v34_l219)))
 
 
@@ -338,8 +338,8 @@
       [[:point] [:point :line]]
       (mapv
        (fn*
-        [p1__83032#]
-        (mapv :mark (-> p1__83032# :plan :panels first :layers)))
+        [p1__79300#]
+        (mapv :mark (-> p1__79300# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       {:panels 2, :points 8, :lines 1}
@@ -368,8 +368,8 @@
       [[:point :bar] [:point :bar]]
       (mapv
        (fn*
-        [p1__83033#]
-        (mapv :mark (-> p1__83033# :plan :panels first :layers)))
+        [p1__79301#]
+        (mapv :mark (-> p1__79301# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -400,8 +400,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__83034#]
-        (mapv :mark (-> p1__83034# :plan :panels first :layers)))
+        [p1__79302#]
+        (mapv :mark (-> p1__79302# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       {:panels 3, :points 8, :polygons 3}
@@ -448,8 +448,8 @@
      [[:line :point] [:line]]
      (mapv
       (fn*
-       [p1__83035#]
-       (mapv :mark (-> p1__83035# :plan :panels first :layers)))
+       [p1__79303#]
+       (mapv :mark (-> p1__79303# :plan :panels first :layers)))
       (-> v pj/plan :sub-plots))))
    v61_l403)))
 

@@ -64,7 +64,7 @@
      (filterv
       #{"4" "f" "r"}
       (drop-while
-       (fn* [p1__75856#] (not= "r" p1__75856#))
+       (fn* [p1__118708#] (not= "r" p1__118708#))
        (:texts (pj/svg-summary v))))))
    v6_l65)))
 
@@ -332,8 +332,8 @@
       [[:line] [:point]]
       (mapv
        (fn*
-        [p1__75857#]
-        (mapv :mark (-> p1__75857# :plan :panels first :layers)))
+        [p1__118709#]
+        (mapv :mark (-> p1__118709# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (= "" (with-out-str (pj/plan v)))))
    v36_l261)))
@@ -409,7 +409,7 @@
          (map
           (juxt
            :path
-           (fn* [p1__75858#] (first (:panels (:plan p1__75858#))))))
+           (fn* [p1__118710#] (first (:panels (:plan p1__118710#))))))
          (:sub-plots (pj/plan v)))]
        (every?
         (fn
@@ -587,7 +587,7 @@
      (=
       [3 1]
       (mapv
-       (fn* [p1__75859#] (count (:panels (:plan p1__75859#))))
+       (fn* [p1__118711#] (count (:panels (:plan p1__118711#))))
        (:sub-plots (pj/plan fr))))))
    v66_l490)))
 
@@ -941,7 +941,7 @@
            (:class
             (tc/select-rows
              mpg
-             (fn* [p1__75860#] (= drv (:drv p1__75860#))))))
+             (fn* [p1__118712#] (= drv (:drv p1__118712#))))))
           (distinct (:drv mpg)))))))))
    v109_l799)))
 
@@ -1065,7 +1065,7 @@
     [drive ["4" "f" "r"]]
     (->
      (rdatasets/ggplot2-mpg)
-     (tc/select-rows (fn* [p1__75861#] (= drive (:drv p1__75861#))))
+     (tc/select-rows (fn* [p1__118713#] (= drive (:drv p1__118713#))))
      (pj/lay-point :displ :hwy)
      (pj/options {:title drive}))))))
 
@@ -1098,7 +1098,7 @@
          (->
           (rdatasets/ggplot2-mpg)
           (tc/select-rows
-           (fn* [p1__75862#] (= drive (:drv p1__75862#))))
+           (fn* [p1__118714#] (= drive (:drv p1__118714#))))
           (pj/lay-point :displ :hwy))))
        {:share-scales #{:y}})]
      (apply
@@ -1276,7 +1276,7 @@
 
 
 (def
- v150_l1091
+ v150_l1090
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1286,7 +1286,7 @@
 
 
 (def
- v151_l1097
+ v151_l1096
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -1296,7 +1296,7 @@
 
 
 (deftest
- t152_l1103
+ t152_l1102
  (is
   ((fn
     [v]
@@ -1317,11 +1317,11 @@
       (=
        (-> p (pj/facet :drv) (pj/coord :flip))
        (-> p (pj/coord :flip) (pj/facet :drv))))))
-   v151_l1097)))
+   v151_l1096)))
 
 
 (deftest
- t154_l1127
+ t154_l1126
  (is
   ((fn
     [_]
@@ -1336,11 +1336,11 @@
       (pj/pose {:x :displ})
       (pj/facet {:y [:hwy :cty]})
       pj/lay-point)))
-   v151_l1097)))
+   v151_l1096)))
 
 
 (def
- v156_l1174
+ v156_l1173
  (let
   [mpg (rdatasets/ggplot2-mpg)]
   (->
@@ -1350,7 +1350,7 @@
 
 
 (deftest
- t157_l1179
+ t157_l1178
  (is
   ((fn
     [v]
@@ -1360,11 +1360,11 @@
       (= (inc (count (distinct (mpg :drv)))) (:panels s))
       (= (* 2 (tc/row-count mpg)) (:points s))
       (some #{"(all)"} (:texts s)))))
-   v156_l1174)))
+   v156_l1173)))
 
 
 (def
- v159_l1195
+ v159_l1194
  (->
   (rdatasets/datasets-iris)
   (pj/lay-histogram :sepal-length {:color :species})
@@ -1372,18 +1372,18 @@
 
 
 (deftest
- t160_l1199
+ t160_l1198
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (pos? (:polygons s)))))
-   v159_l1195)))
+   v159_l1194)))
 
 
 (def
- v162_l1207
+ v162_l1206
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :total-bill :tip {:color :sex})
@@ -1393,18 +1393,18 @@
 
 
 (deftest
- t163_l1213
+ t163_l1212
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:panels s)) (= 244 (:points s)) (= 4 (:lines s)))))
-   v162_l1207)))
+   v162_l1206)))
 
 
 (def
- v165_l1224
+ v165_l1223
  (->
   (rdatasets/palmerpenguins-penguins)
   (pj/lay-bar :species {:color :species})
@@ -1413,18 +1413,18 @@
 
 
 (deftest
- t166_l1229
+ t166_l1228
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (= 5 (:polygons s)))))
-   v165_l1224)))
+   v165_l1223)))
 
 
 (def
- v168_l1237
+ v168_l1236
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1436,7 +1436,7 @@
 
 
 (deftest
- t169_l1243
+ t169_l1242
  (is
   ((fn
     [v]
@@ -1447,4 +1447,4 @@
       (= 150 (:points s))
       (some #{"Iris by Species"} (:texts s))
       (some #{"Sepal Length (cm)"} (:texts s)))))
-   v168_l1237)))
+   v168_l1236)))

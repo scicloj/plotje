@@ -627,16 +627,6 @@
 ;;   `{:stroke-dash :dashed}`. `:stroke-dash` takes a written value, not
 ;;   a column.
 ;;
-;; - A layer's own `:data` is not split by `pj/facet`. The pose's data
-;;   is divided among the panels, but a layer carrying its own dataset
-;;   is drawn whole in every panel, whether or not that dataset has the
-;;   facet column. ggplot2 divides a layer's data the same way it
-;;   divides the plot's, so `geom_hline(data = means, aes(yintercept =
-;;   m))` puts one line in each panel where Plotje puts all of them in
-;;   each. Nothing errors; every panel shows every group's mark.
-;;   Workaround: build the panels with `pj/arrange` rather than
-;;   `pj/facet`, so each cell is its own pose with its own layer data.
-;;
 ;; - No general `after_stat()` analog: a mapping cannot name a value that
 ;;   a layer's stat computes. Two common uses have a spelling of their
 ;;   own. `{:stat :count}` on a label layer labels bars with their counts
@@ -691,23 +681,6 @@
                     :dash-patterns
                     count)))))])
 
-(kind/test-last
- ;; A layer's own data is drawn whole in every panel of a facet.
- [(fn [_]
-    (= [1 1]
-       (-> {:a [1 2 3 4] :b [2 1 4 3] :g ["p" "p" "q" "q"]}
-           (pj/lay-point :a :b)
-           (pj/lay-point {:data {:a [2] :b [3] :g ["p"]}})
-           (pj/facet :g)
-           pj/plan
-           :panels
-           (->> (mapv #(-> %
-                           :layers
-                           second
-                           :groups
-                           first
-                           :xs
-                           count))))))])
 
 (kind/test-last
  ;; The theme's keys, the legend's places, and the axis types.

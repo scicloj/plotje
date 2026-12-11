@@ -254,25 +254,25 @@
 
 
 (def
- v45_l273
+ v45_l266
  (def
   setosa
   (tc/select-rows
    (rdatasets/datasets-iris)
-   (fn* [p1__11196#] (= "setosa" (:species p1__11196#))))))
+   (fn* [p1__79682#] (= "setosa" (:species p1__79682#))))))
 
 
 (def
- v46_l277
+ v46_l270
  (def
   versicolor
   (tc/select-rows
    (rdatasets/datasets-iris)
-   (fn* [p1__11197#] (= "versicolor" (:species p1__11197#))))))
+   (fn* [p1__79683#] (= "versicolor" (:species p1__79683#))))))
 
 
 (def
- v47_l281
+ v47_l274
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -281,18 +281,18 @@
 
 
 (deftest
- t48_l286
+ t48_l279
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 50 (:points s)) (= 1 (:lines s)))))
-   v47_l281)))
+   v47_l274)))
 
 
 (def
- v50_l294
+ v50_l287
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -302,7 +302,7 @@
 
 
 (deftest
- t51_l300
+ t51_l293
  (is
   ((fn
     [v]
@@ -310,33 +310,33 @@
      (some? (:data v))
      (contains? (first (:layers v)) :data)
      (contains? (second (:layers v)) :data)))
-   v50_l294)))
+   v50_l287)))
 
 
-(def v53_l338 (pj/layer-type-lookup :histogram))
+(def v53_l331 (pj/layer-type-lookup :histogram))
 
 
-(deftest t54_l340 (is ((fn [m] (= :bar (:mark m))) v53_l338)))
+(deftest t54_l333 (is ((fn [m] (= :bar (:mark m))) v53_l331)))
 
 
 (def
- v56_l344
+ v56_l337
  (-> (rdatasets/datasets-iris) (pj/lay-histogram :sepal-length)))
 
 
 (deftest
- t57_l347
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v56_l344)))
+ t57_l340
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v56_l337)))
 
 
-(def v59_l353 (pj/layer-type-lookup :smooth))
+(def v59_l346 (pj/layer-type-lookup :smooth))
 
 
-(deftest t60_l355 (is ((fn [m] (= :loess (:stat m))) v59_l353)))
+(deftest t60_l348 (is ((fn [m] (= :loess (:stat m))) v59_l346)))
 
 
 (def
- v62_l359
+ v62_l352
  (->
   {:day ["Mon" "Mon" "Tue" "Tue"],
    :count [30 20 45 15],
@@ -345,46 +345,46 @@
 
 
 (deftest
- t63_l364
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v62_l359)))
+ t63_l357
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v62_l352)))
 
 
 (def
- v65_l397
+ v65_l390
  (-> {:weight [1 2 3 4 5], :height [2 4 3 5 4]} pj/lay-point))
 
 
 (deftest
- t66_l400
+ t66_l393
  (is
   ((fn
     [v]
     (and
      (= 5 (:points (pj/svg-summary v)))
      (= ["weight" "height"] ((juxt :x-label :y-label) (pj/plan v)))))
-   v65_l397)))
+   v65_l390)))
 
 
 (def
- v68_l409
+ v68_l402
  (-> (rdatasets/datasets-iris) (pj/pose :sepal-length :sepal-width)))
 
 
 (deftest
- t69_l412
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v68_l409)))
+ t69_l405
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v68_l402)))
 
 
-(def v71_l416 (-> (rdatasets/datasets-iris) (pj/pose :sepal-length)))
+(def v71_l409 (-> (rdatasets/datasets-iris) (pj/pose :sepal-length)))
 
 
 (deftest
- t72_l419
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v71_l416)))
+ t72_l412
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v71_l409)))
 
 
 (def
- v74_l436
+ v74_l429
  (def
   scatter-base
   (->
@@ -392,36 +392,36 @@
    (pj/lay-point :sepal-length :sepal-width))))
 
 
-(def v76_l442 (-> scatter-base (pj/lay-smooth {:stat :linear-model})))
+(def v76_l435 (-> scatter-base (pj/lay-smooth {:stat :linear-model})))
 
 
 (deftest
- t77_l444
+ t77_l437
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:lines s)))))
-   v76_l442)))
+   v76_l435)))
 
 
-(def v79_l450 (-> scatter-base pj/lay-smooth))
+(def v79_l443 (-> scatter-base pj/lay-smooth))
 
 
 (deftest
- t80_l452
+ t80_l445
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:lines s)))))
-   v79_l450)))
+   v79_l443)))
 
 
 (def
- v82_l464
+ v82_l457
  (def
   scatter-with-regression
   (->
@@ -431,11 +431,11 @@
    (pj/options {:title "Scatter with Regression"}))))
 
 
-(def v84_l473 (kind/pprint scatter-with-regression))
+(def v84_l466 (kind/pprint scatter-with-regression))
 
 
 (deftest
- t85_l475
+ t85_l468
  (is
   ((fn
     [v]
@@ -443,14 +443,14 @@
      (nil? (:data v))
      (= 2 (count (:layers v)))
      (= "Scatter with Regression" (get-in v [:opts :title]))))
-   v84_l473)))
+   v84_l466)))
 
 
-(def v87_l482 scatter-with-regression)
+(def v87_l475 scatter-with-regression)
 
 
 (deftest
- t88_l484
+ t88_l477
  (is
   ((fn
     [v]
@@ -463,11 +463,11 @@
       (re-find
        #"Note: the panel drawing :height / :weight has no data"
        (with-out-str (pj/plan v))))))
-   v87_l482)))
+   v87_l475)))
 
 
 (def
- v90_l493
+ v90_l486
  (->
   scatter-with-regression
   (pj/with-data
@@ -477,18 +477,18 @@
 
 
 (deftest
- t91_l498
+ t91_l491
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 6 (:points s)) (= 2 (:lines s)))))
-   v90_l493)))
+   v90_l486)))
 
 
 (def
- v93_l504
+ v93_l497
  (->
   scatter-with-regression
   (pj/with-data
@@ -498,108 +498,108 @@
 
 
 (deftest
- t94_l509
+ t94_l502
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 6 (:points s)) (= 2 (:lines s)))))
-   v93_l504)))
+   v93_l497)))
 
 
 (def
- v96_l531
+ v96_l524
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})))
 
 
 (deftest
- t97_l534
+ t97_l527
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (some #{"setosa"} (:texts s)))))
-   v96_l531)))
+   v96_l524)))
 
 
 (def
- v99_l540
+ v99_l533
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :petal-length})))
 
 
 (deftest
- t100_l543
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v99_l540)))
+ t100_l536
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v99_l533)))
 
 
 (def
- v102_l547
+ v102_l540
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color "steelblue"})))
 
 
 (deftest
- t103_l550
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v102_l547)))
+ t103_l543
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v102_l540)))
 
 
 (def
- v105_l569
+ v105_l562
  (->
   {"height" [1 2 3], "weight" [1 2 3], "blue" ["a" "b" "c"]}
   (pj/lay-point "height" "weight" {:color "blue"})))
 
 
 (deftest
- t106_l572
+ t106_l565
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v) colors (disj (:colors s) "none")]
      (= 3 (count colors))))
-   v105_l569)))
+   v105_l562)))
 
 
 (def
- v108_l579
+ v108_l572
  (->
   {"height" [1 2 3], "weight" [1 2 3]}
   (pj/lay-point "height" "weight" {:color "blue"})))
 
 
 (deftest
- t109_l582
+ t109_l575
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v) colors (disj (:colors s) "none")]
      (= #{"rgb(0,0,255)"} colors)))
-   v108_l579)))
+   v108_l572)))
 
 
 (def
- v111_l590
+ v111_l583
  (->
   (rdatasets/datasets-iris)
   (pj/lay-density :sepal-length {:color :species})))
 
 
 (deftest
- t112_l593
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v111_l590)))
+ t112_l586
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v111_l583)))
 
 
 (def
- v114_l603
+ v114_l596
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point
@@ -609,19 +609,19 @@
 
 
 (deftest
- t115_l607
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v114_l603)))
+ t115_l600
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v114_l596)))
 
 
 (def
- v117_l613
+ v117_l606
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:shape :species})))
 
 
 (deftest
- t118_l616
+ t118_l609
  (is
   ((fn
     [v]
@@ -636,11 +636,11 @@
       (= 3 (count shape-values))
       (= 150 (+ (:points s) (:polygons s)))
       (every? (set (:texts s)) ["setosa" "versicolor" "virginica"]))))
-   v117_l613)))
+   v117_l606)))
 
 
 (def
- v120_l635
+ v120_l628
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point
@@ -650,7 +650,7 @@
 
 
 (deftest
- t121_l639
+ t121_l632
  (is
   ((fn
     [v]
@@ -661,11 +661,11 @@
       (=
        [:circle :square :triangle]
        (mapv :shape (:entries (:legend plan)))))))
-   v120_l635)))
+   v120_l628)))
 
 
 (def
- v123_l648
+ v123_l641
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width {:group :species})
@@ -674,18 +674,18 @@
 
 
 (deftest
- t124_l653
+ t124_l646
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 3 (:lines s)))))
-   v123_l648)))
+   v123_l641)))
 
 
 (def
- v126_l673
+ v126_l666
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -693,14 +693,14 @@
 
 
 (deftest
- t127_l678
+ t127_l671
  (is
   ((fn [v] (some #{"Iris Measurements"} (:texts (pj/svg-summary v))))
-   v126_l673)))
+   v126_l666)))
 
 
 (def
- v129_l692
+ v129_l685
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -709,12 +709,12 @@
 
 
 (deftest
- t130_l697
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v129_l692)))
+ t130_l690
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v129_l685)))
 
 
 (def
- v132_l704
+ v132_l697
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -724,7 +724,7 @@
 
 
 (deftest
- t133_l710
+ t133_l703
  (is
   ((fn
     [v]
@@ -734,11 +734,11 @@
      (= 3.0 (get-in v [:layers 1 :mapping :y-intercept]))
      (= :band-v (get-in v [:layers 2 :layer-type]))
      (= 5.0 (get-in v [:layers 2 :mapping :x-min]))))
-   v132_l704)))
+   v132_l697)))
 
 
 (def
- v135_l726
+ v135_l719
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -746,12 +746,12 @@
 
 
 (deftest
- t136_l730
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v135_l726)))
+ t136_l723
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v135_l719)))
 
 
 (def
- v138_l738
+ v138_l731
  (->
   {:east [-1 1 -1 1], :north [-1 -1 1 1]}
   (pj/lay-point :east :north)
@@ -759,7 +759,7 @@
 
 
 (deftest
- t139_l742
+ t139_l735
  (is
   ((fn
     [v]
@@ -769,11 +769,11 @@
       [_ _ w h]
       (-> (pj/frames v) :panels first :frames :drawing-area)]
      (and (= 4 (:points s)) (< (:width s) 600) (= w h))))
-   v138_l738)))
+   v138_l731)))
 
 
 (def
- v141_l757
+ v141_l750
  (->
   {:population [1000 5000 50000 200000 1000000 5000000],
    :area [2 8 30 120 500 2100]}
@@ -783,12 +783,12 @@
 
 
 (deftest
- t142_l763
- (is ((fn [v] (= 6 (:points (pj/svg-summary v)))) v141_l757)))
+ t142_l756
+ (is ((fn [v] (= 6 (:points (pj/svg-summary v)))) v141_l750)))
 
 
 (def
- v144_l780
+ v144_l773
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -798,18 +798,18 @@
 
 
 (deftest
- t145_l786
+ t145_l779
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (= 150 (:points s)))))
-   v144_l780)))
+   v144_l773)))
 
 
 (def
- v147_l794
+ v147_l787
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -820,12 +820,12 @@
 
 
 (deftest
- t148_l801
- (is ((fn [v] (= :species (get-in v [:mapping :col]))) v147_l794)))
+ t148_l794
+ (is ((fn [v] (= :species (get-in v [:mapping :col]))) v147_l787)))
 
 
 (def
- v150_l808
+ v150_l800
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -835,18 +835,52 @@
 
 
 (deftest
- t151_l814
+ t151_l806
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
-     (and (= 3 (:panels s)) (= 150 (:points s)) (= 3 (:lines s)))))
-   v150_l808)))
+     (and
+      (= 3 (:panels s))
+      (= 150 (:points s))
+      (= 1 (:lines s))
+      (=
+       [1 0 0]
+       (mapv
+        (fn* [p1__79684#] (-> p1__79684# :layers second :groups count))
+        (:panels (pj/plan v)))))))
+   v150_l800)))
 
 
 (def
- v153_l829
+ v153_l824
+ (->
+  (rdatasets/datasets-iris)
+  (pj/pose :sepal-length :sepal-width)
+  pj/lay-point
+  (pj/lay-smooth
+   {:stat :linear-model,
+    :data
+    (tc/select-columns
+     (rdatasets/datasets-iris)
+     [:sepal-length :sepal-width])})
+  (pj/facet :species)))
+
+
+(deftest
+ t154_l832
+ (is
+  ((fn
+    [v]
+    (let
+     [s (pj/svg-summary v)]
+     (and (= 3 (:panels s)) (= 3 (:lines s)))))
+   v153_l824)))
+
+
+(def
+ v156_l841
  (def
   two-panel
   (pj/arrange
@@ -858,16 +892,16 @@
      (pj/lay-point :petal-length :petal-width))])))
 
 
-(def v154_l836 two-panel)
+(def v157_l848 two-panel)
 
 
 (deftest
- t155_l838
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v154_l836)))
+ t158_l850
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v157_l848)))
 
 
 (def
- v157_l860
+ v160_l872
  (->
   {:cohort [:a :b :c], :growth [12 19 15], :tax [3 5 4]}
   (pj/lay-bar :growth :cohort)
@@ -875,7 +909,7 @@
 
 
 (deftest
- t158_l864
+ t161_l876
  (is
   ((fn
     [v]
@@ -888,18 +922,18 @@
       (=
        ["growth" "tax"]
        (->> v pj/plan :legend :entries (mapv :label))))))
-   v157_l860)))
+   v160_l872)))
 
 
 (def
- v160_l886
+ v163_l898
  (->
   two-panel
   (pj/lay-smooth :petal-length :petal-width {:stat :linear-model})))
 
 
 (deftest
- t161_l889
+ t164_l901
  (is
   ((fn
     [v]
@@ -913,14 +947,14 @@
        (fn
         [sub-plot]
         (->> sub-plot :plan :panels first :layers (mapv :mark)))))))
-   v160_l886)))
+   v163_l898)))
 
 
-(def v163_l904 (-> two-panel (pj/lay-smooth {:stat :linear-model})))
+(def v166_l916 (-> two-panel (pj/lay-smooth {:stat :linear-model})))
 
 
 (deftest
- t164_l907
+ t167_l919
  (is
   ((fn
     [v]
@@ -934,4 +968,4 @@
        (fn
         [sub-plot]
         (->> sub-plot :plan :panels first :layers (mapv :mark)))))))
-   v163_l904)))
+   v166_l916)))

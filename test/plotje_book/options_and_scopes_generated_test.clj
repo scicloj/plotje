@@ -17,7 +17,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__11196#] (dissoc p1__11196# :data))))
+    (partial mapv (fn* [p1__80250#] (dissoc p1__80250# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -150,17 +150,17 @@
            pj/arrange
            (pj/options {:x-label "XX", :title "T", :width 900})))))
        (not-any?
-        (fn* [p1__11197#] (reports-error? p1__11197# :log))
+        (fn* [p1__80251#] (reports-error? p1__80251# :log))
         [:x :y :size :alpha :fill :color])
        (every?
-        (fn* [p1__11198#] (reports-error? p1__11198# :categorical))
+        (fn* [p1__80252#] (reports-error? p1__80252# :categorical))
         [:size :alpha :fill :color])
        (not (reports-error? :shape :categorical))
        (every?
-        (fn* [p1__11199#] (reports-error? :shape p1__11199#))
+        (fn* [p1__80253#] (reports-error? :shape p1__80253#))
         [:linear :log])
        (every?
-        (fn* [p1__11200#] (reports-error? :group p1__11200#))
+        (fn* [p1__80254#] (reports-error? :group p1__80254#))
         [:linear :log :categorical])))))
    v18_l216)))
 

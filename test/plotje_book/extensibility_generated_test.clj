@@ -178,17 +178,17 @@
        [line]
        (mapv
         (fn*
-         [p1__142081#]
-         (parse-double (second (str/split p1__142081# #","))))
+         [p1__92552#]
+         (parse-double (second (str/split p1__92552# #","))))
         (str/split (:points (second line)) #" ")))
       lines
       (filterv
        (fn*
-        [p1__142082#]
+        [p1__92553#]
         (and
-         (vector? p1__142082#)
-         (= :polyline (first p1__142082#))
-         (< 1 (:stroke-width (second p1__142082#)))))
+         (vector? p1__92553#)
+         (= :polyline (first p1__92553#))
+         (< 1 (:stroke-width (second p1__92553#)))))
        (tree-seq vector? seq v))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -236,8 +236,8 @@
     keys
     (filter
      (fn*
-      [p1__142083#]
-      (and (vector? p1__142083#) (= :computes (second p1__142083#)))))
+      [p1__92554#]
+      (and (vector? p1__92554#) (= :computes (second p1__92554#)))))
     (map first)
     sort
     (mapv
@@ -255,7 +255,7 @@
     (=
      [":bin" ":count" ":density"]
      (mapv
-      (fn* [p1__142084#] (first (get p1__142084# "Stat")))
+      (fn* [p1__92555#] (first (get p1__92555# "Stat")))
       (:row-maps t))))
    v33_l241)))
 
@@ -479,9 +479,9 @@
   scatter-stat
   :points
   first
-  (update :xs (fn* [p1__142085#] (vec (take 3 p1__142085#))))
-  (update :ys (fn* [p1__142086#] (vec (take 3 p1__142086#))))
-  (update :row-indices (fn* [p1__142087#] (vec (take 3 p1__142087#))))))
+  (update :xs (fn* [p1__92556#] (vec (take 3 p1__92556#))))
+  (update :ys (fn* [p1__92557#] (vec (take 3 p1__92557#))))
+  (update :row-indices (fn* [p1__92558#] (vec (take 3 p1__92558#))))))
 
 
 (deftest
@@ -721,7 +721,7 @@
 
 (deftest
  t105_l950
- (is ((fn* [p1__142088#] (= :drawing-area p1__142088#)) v104_l948)))
+ (is ((fn* [p1__92559#] (= :drawing-area p1__92559#)) v104_l948)))
 
 
 (def v106_l952 (mark/mark-clip-region :rug))
@@ -729,7 +729,7 @@
 
 (deftest
  t107_l954
- (is ((fn* [p1__142089#] (= :panel-box p1__142089#)) v106_l952)))
+ (is ((fn* [p1__92560#] (= :panel-box p1__92560#)) v106_l952)))
 
 
 (def
@@ -742,7 +742,7 @@
 
 (deftest
  t111_l968
- (is ((fn* [p1__142090#] (= :panel-box p1__142090#)) v110_l966)))
+ (is ((fn* [p1__92561#] (= :panel-box p1__92561#)) v110_l966)))
 
 
 (def v113_l972 (remove-method mark/mark-clip-region :margin-glyph))
@@ -933,7 +933,7 @@
   ((juxt
     :position
     :dodge-ctx
-    (fn* [p1__142091#] (mapv :dodge-idx (:groups p1__142091#)))))))
+    (fn* [p1__92562#] (mapv :dodge-idx (:groups p1__92562#)))))))
 
 
 (deftest

@@ -1074,11 +1074,10 @@ measures
 ;; different layers, a dashboard -- or when the layout needs what only a
 ;; list of cells can say: an empty cell written `nil`, rows of different
 ;; lengths, or one arrangement placed inside another.
-;; A layer holding data of its own is drawn whole in every panel of a
-;; facet, so a reference line computed for each category needs an
-;; arrangement, as
-;; [Known Limitations](./plotje_book.known_limitations.html#ggplot2-features-not-yet-implemented)
-;; says.
+;; A layer holding data of its own is divided among the panels too,
+;; where its data has the facet's column, so a regression fitted to one
+;; category's rows is drawn in that category's panel alone -- see
+;; [Core Concepts](./plotje_book.core_concepts.html#panels).
 
 ;; ## The Order of the Calls
 ;;

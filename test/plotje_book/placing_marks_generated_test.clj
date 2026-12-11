@@ -47,8 +47,8 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__11193#] (= :text (:mark p1__11193#))))
-      (mapv (fn* [p1__11194#] (-> p1__11194# :style :align-x))))))
+      (filter (fn* [p1__86661#] (= :text (:mark p1__86661#))))
+      (mapv (fn* [p1__86662#] (-> p1__86662# :style :align-x))))))
    v3_l82)))
 
 
@@ -76,7 +76,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__11195#] (= :text (:mark p1__11195#))))
+       (filter (fn* [p1__86663#] (= :text (:mark p1__86663#))))
        first
        :style)
       text-style
@@ -90,12 +90,12 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__11196#] (= :text (:mark p1__11196#))))
+        (filter (fn* [p1__86664#] (= :text (:mark p1__86664#))))
         first
         :style
         ((fn*
-          [p1__11197#]
-          (select-keys p1__11197# [:align-x :align-y])))))]
+          [p1__86665#]
+          (select-keys p1__86665# [:align-x :align-y])))))]
      (and
       (= :center (:align-x style-of))
       (= :bottom (:align-y style-of))
@@ -175,7 +175,7 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__11198#] (first (pj/to-drawing panel p1__11198# 20.0)))]
+      (fn* [p1__86666#] (first (pj/to-drawing panel p1__86666# 20.0)))]
      (< 8.0 (- (at 2.08) (at 2.0)) 11.0)))
    v14_l209)))
 
@@ -197,7 +197,7 @@
      [panel
       (-> fr pj/frames :panels first)
       at
-      (fn* [p1__11199#] (first (pj/to-drawing panel p1__11199# 20.0)))]
+      (fn* [p1__86667#] (first (pj/to-drawing panel p1__86667# 20.0)))]
      (and
       (=
        [79.0 460.0]
@@ -406,10 +406,10 @@
      (and
       (= 234 (:points (pj/svg-summary v)))
       (every?
-       (fn* [p1__11200#] (== p1__11200# (Math/rint p1__11200#)))
+       (fn* [p1__86668#] (== p1__86668# (Math/rint p1__86668#)))
        ((rdatasets/ggplot2-mpg) :cty))
       (every?
-       (fn* [p1__11201#] (== p1__11201# (Math/rint p1__11201#)))
+       (fn* [p1__86669#] (== p1__86669# (Math/rint p1__86669#)))
        ((rdatasets/ggplot2-mpg) :hwy))
       (not= (cars true) (cars 3))
       (not= (cars 5) (cars 3)))))
@@ -899,7 +899,7 @@
    in-drawing
    (pj/lay-text base {:in :drawing-area, :x 12, :y 12, :text "x"})
    x-domain
-   (fn* [p1__11202#] (-> p1__11202# pj/plan :panels first :x-domain))]
+   (fn* [p1__86670#] (-> p1__86670# pj/plan :panels first :x-domain))]
   {:no-note (x-domain base),
    :note-in-data (x-domain in-data),
    :note-in-drawing (x-domain in-drawing)}))
@@ -951,8 +951,8 @@
      true?
      (map
       (fn*
-       [p1__11203# p2__11204#]
-       (< (abs (- p1__11203# p2__11204#)) 1.0E-9))
+       [p1__86671# p2__86672#]
+       (< (abs (- p1__86671# p2__86672#)) 1.0E-9))
       (:round-trip m)
       [2.62 21.0])))
    v86_l914)))
@@ -982,7 +982,7 @@
       lo
       (apply min (cars column))
       at
-      (fn* [p1__11205#] (first (pj/to-drawing panel p1__11205# 20.0)))]
+      (fn* [p1__86673#] (first (pj/to-drawing panel p1__86673# 20.0)))]
      (- (at (+ lo 0.08)) (at lo))))]
   {:on-weight (shift :wt), :on-displacement (shift :disp)}))
 
@@ -1131,8 +1131,8 @@
  (let
   [drawing-area
    (fn*
-    [p1__11206#]
-    (-> p1__11206# pj/frames :panels first :frames :drawing-area))]
+    [p1__86674#]
+    (-> p1__86674# pj/frames :panels first :frames :drawing-area))]
   {:untitled (drawing-area scatter),
    :titled
    (drawing-area (pj/options scatter {:title "Motor Trend Cars"}))}))
@@ -1166,8 +1166,8 @@
     (let
      [drawing-area
       (fn*
-       [p1__11207#]
-       (-> p1__11207# pj/frames :panels first :frames :drawing-area))]
+       [p1__86675#]
+       (-> p1__86675# pj/frames :panels first :frames :drawing-area))]
      (and
       (= 6 (tc/row-count cars))
       (some #{"n = 6"} (:texts (pj/svg-summary (pj/plot fr))))

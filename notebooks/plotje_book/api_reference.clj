@@ -42,9 +42,10 @@
 ;; `pj/pose` is not a literal composition of the single-step
 ;; transitions. Its 1-arity is `pj/->pose`, which lifts data to a pose
 ;; and writes no mapping. The default mapping of data with one to three
-;; columns is inferred when the pose is drawn, by `pj/infer-mapping`,
-;; which the shortcuts (`pj/draft`, `pj/plan`, `pj/membrane`,
-;; `pj/plot`, `pj/save`) apply on the way in. The other arities read
+;; columns is written by `pj/elaborate`, which the shortcuts
+;; (`pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot`, `pj/save`) run on
+;; the way in, and `pj/pose->draft` makes the same choice for a pose
+;; given to it without that step. The other arities read
 ;; column arguments and merge a mapping into an existing pose. The
 ;; examples below walk each shape.
 
@@ -1189,10 +1190,10 @@ plan1
 ;; The pipeline is a composition of single-step transitions. The
 ;; user-facing functions (`pj/draft`, `pj/plan`, `pj/membrane`,
 ;; `pj/plot`, `pj/save`) run the chain up through their stage: each
-;; lifts raw input with `pj/->pose`, applies `pj/infer-mapping` (a
-;; default mapping when the input is a bare dataset, a no-op on a
-;; built pose), then runs the single-step transitions. So each of
-;; them accepts raw data as well as a pose. The
+;; lifts raw input with `pj/->pose`, runs `pj/elaborate` (which writes
+;; in what the pose leaves out for Plotje to choose, and changes nothing
+;; on a pose that leaves nothing out), then runs the single-step
+;; transitions. So each of them accepts raw data as well as a pose. The
 ;; [Architecture](./plotje_book.architecture.html#pipeline-shortcuts-pjpose-pjdraft-pjplan-pjmembrane-pjplot-pjsave) chapter shows the
 ;; full composition.
 ;;
@@ -1234,16 +1235,21 @@ plan1
 
 (kind/doc #'pj/infer-mapping)
 
-;; The default-mapping step the shortcuts apply right after
-;; `pj/->pose`. On a fresh leaf (data, no mapping) it maps the first
-;; 1-3 columns to `:x`, `:y`, and `:color`:
+;; The default mapping alone, as `pj/elaborate` writes it, with no
+;; layer. On a fresh leaf (data, no mapping) it maps the first 1-3
+;; columns to `:x`, `:y`, and `:color`:
 
 (-> {:height [150 160 170] :weight [50 60 72]}
     pj/->pose
     pj/infer-mapping
     :mapping)
 
-(kind/test-last [(fn [m] (= {:x :height :y :weight} m))])
+(kind/test-last [(fn [m] (and (= {:x :height :y :weight} m)
+                              ;; pj/elaborate writes the same mapping, and a layer
+                              (= m (-> {:height [150 160 170] :weight [50 60 72]}
+                                       pj/->pose
+                                       pj/elaborate
+                                       :mapping))))])
 
 ;; It returns the pose unchanged where the pose's mapping names an `:x`
 ;; column, or where the first layer does, so it is safe anywhere in a
@@ -1278,6 +1284,26 @@ plan1
     :mapping)
 
 (kind/test-last [(fn [m] (= {:x :x :y :y :color :group} m))])
+
+(kind/doc #'pj/elaborate)
+
+;; What a pose leaves out for Plotje to choose, written in as the
+;; `pj/lay-*` functions write it. The shortcuts run this step after
+;; `pj/->pose`. A pose with no layer is given the layer its columns choose:
+
+(-> tiny
+    (pj/pose :x :y)
+    pj/elaborate
+    :layers)
+
+(kind/test-last [(fn [layers] (= [{:layer-type :point}] layers))])
+
+;; A pose that leaves nothing out comes back equal to itself:
+
+(let [built (pj/lay-point tiny :x :y)]
+  (= built (pj/elaborate built)))
+
+(kind/test-last [true?])
 
 (kind/doc #'pj/pose->draft)
 

@@ -535,11 +535,8 @@ named-series
   ["one column, where several go"
    (verdict #(-> sales-wide (pj/lay-bar :quarter {:series [:revenue]})))]
   ["a mapping already naming a consumed column"
-   (verdict #(-> sales-wide (pj/pose :quarter :revenue)
-                 (pj/lay-bar :quarter [:revenue :cost :tax])))]
-  ["on a composite pose"
-   (verdict #(-> (pj/arrange [(pj/lay-point sales-wide :quarter :revenue)])
-                 (pj/lay-bar :quarter [:revenue :cost :tax])))]])
+   (verdict #(-> sales-wide (pj/pose {:x :quarter :y [:revenue :cost :tax] :color :revenue})
+                 pj/lay-bar))]])
 
 ;; The table is a rendered string, so the assertion below reads the
 ;; calls again rather than reading the table.
@@ -550,10 +547,8 @@ named-series
             [#(-> sales-wide (pj/lay-point :quarter :revenue {:color [:revenue :cost :tax]}))
              #(-> sales-wide (pj/lay-bar :quarter [:revenue :nope]))
              #(-> sales-wide (pj/lay-bar :quarter {:series [:revenue]}))
-             #(-> sales-wide (pj/pose :quarter :revenue)
-                  (pj/lay-bar :quarter [:revenue :cost :tax]))
-             #(-> (pj/arrange [(pj/lay-point sales-wide :quarter :revenue)])
-                  (pj/lay-bar :quarter [:revenue :cost :tax]))]))])
+             #(-> sales-wide (pj/pose {:x :quarter :y [:revenue :cost :tax] :color :revenue})
+                  pj/lay-bar)]))])
 
 ;; ---
 

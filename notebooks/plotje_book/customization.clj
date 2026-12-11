@@ -739,12 +739,32 @@
 ;; `geom_hline(aes(yintercept=...))` does, and a rule added once
 ;; appears at the same intercept on every panel of the faceted pose.
 ;;
-;; Giving a line layer its own two-point dataset does not stand in for
-;; a column-mapped intercept: a layer's own `:data` is not split by
-;; `pj/facet` either, so each panel draws every row of it. To vary a
-;; reference value across panels, build them with `pj/arrange` -- each
-;; cell is its own pose, and takes its own intercept.
-;;
+;; A line layer with data of its own can draw a different reference
+;; value in each panel. A facet divides a layer's own data by the facet's
+;; column, where that data has the column, so two rows for each species
+;; draw a line at that species' own height:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/lay-point
+    (pj/lay-line {:data {:species ["setosa" "setosa" "versicolor" "versicolor" "virginica" "virginica"]
+                         :sepal-length [4.3 7.9 4.3 7.9 4.3 7.9]
+                         :sepal-width [3.5 3.5 2.8 2.8 3.0 3.0]}
+                  :color "#cc3311"})
+    (pj/facet :species))
+
+(kind/test-last [(fn [v] (and (= 3 (:lines (pj/svg-summary v)))
+                              ;; one line in each panel, from the two rows of its species
+                              (= [1 1 1]
+                                 (->> v
+                                      pj/plan
+                                      :panels
+                                      (mapv #(-> %
+                                                 :layers
+                                                 second
+                                                 :groups
+                                                 count))))))])
+
 ;; Reference lines accept `:stroke-dash` too, so a threshold or target
 ;; line can read as dashed or dotted rather than solid:
 

@@ -244,6 +244,20 @@ multi-layer
 
 (kind/test-last [(fn [v] (empty? (:layers v)))])
 
+;; `pj/elaborate` stores the choice, writing the chosen layer into the
+;; pose as `pj/lay-histogram` writes it:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length)
+    pj/elaborate
+    :layers)
+
+(kind/test-last [(fn [layers]
+                   (and (= [{:layer-type :histogram}] layers)
+                        ;; the elaborated pose draws the same plot
+                        (= (pj/plot (pj/pose (rdatasets/datasets-iris) :sepal-length))
+                           (pj/plot (pj/elaborate (pj/pose (rdatasets/datasets-iris) :sepal-length))))))])
+
 ;; **The inferred value fills in only when you have not specified
 ;; one yourself.** An explicit choice is always kept; inference
 ;; supplies only what you leave out. (How explicit choices override
