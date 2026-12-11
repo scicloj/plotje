@@ -22,7 +22,8 @@
             [scicloj.plotje.impl.pose :as pose]
             [scicloj.plotje.impl.plan :as plan]
             [scicloj.plotje.impl.defaults :as defaults]
-            [scicloj.plotje.impl.resolve :as resolve]))
+            [scicloj.plotje.impl.resolve :as resolve]
+            [scicloj.plotje.impl.scale :as scale]))
 
 (defn- long-or [x default]
   (long (Math/round (double (or x default)))))
@@ -553,6 +554,19 @@
                                (some? v) {:from v :scale spec}
                                :else {:scale spec}))))))
 
+(defn- restrict-domain
+  "Leaf with each `:domain` for `a` that reads `domain` -- on its mapping
+   or on one of its layers' -- replaced by `cut`. A domain written
+   otherwise is that cell's own and is left as written."
+  [leaf a domain cut]
+  (let [swap (fn [m]
+               (let [v (get m a)]
+                 (if (and (map? v) (= domain (get-in v [:scale :domain])))
+                   (assoc-in m [a :scale :domain] cut)
+                   m)))]
+    (cond-> (update leaf :mapping swap)
+      (:layers leaf) (update :layers (partial mapv #(update % :mapping swap))))))
+
 (defn- rgba->hex [[r g b a]]
   (let [c #(long (Math/round (* 255.0 (double %))))]
     (format "#%02X%02X%02X%02X" (c r) (c g) (c b) (c (or a 1.0)))))
@@ -608,7 +622,26 @@
               leaves' (mapv (fn [leaf w] (if (or (own-map w) (:plotje/empty-cell leaf)) leaf (stamp-scale leaf a {:values values} [:values])))
                             leaves written)]
           (when (apply = (map #(:values (written-scale % a)) (remove :plotje/empty-cell leaves')))
-            {:leaves leaves' :categories union})))
+            ;; The shared legend draws `union`, so the `:domain` is
+            ;; checked once, against it. Each cell is then handed the
+            ;; domain cut down to the categories that cell holds, in
+            ;; the shared order, so the check the plan makes in each
+            ;; cell (`plan/collect-colors`, `collect-shapes`) finds
+            ;; nothing to report: a cell holding some of the
+            ;; categories is not a domain naming absent ones.
+            (when domain
+              (scale/warn-category-domain-mismatch! a union domain))
+            {:leaves (if domain
+                       (mapv (fn [leaf cats]
+                               (if (or (:plotje/empty-cell leaf) (empty? cats))
+                                 leaf
+                                 (let [held (set (map defaults/fmt-category-label cats))]
+                                   (restrict-domain leaf a domain
+                                                    (filterv (comp held defaults/fmt-category-label)
+                                                             union)))))
+                             leaves' per-leaf)
+                       leaves')
+             :categories union})))
 
       :else
       (do (println (str "Warning: the cells of this composite map " a

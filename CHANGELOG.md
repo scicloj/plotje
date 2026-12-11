@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
+- A colour or shape `:domain` on an arrangement whose cells share one legend is checked once, against the categories that legend draws: a domain naming categories that only some cells hold does not warn, and a domain that disagrees with the legend warns once.
 - A layer naming one column is drawn in a cell of an arrangement whose own series reads that column.
 - A layer added to a composite whose stat computes from numbers, such as `pj/lay-smooth` or `pj/lay-histogram`, is not drawn in a cell where it would read a categorical column, so a scatter plot matrix with a categorical column draws its regression lines. Such a cell takes the layer the data chooses, and a Note names the column. Where the layer could be drawn in no cell, the stat reports its error.
 - **Series on one panel.** Two series that each bring data of their own draw on one panel, with one axis title and one legend naming all their columns. A `:y-label` titles the axis of a series beside a colour `:domain`, and beside a scale written in the series.
