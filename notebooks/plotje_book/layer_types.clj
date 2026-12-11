@@ -352,16 +352,20 @@
             (map :y1)
             (reduce max))))])
 
-;; A layer type that draws no dodge, stack or fill does not accept
-;; `:position`: on `pj/lay-rug`, `pj/lay-tile`, `pj/lay-ridgeline`,
-;; `pj/lay-density-2d` and `pj/lay-contour` it warns, and under
+;; A layer type that draws no dodge, stack or fill, such as `pj/lay-rug`
+;; or `pj/lay-tile`, does not accept `:position`: it warns, and under
 ;; `:strict` it reports an error.
 
 (with-out-str
   (pj/lay-rug {:value [1 2 3]} :value {:position :dodge}))
 
 (kind/test-last
- [(fn [out] (re-find #"pj/lay-rug does not recognize \[:position\]" out))])
+ [(fn [out]
+    (and (re-find #"pj/lay-rug does not recognize \[:position\]" out)
+         ;; the other example the prose names
+         (re-find #"pj/lay-tile does not recognize \[:position\]"
+                  (with-out-str
+                    (pj/lay-tile {:a [1 2] :b [3 4]} :a :b {:position :dodge})))))])
 
 ;; ## A Layer's Mapping
 ;;

@@ -56,3 +56,12 @@
         (is (thrown-with-msg? clojure.lang.ExceptionInfo
                               #"^Stat :loess requires a numeric column for :[xy], but :species is categorical"
                               (quietly #(pj/plot v))))))))
+
+(deftest a-series-left-out-of-a-cell-gives-one-note-test
+  (testing "the columns of one series are one layer, so one Note"
+    (let [iris (rdatasets/datasets-iris)
+          out (with-out-str
+                (pj/svg-summary (-> (pj/arrange [(pj/pose iris {:x :sepal-length})
+                                                 (pj/pose iris {:x :species})])
+                                    (pj/lay-smooth {:y [:sepal-width :petal-width]}))))]
+      (is (= 1 (count (re-seq #"Note: pj/lay-smooth is not drawn" out)))))))

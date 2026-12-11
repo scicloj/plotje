@@ -610,6 +610,15 @@
                      union
                      (pose/data-category-order
                       whole (distinct (mapcat #(leaf-aesthetic-columns % a) leaves))))
+              ;; A series split across the cells lists its columns in
+              ;; the order it is written (`pose/join-series-parts`),
+              ;; not in the order of the cells.
+              union (if-let [series (some #(some :scicloj.plotje.impl.pose/series-order (:layers %))
+                                          leaves)]
+                      (let [label defaults/fmt-category-label
+                            rank (zipmap (map label series) (range))]
+                        (vec (sort-by #(get rank (label %) (count rank)) union)))
+                      union)
               union (if domain
                       (vec (concat (filter (set union) domain) (remove (set domain) union)))
                       union)

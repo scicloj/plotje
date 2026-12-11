@@ -108,4 +108,9 @@
       (is (= {:out "" :legend ["tax" "cost" "revenue"]}
              (drawn (-> cells
                         (pj/lay-line :quarter [:revenue :cost :tax])
-                        (pj/scale :color {:domain [:tax :cost :revenue]}))))))))
+                        (pj/scale :color {:domain [:tax :cost :revenue]}))))))
+    (testing "cells keeping legends of their own: no warning about a domain nobody wrote"
+      (is (= "" (:out (drawn (-> (pj/arrange [(pj/pose sales :quarter :revenue)
+                                              (pj/lay-point (assoc sales :region ["a" "b" "a" "b"])
+                                                            :quarter :cost {:color :region})])
+                                 (pj/lay-line :quarter [:revenue :cost :tax])))))))))

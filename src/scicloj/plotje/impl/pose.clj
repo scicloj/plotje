@@ -5325,31 +5325,27 @@
    next to each other joined back into one layer: the layer as written
    where all its columns are there, a series of the columns there where
    several are, and the one-column layer where one is."
-  ([layers] (join-series-parts layers nil))
-  ([layers cell-mapping]
-   (vec (mapcat (fn [run]
-                  (let [{:keys [layer axis]} (::series-of (first run))]
-                    (if-not layer
-                      run
-                      (let [cols (mapv #(get-in % [:mapping axis]) run)
-                            v (get-in layer [:mapping axis])
-                            whole (resolve/series-columns v)
-                            ;; A part of a series lists the legend in
-                            ;; the order the whole series is written,
-                            ;; as the series does in one panel, unless
-                            ;; a colour is written on the layer or the
-                            ;; cell.
-                            order (fn [l]
-                                    (if (or (some? (get-in layer [:mapping :color]))
-                                            (some? (:color cell-mapping)))
-                                      l
-                                      (assoc-in l [:mapping :color] {:scale {:domain whole}})))]
-                        (cond
-                          (= cols whole) [layer]
-                          (next cols) [(order (assoc-in layer [:mapping axis]
-                                                        (if (map? v) (assoc v :series cols) cols)))]
-                          :else [(dissoc (first run) ::series-of)])))))
-                (partition-by #(some-> % ::series-of :layer) layers)))))
+  [layers]
+  (vec (mapcat (fn [run]
+                 (let [{:keys [layer axis]} (::series-of (first run))]
+                   (if-not layer
+                     run
+                     (let [cols (mapv #(get-in % [:mapping axis]) run)
+                           v (get-in layer [:mapping axis])
+                           whole (resolve/series-columns v)]
+                       (cond
+                         (= cols whole) [layer]
+                         ;; Marked with the whole series, so a legend
+                         ;; the cells share lists the columns in the
+                         ;; order the series is written
+                         ;; (`compositor/unify-one`), as the series does
+                         ;; in one panel.
+                         (next cols) [(-> layer
+                                          (assoc-in [:mapping axis]
+                                                    (if (map? v) (assoc v :series cols) cols))
+                                          (assoc ::series-order whole))]
+                         :else [(dissoc (first run) ::series-of)])))))
+               (partition-by #(some-> % ::series-of :layer) layers))))
 
 (defn- stat-unreadable-columns
   "The columns `layer`'s stat reads as numbers and cannot read, in a
@@ -5444,6 +5440,14 @@
                                                             (range (count fits))))]
                                :when (seq cols)]
                            [(or (:layer (::series-of (layers i))) (layers i)) cols]))
+           ;; The parts of one series (`series-parts`) are one layer
+           ;; as written, so they share one Note, naming every column
+           ;; any part left out.
+           left-out (reduce (fn [acc [layer cols]]
+                              (if-let [j (first (keep-indexed #(when (= layer (first %2)) %1) acc))]
+                                (update-in acc [j 1] #(vec (distinct (concat % cols))))
+                                (conj acc [layer cols])))
+                            [] left-out)
            _ (report-unread-by-stat! left-out)
            fits (vec (for [[row urow] (map vector fits unread)]
                        (vec (map-indexed (fn [i f] (and f (not (and (readable-somewhere i) (urow i)))))
@@ -5492,7 +5496,7 @@
                              (update-in p (vec (interleave (repeat :poses) (:path e)))
                                         (fn [leaf]
                                           (cond
-                                            (seq ls) (update leaf :layers #(into (join-series-parts ls (:mapping e)) %))
+                                            (seq ls) (update leaf :layers #(into (join-series-parts ls) %))
                                             ;; Nothing to draw, and nothing to infer
                                             ;; from: an empty cell, as `pj/arrange`
                                             ;; marks a nil one -- and marked as not
