@@ -41,9 +41,6 @@
     (testing "a pose that leaves nothing out comes back equal to itself"
       (let [p (-> iris (pj/pose :sepal-length :sepal-width) pj/lay-point pj/lay-smooth)]
         (is (= p (pj/elaborate p)))))
-    (testing "a pose with no data has nothing to choose from"
-      (let [p (pj/pose {:x :a :y :b})]
-        (is (= p (pj/elaborate p)))))
     (testing "a layer added after the step is drawn beside the chosen layer"
       (is (= [[:boxplot :point]]
              (cell-layer-types (-> mpg (pj/pose :class :hwy) pj/elaborate pj/lay-point))))
@@ -164,3 +161,81 @@
         ;; print the same messages when drawn
         (is (= "" (with-out-str (pj/elaborate p))))
         (is (= (with-out-str (pj/plot p)) (with-out-str (pj/plot e))))))))
+
+(deftest a-pose-with-no-data-test
+  (testing "no data and no layer: the error drawing reports"
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo
+                          #"A pose with no data and no layers has nothing to draw"
+                          (pj/elaborate (pj/pose {:x :a :y :b})))))
+  (testing "no data and a layer: unchanged, and drawn as a panel reading no data"
+    (let [p (pj/lay-point (pj/pose {:x :a :y :b}))]
+      (is (= p (pj/elaborate p)))
+      (is (some #{"no data"} (:texts (pj/svg-summary p))))))
+  (testing "an empty pose, with no mapping, is not a template"
+    (is (= (pj/pose) (pj/elaborate (pj/pose))))))
+
+(defn- drawn
+  "What a pose draws, or the error it reports: through the shortcuts,
+   which run `pj/elaborate`, and through the direct path, which does not."
+  [v]
+  (let [summary (fn [f] (try (select-keys (pj/svg-summary (f)) [:panels :points :lines :polygons :texts])
+                             (catch Exception e (ex-message e))))]
+    [(summary #(pj/plot v))
+     (summary #(-> v pj/->pose pj/pose->draft (pj/draft->plot :svg {})))]))
+
+(deftest the-default-of-a-series-test
+  (let [d {:week [1 2 3 4] :adults [30 25 28 35] :children [20 15 18 22]}
+        p (pj/lay-line d {:y [:adults :children]})]
+    (testing "the default the draft writes after the pivot, written by both writers"
+      (is (= {:x :week} (:mapping (pj/elaborate p))))
+      (is (= {:x :week} (:mapping (pj/infer-mapping p)))))
+    (testing "drawn the same"
+      (let [[a b] (drawn p)]
+        (is (= a b))
+        (is (= 2 (:lines a)))))))
+
+(deftest a-cells-default-left-to-the-draft-test
+  (let [d1 {:adults [30 25 28 35]}
+        d2 {:week [1 2 3 4] :adults [30 25 28 35]}
+        d3 {:week [1 2 3 4] :adults [30 25 28 35] :children [20 15 18 22]}]
+    (testing "where writing a cell's default changes which cells a layer above reaches"
+      (let [v (-> (pj/arrange [(pj/pose d3 {:x :week :y :adults}) (pj/pose d3)]) pj/lay-point)]
+        (is (= v (pj/elaborate v)))
+        (is (apply = (drawn v)))))
+    (testing "a write is checked over every cell as made: writing one cell's
+              default alone moved the histogram at the root"
+      (doseq [v [(-> (pj/arrange [(pj/pose d1) (pj/pose d2)]) pj/lay-histogram)
+                 (-> (pj/arrange [(pj/pose d1) (pj/pose d3)]) pj/lay-point)
+                 (-> (pj/arrange [(pj/pose d1) (pj/arrange [(pj/pose d2) (pj/pose d3)])]) pj/lay-smooth)]]
+        (is (apply = (drawn v)))))))
+
+(deftest a-facet-over-columns-in-an-arrangement-test
+  (let [d {:week [1 2 3 4] :adults [30 25 28 35] :children [20 15 18 22]}
+        arr (pj/arrange [(pj/pose d :week :adults)
+                         (-> (pj/pose d {:x :week}) (pj/facet {:y [:adults :children]}))])]
+    (testing "a layer at the root reaches the cells of the facet as they are
+              drawn, so no second layer is chosen there"
+      (let [[a b] (drawn (pj/lay-point arr))]
+        (is (= a b))
+        (is (= 12 (:points a))))
+      (is (apply = (drawn (pj/lay-smooth arr)))))
+    (testing "the chosen layer is written at the root, as (-> arrangement
+              pj/lay-point) writes it, so a layer added later draws over it"
+      (is (= [{:layer-type :point}] (:layers (pj/elaborate arr))))
+      (is (= (pj/plot (-> arr pj/lay-point pj/lay-smooth))
+             (pj/plot (-> arr pj/elaborate pj/lay-smooth)))))
+    (testing "where a layer at the root would reach a panel holding a layer
+              of its own, the chosen layers are written on the cells"
+      (let [v (pj/arrange [(pj/pose d :week :children)
+                           (-> d (pj/lay-line :week :adults) (pj/facet {:y [:adults :children]}))])
+            e (pj/elaborate v)]
+        (is (empty? (:layers e)))
+        (is (= [{:layer-type :point}] (get-in e [:poses 0 :poses 0 :layers])))
+        (is (apply = (drawn v)))))
+    (testing "a layer at the root drawn only in the cells of a facet does not
+              reach the cell beside it, which gets no default mapping"
+      (let [v (-> (pj/arrange [(-> (pj/pose d) (pj/facet {:y [:adults :children]}))
+                               (pj/lay-point d :week :children)])
+                  pj/lay-histogram)]
+        (is (empty? (get-in (pj/elaborate v) [:poses 0 :poses 1 :mapping])))
+        (is (apply = (drawn v)))))))

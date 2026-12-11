@@ -619,7 +619,7 @@ graph LR
 ;;   every leaf, the cells of a composite and of a facet over columns
 ;;   included, and `pj/pose->draft` makes the same choice for a pose
 ;;   given to it without that step. On a leaf where a series is written,
-;;   it runs in `pj/pose->draft`, after the series is pivoted. It writes the
+;;   the default is the one read after the series is pivoted. It writes the
 ;;   default in two cases: where no
 ;;   mapping and no layer names an `:x` or a `:y` column, and where the
 ;;   first layer names no column, whatever later layers name (the

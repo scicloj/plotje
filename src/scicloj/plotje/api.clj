@@ -882,9 +882,11 @@
    column nothing names becomes `:x`. A `:y` is never filled in. A
    composite pose, and data of four or more columns, are returned
    unchanged, and so is a pose already filled in, so the step is
-   idempotent and safe to include anywhere in a pipeline. A pose that
-   writes a series, on its mapping or on a layer, is returned unchanged
-   too: the draft pivots the series and writes the default after.
+   idempotent and safe to include anywhere in a pipeline. On a pose
+   that writes a series, on its mapping or on a layer, the default is
+   the one the draft writes after it pivots the series:
+   `(pj/lay-line data {:y [:a :b]})` on data of `:t`, `:a` and `:b` is
+   given `{:x :t}`.
    `pj/elaborate` writes the same default on every leaf, cells of a
    composite included, along with the layers the data chooses; the
    shortcuts `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and
@@ -894,9 +896,15 @@
    - `(-> data pj/->pose pj/infer-mapping)` -- lift, then default map
    - `(pj/infer-mapping built-pose)` -- no-op on an already-mapped pose"
   [fr]
-  (if (and (pose? fr) (not (pose/holds-series? fr)))
-    (pose/infer-default-mapping fr)
-    fr))
+  (cond
+    (not (pose? fr)) fr
+
+    (and (pose/holds-series? fr) (empty? (:poses fr)))
+    (if-let [added (pose/series-default-mapping (select-keys fr [:data :mapping :layers :facet]))]
+      (update fr :mapping #(pose/merge-mappings added (or % {})))
+      fr)
+
+    :else (pose/infer-default-mapping fr)))
 
 (declare retire-scales retired-overlay! note-layers-without-data!)
 
@@ -3236,18 +3244,35 @@
      layer reaches get one layer per layer type they choose; where one
      layer naming no column would also be drawn in other cells, a layer
      per cell names that cell's columns.
+   - In an arrangement, a layer type chosen in several cells, the cells
+     of a facet over columns among them, is written once at the root
+     where one layer there is drawn in exactly those cells, as
+     `(-> arrangement pj/lay-point)` writes it, so a layer added later
+     is drawn over it. Otherwise it is written on each cell.
 
    A pose that leaves nothing out comes back equal to itself, and so
-   does a pose with no data. The shortcuts (`pj/draft`, `pj/plan`,
-   `pj/membrane`, `pj/plot`, `pj/save`) run this step after `pj/->pose`,
-   and `pj/pose->draft` makes the same choices for a pose given to it
-   without them, so a pose draws the same plot before and after it. A
-   layer added after it is drawn beside the chosen layers: `(-> mpg (pj/pose :displ :hwy)
+   does a pose with no data that holds a layer, which draws a panel
+   reading \"no data\". A pose with no data and no layer, such as
+   `(pj/pose {:x :a :y :b})`, reports an error, as drawing it does.
+
+   In a composite, the default mappings of the cells are left out where
+   writing them would change which cells a layer above is drawn in:
+   in `(-> (pj/arrange [(pj/pose d {:x :t :y :a}) (pj/pose d)])
+   pj/lay-point)` the second cell names no column, and drawing gives
+   it the default of its data.
+
+   The shortcuts (`pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot`,
+   `pj/save`) run this step after `pj/->pose`, and `pj/pose->draft`
+   makes the same choices for a pose given to it without them, so a
+   pose draws the same plot before and after it. A layer added after it
+   is drawn beside the chosen layers: `(-> mpg (pj/pose :displ :hwy)
    pj/elaborate pj/lay-smooth)` draws points and a smooth, where
    `(-> mpg (pj/pose :displ :hwy) pj/lay-smooth)` draws the smooth
    alone."
   [pose-or-data]
-  (pose/write-choices (->pose pose-or-data "pj/elaborate") elaborate-layer))
+  (let [pose (->pose pose-or-data "pj/elaborate")]
+    (check-bare-template! pose "pj/elaborate")
+    (pose/write-choices pose elaborate-layer)))
 
 (defn- wrap-options-list
   "Wrap a sorted seq of option keywords across lines so the rendered
@@ -4609,21 +4634,24 @@
     (println msg)))
 
 (defn- check-bare-template!
-  "Precondition for pj/pose->draft (and so for every shortcut that
-   threads through it): surfaces the bare-template footgun -- mapping
-   set but no data and no layers."
-  [fr]
-  (when (and (not (pose-has-data-anywhere? fr))
-             (find-bare-template-leaf fr))
-    (let [bare (find-bare-template-leaf fr)]
-      (throw (ex-info (str "pj/pose->draft: got a pose with no data and no layers. "
-                           "The mapping " (pr-str (:mapping bare))
-                           " is set, but nothing to draft from. "
-                           "Add a layer with pj/lay-*, as in (pj/lay-point pose :x-column :y-column), "
-                           "or attach data via pj/with-data.")
-                      {:caller "pj/pose->draft"
-                       :pose-shape :bare-template
-                       :mapping (:mapping bare)})))))
+  "Precondition for `pj/elaborate` and `pj/pose->draft` (and so for
+   every shortcut, which runs both): surfaces the bare-template footgun
+   -- mapping set but no data and no layers. The message names no step,
+   since the shortcuts report it from `pj/elaborate` and a pose given
+   to `pj/pose->draft` directly from there; `caller` goes in the data."
+  ([fr] (check-bare-template! fr "pj/pose->draft"))
+  ([fr caller]
+   (when (and (not (pose-has-data-anywhere? fr))
+              (find-bare-template-leaf fr))
+     (let [bare (find-bare-template-leaf fr)]
+       (throw (ex-info (str "A pose with no data and no layers has nothing to draw: the mapping "
+                            (pr-str (:mapping bare))
+                            " is set, but no data reaches it. "
+                            "Attach data with pj/with-data, or add a layer with pj/lay-*, "
+                            "as in (pj/lay-point pose :x-column :y-column).")
+                       {:caller caller
+                        :pose-shape :bare-template
+                        :mapping (:mapping bare)}))))))
 
 (defn plan
   "Convert a pose into a plan. Literal composition of the atomic

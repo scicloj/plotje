@@ -6473,15 +6473,73 @@
 
 (defn holds-series?
   "Whether a series is written on `leaf`'s mapping or on one of `layers`
-   -- those that reach it. The two writers of the default mapping before
-   the draft, `pj/infer-mapping` and `pj/elaborate`, leave such a leaf
-   as written: the draft pivots the series first and writes the default
-   after, where the columns the series reads are no longer columns of
-   the rows drawn."
+   -- those that reach it. The draft pivots the series before it writes
+   a default mapping, so the two writers of the default before the
+   draft, `pj/infer-mapping` and `pj/elaborate`, read the default of
+   such a leaf from a pivoted copy (`series-default-mapping`)."
   ([leaf] (holds-series? leaf (:layers leaf)))
   ([leaf layers]
    (boolean (or (seq (series-in (or (:mapping leaf) {})))
                 (some #(seq (series-in (or (:mapping %) {}))) layers)))))
+
+(declare quietly)
+
+(defn series-default-mapping
+  "The keys the draft adds to the mapping of `resolved` -- a leaf where
+   a series is written, with its data, its mapping and the layers that
+   reach it -- once the series is pivoted: `infer-default-mapping` on
+   the pivoted leaf (`pivot-leaf-series`), as `elaborate-leaf` runs the
+   two. Written on the leaf before the pivot, they draw the same: the
+   keys are returned only where each names a column of the data as
+   written, and where the leaf with them written pivots to the mapping
+   and layers the draft draws, with no key left for the draft to add.
+   Nil otherwise, and where the pivot reports an error, which the draft
+   then reports. Prints nothing (`quietly`)."
+  [resolved]
+  (quietly
+   (fn []
+     (try
+       (let [p (pivot-leaf-series resolved)
+             q (infer-default-mapping p)
+             added (apply dissoc (or (:mapping q) {}) (keys (or (:mapping p) {})))
+             columns (when (:data resolved)
+                       (set (tc/column-names (coerce-dataset (:data resolved)))))]
+         (when (and (seq added)
+                    columns
+                    (every? (fn [v] (contains? columns (mapping-source v))) (vals added)))
+           (let [p2 (pivot-leaf-series (update resolved :mapping #(merge-mappings added (or % {}))))]
+             (when (and (= (:mapping p2) (:mapping q))
+                        (= (mapv :mapping (:layers p2)) (mapv :mapping (:layers q)))
+                        (= (:mapping (infer-default-mapping p2)) (:mapping p2)))
+               added))))
+       (catch Exception _ nil)))))
+
+(defn- split-facets
+  "`pose` with each facet over columns split into its cells, as the
+   draft splits it before it fits the layers above to the cells
+   (`expand-facet-nodes`), so a layer above is judged to reach a cell of
+   a facet as it is drawn. As written where there is no such facet, where
+   splitting reports an error (the draft then reports it), and where it
+   would move another cell (a series faceted by its own key)."
+  [pose]
+  (if-not (some :facet (tree-seq #(seq (:poses %)) :poses pose))
+    pose
+    (let [s (try (expand-facet-nodes pose) (catch Exception _ nil))
+          split-paths (when s (set (leaf-paths s)))]
+      (if (and s
+               (every? (fn [path]
+                         (or (columns-facet? (get-in pose (path-keys path)))
+                             (contains? split-paths path)))
+                       (leaf-paths pose)))
+        s
+        pose))))
+
+(defn- split-fitted
+  "`pose` split as the draft splits it (`split-facets`), with the layers
+   above fitted to the cells (`fit-layers`)."
+  [pose]
+  (let [s (split-facets pose)]
+    (if (seq (:poses s)) (fit-layers s) s)))
 
 (defn- with-default-mappings
   "`pose` with the default mapping of each leaf written on it: the keys
@@ -6490,30 +6548,52 @@
 
    Read as the draft reads it: after the layers above are fitted to the
    cells (`fit-layers`), so a cell that no layer reaches and that names
-   no column is left empty, as drawn. A leaf is left as written where
-   the default would change which layers above it reach it -- a cell
-   naming no column fits no layer naming none, and would fit one once
-   it names two -- and where a series is written on it or on a layer
-   reaching it, which the draft pivots before writing a default."
+   no column is left empty, as drawn.
+
+   In a composite the defaults are left as written where writing them
+   would change which layers above reach any cell: a cell naming no
+   column fits no layer naming none, and would fit one once it names
+   two. The check runs over every cell for the write as made, since one
+   cell's mapping changes where a layer above is drawn. The draft then
+   writes the defaults left out.
+
+   Where a series is written on the leaf or on a layer reaching it, the
+   draft pivots the series before it writes a default; the keys are
+   those it adds then (`series-default-mapping`)."
   [pose]
   (let [composite? (seq (:poses pose))
         fitted (fn [p] (if composite? (fit-layers p) p))
         reach (fn [f path] (mapv #(select-keys % [:layer-type :mapping]) (layers-along f path)))
         f0 (fitted pose)
+        ;; The pose as the draft fits its layers: each facet over columns
+        ;; split into its cells first (`split-facets`), where a cell
+        ;; outside a facet keeps its path.
+        s0 (let [s (split-facets pose)]
+             (if (identical? s pose) f0 (split-fitted s)))
         written (reduce
                  (fn [acc path]
                    (let [[node ctx] (context-at pose path)
-                         fnode (get-in f0 (path-keys path))
-                         layers (vec (layers-along f0 path))
+                         ;; A facet over columns is read as written, before
+                         ;; the split; any other cell with the layers the
+                         ;; draft fits to it.
+                         g (if (columns-facet? node) f0 s0)
+                         fnode (get-in g (path-keys path))
+                         layers (vec (layers-along g path))
                          resolved {:data (:data ctx)
                                    :mapping (:mapping ctx)
                                    :layers layers
                                    :facet (:facet node)}
-                         done (when-not (or (:plotje/empty-cell node)
-                                            (:plotje/empty-cell fnode)
-                                            (holds-series? ctx layers))
-                                (infer-default-mapping resolved))
-                         added (apply dissoc (or (:mapping done) {}) (keys (or (:mapping resolved) {})))]
+                         added (cond
+                                 (or (:plotje/empty-cell node) (:plotje/empty-cell fnode))
+                                 nil
+
+                                 (holds-series? ctx layers)
+                                 (series-default-mapping resolved)
+
+                                 :else
+                                 (apply dissoc
+                                        (or (:mapping (infer-default-mapping resolved)) {})
+                                        (keys (or (:mapping resolved) {}))))]
                      (cond-> acc (seq added) (assoc path added))))
                  {}
                  (leaf-paths pose))
@@ -6523,89 +6603,117 @@
                                      #(merge-mappings (written path) (or % {}))))
                         p
                         paths))
-        q (write pose (keys written))]
-    (if-not (and composite? (seq written))
-      q
+        q (write pose (keys written))
+        ;; Writing one cell's mapping can change which cells a layer
+        ;; above reaches, so a write is checked over every cell, as made,
+        ;; and over the cells of each facet as the draft splits it.
+        keeps-reach? (fn [p] (let [cells0 (leaf-paths s0)
+                                   f (split-fitted p)]
+                               (and (= cells0 (leaf-paths f))
+                                    (every? #(= (reach s0 %) (reach f %)) cells0))))]
+    (cond
+      (not (and composite? (seq written))) q
+      (keeps-reach? q) q
+      :else
       (let [f1 (fitted q)
-            kept (filter #(= (reach f0 %) (reach f1 %)) (keys written))]
-        (if (= (count kept) (count written))
-          q
-          (write pose kept))))))
+            kept (filter #(= (reach f0 %) (reach f1 %)) (keys written))
+            q2 (write pose kept)]
+        (if (and (seq kept) (keeps-reach? q2)) q2 pose)))))
+
+(defn- facet-cells-chosen
+  "The cells of the facet over columns `node`, at `path` -- `ctx` is what
+   reaches it from above -- that no layer reaches, each with the layer
+   type it chooses. The facet is read as split in `split`, the pose split
+   as the draft splits it (`split-facets`); `reached?` says whether a
+   layer fitted to the whole of `split` reaches the cell at a path of it.
+
+   `{:e facet :cells [panel mapping ...] :chosen [{:path :cell :type}]}`,
+   `:e` the split facet with what reaches it merged in. Nil where every
+   cell is reached; `::as-written` where some cell chooses no type, or
+   the facet is not split -- the draft then chooses there."
+  [node ctx path split reached?]
+  (when (:data ctx)
+    (let [f (get-in split (path-keys path))]
+      (if-not (seq (:poses f))
+        ::as-written
+        (let [;; The split writes the panel's columns on the facet's own
+              ;; mapping; what reaches it from above goes under them.
+              e (assoc f
+                       :mapping (merge-mappings (:mapping ctx) (:mapping f))
+                       :data (or (:data f) (:data ctx)))
+              entries (vec (for [en (leaf-entries (dissoc e :mapping) (or (:mapping e) {}) {} [])
+                                 :when (not (:plotje/empty-cell (:leaf en)))]
+                             en))
+              unreached (vec (for [en entries
+                                   :let [p (into path (:path en))]
+                                   :when (not (reached? p))]
+                               {:path p :cell (cell-panel-mapping en (:data e))}))]
+          (when (seq unreached)
+            (let [chosen (mapv #(assoc % :type (chosen-layer-type (resolved-cell node ctx (:cell %))))
+                               unreached)]
+              (if (every? :type chosen)
+                {:e e
+                 :cells (mapv #(cell-panel-mapping % (:data e)) entries)
+                 :chosen chosen}
+                ::as-written))))))))
 
 (defn- facet-cells-filled
-  "The layers to write on the facet over columns `node` -- what reaches
-   it from above is `ctx` and `reaching` -- for its cells that no layer
-   reaches: one layer per layer type those cells choose, naming no
-   column, where the facet draws that layer in exactly the cells that
-   chose its type (`cells-fitting-layer`). Otherwise one layer per such
-   cell, naming the fewest of the cell's columns that keep it to that
-   cell, a `nil` on an axis where the cell draws no column
-   (`names-another-column?`). Nil where every cell is reached;
-   `::as-written` where some cell chooses no type, or has no such
-   naming -- the draft then chooses there, as it does today."
-  [node ctx reaching lay-layer]
-  (when (:data ctx)
-    (let [m (:mapping ctx)
-          e (expand-facet-nodes (assoc node :data (:data ctx) :mapping m :layers reaching))
-          entries (vec (leaf-entries (dissoc e :mapping) (or (:mapping e) {}) {} []))
-          fitted (fit-layers e)
-          cells (vec (for [en entries :when (not (:plotje/empty-cell (:leaf en)))]
-                       (cell-panel-mapping en (:data e))))
-          unreached (vec (for [en entries
-                               :let [leaf (get-in fitted (path-keys (:path en)))]
-                               :when (and (not (:plotje/empty-cell leaf))
-                                          (not (:plotje/empty-cell (:leaf en)))
-                                          (empty? (layers-along fitted (:path en))))]
-                           (cell-panel-mapping en (:data e))))
-          drawn-in (fn [layer]
-                     (let [f (set (cells-fitting-layer e layer))]
-                       (if (empty? f) (set cells) f)))
-          namings (fn [c]
-                    (cond-> []
-                      (some? (:x c)) (conj {:x (:x c)})
-                      (some? (:y c)) (conj {:y (:y c)})
-                      (and (some? (:x c)) (some? (:y c))) (conj {:x (:x c) :y (:y c)})
-                      (not (and (some? (:x c)) (some? (:y c)))) (conj (select-keys c [:x :y]))))]
-      (when (seq unreached)
-        (let [chosen (mapv (fn [c] [c (chosen-layer-type (resolved-cell node ctx c))]) unreached)]
-          (if-not (every? second chosen)
-            ::as-written
-            (let [ls (vec (mapcat
-                           (fn [t]
-                             (let [mine (set (keep (fn [[c u]] (when (= t u) c)) chosen))
-                                   l0 (lay-layer t nil)]
-                               (if (= mine (drawn-in l0))
-                                 [l0]
-                                 (for [c unreached :when (mine c)]
-                                   (or (some (fn [mp]
-                                               (let [l (try (lay-layer t mp) (catch Throwable _ nil))]
-                                                 (when (and l (= #{c} (drawn-in l))) l)))
-                                             (namings c))
-                                       ::none)))))
-                           (distinct (map second chosen))))]
-              (if (some #{::none} ls) ::as-written ls))))))))
+  "The layers to write on a facet over columns for its cells that no
+   layer reaches and that choose a type not in `at-root` (written once,
+   at the root of the arrangement): one layer per layer type those cells
+   choose, naming no column, where the facet draws that layer in exactly
+   the cells that chose its type (`cells-fitting-layer`). Otherwise one
+   layer per such cell, naming the fewest of the cell's columns that keep
+   it to that cell, a `nil` on an axis where the cell draws no column
+   (`names-another-column?`). `::as-written` where some cell has no such
+   naming -- the draft then chooses there, as it does today.
+
+   `chosen` is what `facet-cells-chosen` returns."
+  [{:keys [e cells chosen]} lay-layer at-root]
+  (let [drawn-in (fn [layer]
+                   (let [f (set (cells-fitting-layer e layer))]
+                     (if (empty? f) (set cells) f)))
+        namings (fn [c]
+                  (cond-> []
+                    (some? (:x c)) (conj {:x (:x c)})
+                    (some? (:y c)) (conj {:y (:y c)})
+                    (and (some? (:x c)) (some? (:y c))) (conj {:x (:x c) :y (:y c)})
+                    (not (and (some? (:x c)) (some? (:y c)))) (conj (select-keys c [:x :y]))))
+        chosen (remove (comp at-root :type) chosen)
+        ls (vec (mapcat
+                 (fn [t]
+                   (let [mine (set (keep (fn [{:keys [cell type]}] (when (= t type) cell)) chosen))
+                         l0 (lay-layer t nil)]
+                     (if (= mine (drawn-in l0))
+                       [l0]
+                       (for [{:keys [cell]} chosen :when (mine cell)]
+                         (or (some (fn [mp]
+                                     (let [l (try (lay-layer t mp) (catch Throwable _ nil))]
+                                       (when (and l (= #{cell} (drawn-in l))) l)))
+                                   (namings cell))
+                             ::none)))))
+                 (distinct (map :type chosen))))]
+    (if (some #{::none} ls) ::as-written ls)))
 
 (defn- root-placed
-  "For a composite `fitted` whose leaves at `paths-by-type` (a map from
-   layer type to the paths of the cells that chose it) no layer
-   reaches: the types whose one layer naming no column, written at the
-   root, is drawn in exactly those cells (`layer-fits-cell?`, as
-   `fit-layers` reads it), so `(-> arrangement pj/lay-point)` is how
-   the step writes them. Not tried where a cell holds a facet, which the
-   draft expands into cells before fitting."
-  [fitted paths-by-type lay-layer]
-  (let [m (or (:mapping fitted) {})
-        entries (vec (leaf-entries (dissoc fitted :mapping) m {} []))]
-    (if (some #(:facet (:leaf %)) entries)
-      #{}
-      (set (for [[t paths] paths-by-type
-                 :let [l0 (lay-layer t nil)
-                       fits (set (for [e entries
-                                       :when (and (not (:plotje/empty-cell (:leaf e)))
-                                                  (layer-fits-cell? (cell-panel-mapping e (:data fitted)) l0))]
-                                   (:path e)))]
-                 :when (= fits (set paths))]
-             t)))))
+  "For a composite split as the draft splits it, `split`, whose cells at
+   `paths-by-type` (a map from layer type to the paths of the cells that
+   chose it, cells of a facet over columns included) no layer reaches:
+   the types whose one layer naming no column, written at the root, is
+   drawn in exactly those cells (`layer-fits-cell?`, as `fit-layers`
+   reads it), so `(-> arrangement pj/lay-point)` is how the step writes
+   them."
+  [split paths-by-type lay-layer]
+  (let [m (or (:mapping split) {})
+        entries (vec (leaf-entries (dissoc split :mapping) m {} []))]
+    (set (for [[t paths] paths-by-type
+               :let [l0 (lay-layer t nil)
+                     fits (set (for [e entries
+                                     :when (and (not (:plotje/empty-cell (:leaf e)))
+                                                (layer-fits-cell? (cell-panel-mapping e (:data split)) l0))]
+                                 (:path e)))]
+               :when (= fits (set paths))]
+           t))))
 
 (declare write-choices*)
 
@@ -6636,8 +6744,15 @@
      of that type naming no column is drawn in exactly the cells that
      chose the type, as `(-> arrangement pj/lay-point)` writes it, so a
      layer added later draws over it; otherwise on each such cell.
-   - In a facet over columns, the cells no layer reaches are given one
-     layer per type they choose (`facet-cells-filled`).
+   - In a facet over columns, the cells no layer reaches choose a type
+     each. Those cells take part in the placement at the root above;
+     for a type not written there, the facet is given one layer per type
+     they choose (`facet-cells-filled`).
+
+   Which layers reach a cell is read as the draft reads it: each facet
+   over columns split into its cells (`split-facets`), then the layers
+   above fitted to them, so a layer at the root reaches a cell of a facet
+   wherever it is drawn there.
 
    `lay-layer` is `(fn [layer-type mapping] layer)`, the layer the
    type's `pj/lay-*` function writes with that mapping. A pose that
@@ -6651,31 +6766,45 @@
 (defn- write-choices*
   [pose lay-layer]
   (let [q (with-default-mappings pose)
-        fq (if (seq (:poses q)) (fit-layers q) q)
+        ;; Which layers reach a cell is read as the draft reads it: each
+        ;; facet over columns split into its cells, then the layers above
+        ;; fitted to them.
+        split (split-facets q)
+        fitted (if (seq (:poses split)) (fit-layers split) split)
+        split-paths (set (leaf-paths split))
+        reached? (fn [path]
+                   (boolean (or (not (contains? split-paths path))
+                                (:plotje/empty-cell (get-in fitted (path-keys path)))
+                                (seq (layers-along fitted path)))))
         actions (vec (for [path (leaf-paths q)
-                           :let [[node ctx] (context-at q path)
-                                 fnode (get-in fq (path-keys path))
-                                 reaching (layers-along fq path)]
-                           :when (not (or (:plotje/empty-cell node) (:plotje/empty-cell fnode)))]
-                       (cond
-                         (columns-facet? node)
-                         (let [ls (facet-cells-filled node ctx reaching lay-layer)]
-                           (when-not (or (nil? ls) (= ::as-written ls))
-                             {:path path :layers ls}))
-
-                         (and (empty? reaching) (position-mapping-key (:mapping ctx)))
-                         (when-let [t (chosen-layer-type (resolved-cell node ctx (:mapping ctx)))]
-                           {:path path :type t}))))
+                           :let [[node ctx] (context-at q path)]
+                           :when (not (:plotje/empty-cell node))]
+                       (if (columns-facet? node)
+                         (let [r (facet-cells-chosen node ctx path split reached?)]
+                           (when (map? r) {:path path :facet r}))
+                         (when (and (not (reached? path))
+                                    (position-mapping-key (:mapping ctx)))
+                           (when-let [t (chosen-layer-type (resolved-cell node ctx (:mapping ctx)))]
+                             {:path path :type t})))))
         actions (filterv some? actions)
-        chosen (filter :type actions)
+        ;; Each cell that chose a type, in the order of the cells: a cell
+        ;; of the arrangement, or a cell of one of its facets.
+        chosen (vec (mapcat (fn [{:keys [path type facet]}]
+                              (if facet
+                                (map #(select-keys % [:path :type]) (:chosen facet))
+                                [{:path path :type type}]))
+                            actions))
         at-root (if (and (seq (:poses q)) (seq chosen))
-                  (root-placed q (update-vals (group-by :type chosen) #(mapv :path %)) lay-layer)
+                  (root-placed split (update-vals (group-by :type chosen) #(mapv :path %)) lay-layer)
                   #{})
         root-types (filterv at-root (distinct (map :type chosen)))]
     (as-> q r
-      (reduce (fn [r {:keys [path layers type]}]
+      (reduce (fn [r {:keys [path type facet]}]
                 (cond
-                  layers (update-in r (conj (path-keys path) :layers) (fnil into []) layers)
+                  facet (let [ls (facet-cells-filled facet lay-layer at-root)]
+                          (if (or (= ::as-written ls) (empty? ls))
+                            r
+                            (update-in r (conj (path-keys path) :layers) (fnil into []) ls)))
                   (at-root type) r
                   :else (assoc-in r (conj (path-keys path) :layers) [(lay-layer type nil)])))
               r
