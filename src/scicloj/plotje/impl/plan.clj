@@ -3668,6 +3668,16 @@
    ;; a plot planned as one -- a single panel, or a facet over
    ;; categories, whose panels are drawn at one size -- nothing reads
    ;; them.
+   ;; The layer type is chosen before the plan -- by `pj/elaborate`, or
+   ;; by `pj/pose->draft` for a pose given to it without that step -- and
+   ;; the plan draws the `:mark` each draft layer holds.
+   (when-let [layer (first (remove :mark draft))]
+     (throw (ex-info (str "A draft layer has no :mark, and pj/draft->plan does not choose one:"
+                          " pj/elaborate and pj/pose->draft choose a layer's type from its"
+                          " columns. On a draft written or edited by hand, write the :mark,"
+                          " as in {:mark :point}.")
+                     {:caller "pj/draft->plan"
+                      :layer (select-keys layer [:layer-type :mark :stat :x :y])})))
    (when-let [k (first (filter #(contains? opts %) [:col-weights :row-weights]))]
      (throw (ex-info (str (pr-str k) " shares out the columns and rows of panels of an"
                           " arrangement, or of a facet over columns such as a"

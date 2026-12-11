@@ -65,10 +65,13 @@
    rest -- and a layer type's `:defaults` arrive the same way.
 
    `:data` is always present and may be nil (a layer drawn at written
-   values, on a pose that names no data). `:mark` and `:stat` are absent on a layer whose
-   layer type is still to be inferred: `leaf->draft` emits the
-   `:infer` sentinel and then drops both, leaving the choice to
-   `impl.resolve/infer-layer-type` at plan time."
+   values, on a pose that names no data).
+
+   `:mark` is present on every layer `pj/pose->draft` drafts from a
+   pose whose layer types can be chosen: `pj/elaborate`, or the draft's
+   own choices for a pose given without it, write the type, and
+   `pj/draft->plan` reports a layer with no `:mark`. `:stat` may be nil,
+   where the mark leaves it to the plan: a bar with no `:y` counts."
   (fs/mapping-schema
    ;; Always present.
    [:data [:maybe any?]]

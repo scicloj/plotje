@@ -239,3 +239,35 @@
                   pj/lay-histogram)]
         (is (empty? (get-in (pj/elaborate v) [:poses 0 :poses 1 :mapping])))
         (is (apply = (drawn v)))))))
+
+(deftest the-layer-type-is-chosen-before-the-plan-test
+  (let [d {:week [1 2 3 4] :adults [30 25 28 35]}
+        arr (pj/arrange [(pj/pose {:x :a :y :b}) (pj/pose d :week :adults)])
+        caller (fn [f] (try (f) nil (catch clojure.lang.ExceptionInfo e
+                                      [(:caller (ex-data e)) (ex-message e)])))]
+    (testing "a cell naming columns that no data and no layer reach reports
+              what a pose with no data and no layers reports"
+      (let [[c m] (caller #(pj/plot arr))]
+        (is (= "pj/elaborate" c))
+        (is (re-find #"^A pose with no data and no layers has nothing to draw: the mapping \{:x :a, :y :b\}" m))
+        (is (= m (second (caller #(pj/plot (pj/pose {:x :a :y :b})))))))
+      (is (= "pj/pose->draft" (first (caller #(-> arr pj/->pose pj/pose->draft))))))
+    (testing "the same cell reached by a layer draws a panel reading \"no data\""
+      (is (= 2 (:panels (pj/svg-summary (pj/lay-point arr))))))
+    (testing "pj/draft->plan reports a draft layer with no :mark"
+      (let [hand (update-in (pj/draft (pj/pose d :week :adults)) [:layers 0] dissoc :mark :stat)
+            [c m] (caller #(pj/draft->plan hand))]
+        (is (= "pj/draft->plan" c))
+        (is (re-find #"^A draft layer has no :mark" m))))
+    (testing "the plan still chooses the stat a mark leaves open: a bar
+              with no :y counts the rows of each category"
+      (is (= [2 1] (->> (pj/lay-bar {:city ["a" "b" "a"]} :city)
+                        pj/plan
+                        :panels
+                        first
+                        :layers
+                        first
+                        :groups
+                        first
+                        :counts
+                        (mapv :count)))))))

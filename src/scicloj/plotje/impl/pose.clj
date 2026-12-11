@@ -5528,10 +5528,10 @@
 
 (defn- infer-layer-type-key
   "The layer type the data chooses for a layer drawn at `mapping` --
-   the choice `resolve/infer-layer-type` makes at plan time, named as a
-   registered layer type. Nil where there is nothing to choose from (no
-   data, no column) or the columns cannot be read yet; the layer then
-   stays `:infer` and the plan chooses."
+   the choice `resolve/infer-layer-type` makes, named as a registered
+   layer type. Nil where there is nothing to choose from (no data, no
+   column) or the columns cannot be read; the layer then stays `:infer`,
+   is drafted with no `:mark`, and `pj/draft->plan` reports it."
   [mapping data]
   (let [x (mapping-source (:x mapping))
         y (mapping-source (:y mapping))]
@@ -5735,6 +5735,22 @@
             (assoc-in [:opts :coord] :flip)))
       leaf)))
 
+(defn bare-template-error
+  "The error for a pose, or a cell of one, that names columns and that
+   no data and no layer reach: there is nothing to draw, and no data to
+   choose a layer from. `pj/elaborate` and `pj/pose->draft` report it
+   for a pose with no data anywhere, and the draft's own choices
+   (`elaborate-leaf`) for such a cell beside cells that have data."
+  [mapping caller]
+  (ex-info (str "A pose with no data and no layers has nothing to draw: the mapping "
+                (pr-str mapping)
+                " is set, but no data reaches it. "
+                "Attach data with pj/with-data, or add a layer with pj/lay-*, "
+                "as in (pj/lay-point pose :x-column :y-column).")
+           {:caller caller
+            :pose-shape :bare-template
+            :mapping mapping}))
+
 (defn elaborate-leaf
   "A leaf with the draft's choices written in. `leaf` carries its full
    context -- a top-level leaf, or one `resolve-tree` resolved.
@@ -5769,6 +5785,11 @@
         layers (vec (or (:layers leaf) []))
         layers (cond
                  (seq layers) layers
+                 ;; A cell that names columns, with no data and no layer
+                 ;; reaching it: no data to choose a layer from, and
+                 ;; nothing to draw -- as a pose with no data reports.
+                 (and own-place (nil? (:data leaf)))
+                 (throw (bare-template-error (:mapping leaf) "pj/pose->draft"))
                  own-place [{:layer-type :infer}]
                  :else [])
         leaf (read-panel-columns (assoc leaf :layers layers))
@@ -6097,8 +6118,9 @@
    The leaf's :opts is passed through to plan/draft->plan; in
    particular the compositor uses :suppress-legend on grid cells.
 
-   An empty :layers vector yields one {:mark :infer ...} placeholder so
-   downstream inference can still choose a layer type from the data.
+   `elaborate-leaf` has written the type of each layer it can choose
+   one for; a layer left `:infer` is drafted with no `:mark`, which
+   `pj/draft->plan` reports.
 
    Data precedence: layer :data > leaf :data.
 
@@ -6411,8 +6433,12 @@
 (defn- chosen-layer-type
   "The layer type the draft draws a layer naming no column with on the
    leaf `resolved` -- the type `elaborate-leaf` gives a leaf with a place
-   and no layer -- or nil where it chooses none: no data, or no place."
+   and no layer -- or nil where it chooses none. A leaf with a place and
+   no data has no type to choose and nothing to draw: the step reports
+   it, as drawing does (`bare-template-error`)."
   [resolved]
+  (when (and (nil? (:data resolved)) (position-mapping-key (:mapping resolved)))
+    (throw (bare-template-error (:mapping resolved) "pj/elaborate")))
   (let [t (try (-> resolved
                    (assoc :layers [{:layer-type :infer}])
                    elaborate-leaf

@@ -642,10 +642,10 @@ graph LR
 ;;   write them, and the shortcuts run it before `pj/pose->draft`;
 ;;   given a pose without them, `pj/pose->draft` chooses the same
 ;;   layers. The draft layer then holds its `:mark` and `:stat`, and
-;;   `pj/draft->plan` chooses no layer type for a pose. It chooses the
-;;   stat of a layer whose type leaves it open -- a bar with no `:y`
-;;   column counts -- and gives a draft layer written by hand with no
-;;   `:mark` the type its columns choose.
+;;   `pj/draft->plan` chooses no layer type, and reports a draft
+;;   layer written by hand with no `:mark`. It chooses the stat of a
+;;   layer whose type leaves it open: a bar with no `:y` column
+;;   counts.
 ;; - **Column-type inference** lives in `pj/draft->plan`.
 ;;   `:x-type`/`:y-type`/`:color-type` default from the data
 ;;   (numerical / categorical / temporal); a user-supplied

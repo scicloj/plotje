@@ -4643,15 +4643,7 @@
   ([fr caller]
    (when (and (not (pose-has-data-anywhere? fr))
               (find-bare-template-leaf fr))
-     (let [bare (find-bare-template-leaf fr)]
-       (throw (ex-info (str "A pose with no data and no layers has nothing to draw: the mapping "
-                            (pr-str (:mapping bare))
-                            " is set, but no data reaches it. "
-                            "Attach data with pj/with-data, or add a layer with pj/lay-*, "
-                            "as in (pj/lay-point pose :x-column :y-column).")
-                       {:caller caller
-                        :pose-shape :bare-template
-                        :mapping (:mapping bare)}))))))
+     (throw (pose/bare-template-error (:mapping (find-bare-template-leaf fr)) caller)))))
 
 (defn plan
   "Convert a pose into a plan. Literal composition of the atomic

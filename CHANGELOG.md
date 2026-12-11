@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file. This change
 - **A series in a message.** An error about layers drawing different kinds of column on one axis names a series by its own columns, and suggests a facet over those columns written in place of the series.
 - **Layers beside a series.** A layer naming `:value` beside another layer's series reports an error naming two spellings: leave the axis out of that layer, or write the series on it again. A layer naming, on another aesthetic, a column that the pose's series reads reports an error naming that layer and that aesthetic; where the pose's mapping names such a column beside a layer's series, the error names the pose's mapping.
 - `pj/lay` given `:infer` reports an error: leave the layer out, or call `pj/elaborate` and add layers after it.
+- A cell of an arrangement that names columns, with no data and no layer reaching it, reports the error a pose with no data and no layers reports. A layer reaching the cell draws a panel reading "no data".
+- `pj/draft->plan` reports an error for a draft layer with no `:mark`; `pj/elaborate` and `pj/pose->draft` choose a layer's type. On a draft written or edited by hand, write the `:mark`.
 - Drawing a pose that holds no layer warns about a mapping that the layer Plotje chooses for it does not read, as drawing the pose with that layer written does: `(pj/pose mpg {:x :displ :y :hwy :text :model})` names `:text`. Under `:strict` the warning is an error.
 
 ### Fixed
