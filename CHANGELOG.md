@@ -21,6 +21,7 @@ Three ways of writing a plot that drew in 0.19.0 report an error: `:infer` as a 
 - **A layer with data of its own, under `pj/facet` or a pose's `:where`.** The facet splits the layer's data by the facet's column, as ggplot2 does, and the `:where` filters it, wherever that data has the column. A layer whose data lacks the column is drawn whole in every panel. Rows whose value is in no panel of the facet are removed with a warning, and a `:where` that leaves a dataset with no rows warns, naming that dataset.
 - **A histogram beside a series on `:y`.** It counts each row once, as beside a one-column layer. A series reaches a layer only on an aesthetic the layer reads, and a histogram computes its `:y`.
 - **A layer written with `nil` on `:x` or `:y`, added to a composite.** It is drawn in the cells the same layer reaches with that axis left out. Added to an arrangement of a scatter plot and a pose with only an `:x` column, `(pj/lay-histogram {:y nil})` draws in the second cell alone, and the scatter plot keeps its points.
+- **A layer naming one column, added to an arrangement whose cell draws several columns on that axis**, from a series or from one-column layers. The layer is drawn in that cell alone, whichever of the cell's columns it names.
 
 ### Added
 
@@ -43,7 +44,6 @@ Three ways of writing a plot that drew in 0.19.0 report an error: `:infer` as a 
 ### Fixed
 
 - A colour or shape `:domain` on an arrangement whose cells share one legend is checked once, against the categories that legend draws: a domain naming categories that only some cells hold does not warn, and a domain that disagrees with the legend warns once.
-- A layer naming one column is drawn in a cell of an arrangement whose own series reads that column.
 - A layer added to a composite whose stat computes from numbers, such as `pj/lay-smooth` or `pj/lay-histogram`, is not drawn in a cell where it would read a categorical column, so a scatter plot matrix with a categorical column draws its regression lines. Such a cell takes the layer the data chooses, and a Note names the column. Where the layer could be drawn in no cell, the stat reports its error.
 - **Series on one panel.** Two series that each bring data of their own draw on one panel, with one axis title and one legend naming all their columns. A `:y-label` titles the axis of a series beside a colour `:domain`, and beside a scale written in the series.
 

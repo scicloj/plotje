@@ -3408,7 +3408,17 @@
                           :when (not (or (series-mapping (get m a))
                                          (some? (mapping-source (get m a)))))
                           :let [l (first (filter #(own-column-on? leaf % a) layers))
-                                v (when l (get (:mapping l) a))]
+                                ;; A layer already pivoted from the leaf's
+                                ;; rows -- a cell's own layer, elaborated
+                                ;; once with its composite and drafted
+                                ;; again -- names the value column; its
+                                ;; series is in its record. The leaf's data
+                                ;; is as written then, so the series'
+                                ;; columns are there to pivot.
+                                v (when l
+                                    (or (when (::leaf-pivot l)
+                                          (get-in l [:plotje/series-columns a :columns]))
+                                        (get (:mapping l) a)))]
                           :when (series-mapping v)]
                       [a v]))]
     (if (empty? panel)
@@ -5294,17 +5304,40 @@
                 " two side by side with pj/arrange."))
          " A layer naming no column is drawn in every panel.")))
 
+(defn- layers-columns
+  "The columns the layers of `leaf` name on axis `k`, in the order
+   written: every column of a series, and the one column of a layer
+   naming one. A layer naming no column, or a value, names none."
+  [leaf k]
+  (vec (distinct (mapcat (fn [layer]
+                           (let [v (get-in layer [:mapping k])]
+                             (or (resolve/series-columns v)
+                                 (when-not (and (map? v) (contains? v :value))
+                                   (some-> (mapping-source v) vector)))))
+                         (:layers leaf)))))
+
 (defn- cell-panel-mapping
   "A cell's mapping as merged from the composite down, with the panel's
    columns on an axis it names none (`leaf-columns`): a cell whose
    columns are named only on its own layers is fitted by those columns,
-   as a cell naming them on its mapping is."
+   as a cell naming them on its mapping is. Where its layers name
+   several columns on an axis -- a series, or one-column layers -- the
+   axis holds them as a series, so a layer naming any one of them fits
+   the cell, as it fits a cell whose own mapping is that series
+   (`names-another-column?`)."
   [entry data]
-  (let [leaf (:leaf entry)]
-    (merge (leaf-columns (assoc leaf
-                                :mapping (:mapping entry)
-                                :data (or (:data leaf) data)))
-           (:mapping entry))))
+  (let [leaf (:leaf entry)
+        own (:mapping entry)]
+    (merge (reduce (fn [m k]
+                     (let [cols (layers-columns leaf k)]
+                       (if (and (not (contains? own k)) (next cols))
+                         (assoc m k cols)
+                         m)))
+                   (leaf-columns (assoc leaf
+                                        :mapping own
+                                        :data (or (:data leaf) data)))
+                   [:x :y])
+           own)))
 
 (defn- series-parts
   "A layer drawing a series on `:x` or `:y`, as one layer per column of

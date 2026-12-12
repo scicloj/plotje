@@ -114,3 +114,38 @@
                                               (pj/lay-point (assoc sales :region ["a" "b" "a" "b"])
                                                             :quarter :cost {:color :region})])
                                  (pj/lay-line :quarter [:revenue :cost :tax])))))))))
+
+(deftest a-cell-is-fitted-by-every-column-its-layers-name-test
+  ;; A cell drawing several columns on an axis from its own layers --
+  ;; one series, or one-column layers -- is fitted by all of them, as a
+  ;; cell whose own mapping is that series is.
+  (let [cell-marks (fn [v]
+                     (binding [*out* (java.io.StringWriter.)]
+                       (mapv (fn [s] (->> s :plan :panels first :layers (mapv :mark)))
+                             (:sub-plots (pj/plan v)))))
+        other (pj/lay-line temps :month [:east :west])
+        series-cell (pj/lay-line temps :month [:north :south])
+        layers-cell (-> temps
+                        (pj/lay-line :month :north)
+                        (pj/lay-line :month :south))]
+    (testing "a layer naming a column of a cell's series lands in that cell alone"
+      (is (= [[:point :line] [:line]]
+             (cell-marks (pj/lay-point (pj/arrange [series-cell other]) :month :north))
+             (cell-marks (pj/lay-point (pj/arrange [series-cell other]) :month :south)))))
+    (testing "the same for a cell of one-column layers, whichever column the layer names"
+      (is (= [[:point :line :line] [:line]]
+             (cell-marks (pj/lay-point (pj/arrange [layers-cell other]) :month :north))
+             (cell-marks (pj/lay-point (pj/arrange [layers-cell other]) :month :south)))))))
+
+(deftest a-layer-naming-no-column-draws-a-cells-series-test
+  ;; The cell's own series layer is drafted pivoted; the layer added at
+  ;; the root is still given the series, as on a single pose.
+  (let [points (fn [v] (:points (binding [*out* (java.io.StringWriter.)] (pj/svg-summary v))))]
+    (is (= 24 (points (-> temps
+                          (pj/lay-line :month [:north :south])
+                          pj/lay-point))))
+    (is (= 24 (points (-> (pj/arrange [(pj/lay-line temps :month [:north :south])])
+                          pj/lay-point))))
+    (is (= 48 (points (-> (pj/arrange [(pj/lay-line temps :month [:north :south])
+                                       (pj/lay-line temps :month [:east :west])])
+                          pj/lay-point))))))
