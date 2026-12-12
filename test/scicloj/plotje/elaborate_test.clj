@@ -282,3 +282,14 @@
                         first
                         :counts
                         (mapv :count)))))))
+
+(deftest a-columns-error-while-choosing-the-layer-is-reported-test
+  (testing "under :strict an :object column reports its own error, with a layer written or not"
+    (let [d {:day [#inst "2024-01-01" #inst "2024-01-02"] :sales [3 5]}
+          message (fn [f] (try (pj/with-config {:strict true} (f)) nil
+                               (catch clojure.lang.ExceptionInfo e (ex-message e))))]
+      (doseq [f [#(pj/plot (pj/lay-point d :day :sales))
+                 #(pj/plot (pj/pose d :day :sales))
+                 #(pj/elaborate (pj/pose d :day :sales))
+                 #(pj/pose->draft (pj/pose d :day :sales))]]
+        (is (re-find #"names the column :day, whose dtype is :object" (str (message f))))))))

@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+This release is mostly about the choices Plotje makes for a pose that leaves something out, and about writing those choices into the pose. The main changes:
+
+- `pj/elaborate` writes into a pose the mapping and the layers that drawing it would choose, so a layer added after it is drawn beside the chosen layers.
+- A column's type is read from its dtype alone, and `pj/column-type` and `pj/dtype-column-types` publish the rule. A column of `#inst` dates, which 0.19.0 drew on a date axis, has the dtype `:object` and draws as categories, with a warning naming the conversion.
+- A series can be written on several layers of one pose, and on a layer added to a composite pose.
+
+Three ways of writing a plot that drew in 0.19.0 report an error: `:infer` as a layer type, given to `pj/lay` or written in a pose; a layer naming `:value` beside another layer's series; and a draft layer with no `:mark`, given to `pj/draft->plan`. The plots listed under "Plots that look different after upgrading" draw differently than in 0.19.0.
+
 ### Plots that look different after upgrading
 
 - **Columns of `#inst` dates, ratios, symbols, numbers mixed with text, and other values stored with the dtype `:object`.** A column's type is read from its dtype alone, and an `:object` column draws as categories, with a warning that names the conversion: `.toInstant` for `#inst` dates, `:float64` for numbers, `:string` for mixed values. Under `:strict` the warning is an error. A column read only for a tooltip does not warn.
@@ -18,7 +26,8 @@ All notable changes to this project will be documented in this file. This change
 
 - `pj/dtype-column-types` publishes how a column's dtype decides its type -- `:numerical`, `:temporal` or `:categorical` -- and which dtypes warn. `pj/column-type` answers the type of one aesthetic of a mapping: the type written beside it, else the type of its column.
 - `pj/elaborate` writes into a pose what it leaves out for Plotje to choose, as the `pj/lay-*` functions write it: the default mapping of data of one to three columns, and a layer, of the type the data chooses, in every cell that no layer reaches. The result draws the same plot. `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and `pj/save` run it in place of `pj/infer-mapping`. A layer added after it is drawn beside the chosen layers, so `(-> (pj/matrix iris cols) pj/elaborate (pj/lay-smooth {:stat :linear-model}))` adds regression lines to a scatter plot matrix.
-- **Series in more places.** Several layers of one pose can each write a series of their own, beside a series on the pose and on a layer added to a composite pose; each layer pivots its own data, and a layer writing a series draws it in place of the pose's. A layer's series on `:x` or `:y` replaces the pose's column there, also where the series reads that column. A layer naming no column draws the series of a layer beside it, whether it is written before the series layer or after it. A series on a layer added to a composite, or to a pose faceted over its columns, is placed in the cells as one layer per column is, and the columns that land in one cell draw there as one series.
+- **Series on several layers.** Several layers of one pose can each write a series of their own, beside a series on the pose. Each layer pivots its own data, and a layer's series on `:x` or `:y` takes the place of the pose's series or column there. A layer naming no column draws the series of a layer beside it, written before it or after it.
+- **Series on composite poses.** A series on a layer added to a composite pose, or to a pose faceted over its columns, is placed in the cells as one layer per column is, and the columns that land in one cell draw there as one series. A legend the cells share lists the columns in the order the series is written.
 
 ### Warnings and errors
 

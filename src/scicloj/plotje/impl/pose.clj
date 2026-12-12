@@ -5708,7 +5708,8 @@
    the choice `resolve/infer-layer-type` makes, named as a registered
    layer type. Nil where there is nothing to choose from (no data, no
    column) or the columns cannot be read; the layer then stays `:infer`,
-   is drafted with no `:mark`, and `pj/draft->plan` reports it."
+   is drafted with no `:mark`, and `pj/draft->plan` reports it. An error
+   Plotje reports about a column is thrown here."
   [mapping data]
   (let [x (mapping-source (:x mapping))
         y (mapping-source (:y mapping))]
@@ -5739,6 +5740,11 @@
                   {:keys [mark stat]} (resolve/infer-layer-type
                                        v x-type y-type x-temporal? y-temporal?)]
               (inferred-layer-types [mark stat]))))
+        ;; An error of Plotje's own about the columns -- an `:object`
+        ;; column under `:strict` -- is the user's to read here: the
+        ;; plan chooses no layer type, so left for it, the error
+        ;; became one about a missing `:mark`.
+        (catch clojure.lang.ExceptionInfo e (throw e))
         (catch Exception _ nil)))))
 
 (defn- infer-layer?
@@ -6622,6 +6628,9 @@
                    :layers
                    first
                    :layer-type)
+               ;; An error Plotje reports about a column is reported
+               ;; here, as drawing reports it (`infer-layer-type-key`).
+               (catch clojure.lang.ExceptionInfo e (throw e))
                (catch Throwable _ nil))]
     (when (and (keyword? t) (not= :infer t)) t)))
 
