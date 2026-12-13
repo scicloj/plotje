@@ -463,6 +463,47 @@ sales-by-region
 
 (kind/test-last [(fn [v] (= 2 (:panels (pj/svg-summary v))))])
 
+;; ## A series on a layer added to a composite pose
+
+;; An arrangement, or a facet over columns, draws each column in a panel
+;; of its own. A series written on a layer added to such a pose reaches
+;; every panel at once: Plotje places it column by column, as it places
+;; one layer per column, so each column of the series is drawn in the
+;; panel that draws that column.
+
+(-> (pj/arrange [(pj/pose sales :quarter :revenue)
+                 (pj/pose sales :quarter :cost)])
+    (pj/lay-line :quarter [:revenue :cost]))
+
+(kind/test-last
+ [(fn [v] (and (= {:panels 2 :lines 2}
+                  (select-keys (pj/svg-summary v) [:panels :lines]))
+               ;; placed as one layer per column is
+               (= (pj/plot v)
+                  (pj/plot (-> (pj/arrange [(pj/pose sales :quarter :revenue)
+                                            (pj/pose sales :quarter :cost)])
+                               (pj/lay-line :quarter :revenue)
+                               (pj/lay-line :quarter :cost))))))])
+
+;; A column of the series that no panel draws is drawn in every panel.
+;; The columns that land in one panel are drawn there as one series, each
+;; in its own colour, and the legend the panels share lists the columns
+;; in the order the series is written. Here each panel of the facet draws
+;; its own measure, and `:tax` beside it:
+
+(-> sales
+    (pj/pose {:x :quarter})
+    (pj/facet {:y [:revenue :cost]})
+    (pj/lay-line :quarter [:revenue :cost :tax]))
+
+(kind/test-last
+ [(fn [v] (let [s (pj/svg-summary v)]
+            (and (= {:panels 2 :lines 4}
+                    (select-keys s [:panels :lines]))
+                 ;; one legend, in the order the series is written
+                 (= ["revenue" "cost" "tax"]
+                    (filterv #{"revenue" "cost" "tax"} (:texts s))))))])
+
 ;; ## Examples
 
 ;; Each example below combines a series with one more thing -- another

@@ -417,6 +417,16 @@
    `defaults/aesthetic-registry`."
   defaults/legend-bearing-aesthetics)
 
+(defn- layer-color-labels
+  "The colour categories the layers of a resolved leaf take by default,
+   where they disagree about a column and no `:color` is specified
+   (`pose/default-color-labels`), for `:color`; empty for any other
+   aesthetic. The draft gives each such layer its label as a value read
+   through the colour scale. Cells holding such layers share one colour
+   per label and one legend, as cells mapping one column to `:color` do."
+  [leaf a]
+  (if (= :color a) (pose/default-color-labels leaf) []))
+
 (defn- leaf-aesthetic-values
   "Set of mapping values an aesthetic resolves to inside a single
    leaf (counting both the leaf's :mapping and each layer's
@@ -443,7 +453,11 @@
                     (contains? cols v)))
         v (get-in leaf [:mapping a])
         layer-vs (keep #(get-in % [:mapping a]) (:layers leaf))]
-    (set (filter legend? (cond-> layer-vs v (conj v))))))
+    ;; The colours layers take by default are one source, whichever
+    ;; labels a cell holds, as a column is one source whichever of its
+    ;; values a cell holds.
+    (cond-> (set (filter legend? (cond-> layer-vs v (conj v))))
+      (seq (layer-color-labels leaf a)) (conj ::layer-colors))))
 
 (defn- shared-aesthetics-by-leaves
   "The subset of legend-bearing aesthetics that produce the same
@@ -512,12 +526,14 @@
   "Every non-nil value the columns mapped to `a` take in a resolved leaf."
   [leaf a]
   (let [cols (leaf-aesthetic-columns leaf a)]
-    (for [c cols
-          ds (distinct (keep identity (cons (:data leaf) (map :data (:layers leaf)))))
-          :when (contains? (set (tc/column-names ds)) c)
-          v (ds c)
-          :when (some? v)]
-      v)))
+    (concat
+     (for [c cols
+           ds (distinct (keep identity (cons (:data leaf) (map :data (:layers leaf)))))
+           :when (contains? (set (tc/column-names ds)) c)
+           v (ds c)
+           :when (some? v)]
+       v)
+     (layer-color-labels leaf a))))
 
 (defn- leaf-scale-kinds
   "How the columns mapped to `a` in a resolved leaf are read, as the
@@ -525,9 +541,11 @@
    is always a set of categories; a colour, a size and an alpha follow
    `resolve/column-type`, so a numeric column written
    `{:color-type :categorical}` is categories, and a size or an alpha is
-   numeric where its column is numerical."
+   numeric where its column is numerical. The colours layers take by
+   default (`layer-color-labels`) are categories."
   [leaf a]
-  (set
+  (into
+   (if (seq (layer-color-labels leaf a)) #{:categorical} #{})
    (for [[m ds] (cons [(:mapping leaf) (:data leaf)]
                       (map (fn [l] [(pose/merge-mappings (:mapping leaf) (:mapping l))
                                     (or (:data l) (:data leaf))])
@@ -618,6 +636,18 @@
                       (let [label defaults/fmt-category-label
                             rank (zipmap (map label series) (range))]
                         (vec (sort-by #(get rank (label %) (count rank)) union)))
+                      union)
+              ;; The colours layers take by default are listed in the
+              ;; order the layers are written: a label ranks by the
+              ;; earliest place it takes among a cell's layers, so the
+              ;; layers added to an arrangement, each drawn in the cells
+              ;; it fits, keep their order.
+              label-rank (reduce (fn [m labels]
+                                   (reduce-kv (fn [m i l] (update m l #(min (or % i) i))) m labels))
+                                 {}
+                                 (map #(layer-color-labels % a) leaves))
+              union (if (seq label-rank)
+                      (vec (sort-by #(get label-rank % Long/MAX_VALUE) union))
                       union)
               union (if domain
                       (vec (concat (filter (set union) domain) (remove (set domain) union)))

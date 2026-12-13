@@ -149,3 +149,33 @@
     (is (= 48 (points (-> (pj/arrange [(pj/lay-line temps :month [:north :south])
                                        (pj/lay-line temps :month [:east :west])])
                           pj/lay-point))))))
+
+(deftest layers-told-apart-by-colour-share-one-legend-test
+  (let [sales {:quarter ["Q1" "Q2" "Q3" "Q4"]
+               :revenue [120 150 140 190] :cost [90 100 115 120] :tax [20 25 22 30]}
+        faceted (pj/facet (pj/pose sales {:x :quarter}) {:y [:revenue :cost]})
+        layers (-> faceted
+                   (pj/lay-line :quarter :revenue)
+                   (pj/lay-line :quarter :cost)
+                   (pj/lay-line :quarter :tax))
+        series (pj/lay-line faceted :quarter [:revenue :cost :tax])
+        summary #(binding [*out* (java.io.StringWriter.)] (pj/svg-summary %))]
+    (testing "one-column layers on a facet over columns draw what the series draws"
+      (is (= (summary series) (summary layers))))
+    (testing "one legend, in the order the layers are written, one colour per column"
+      (is (= ["revenue" "cost" "tax"]
+             (filterv #{"revenue" "cost" "tax"} (:texts (summary layers)))))
+      (is (= 3 (count (disj (:colors (summary layers)) "none"))))))
+  (testing "an arrangement whose cells hold layers of their own beside a series"
+    (let [cells (pj/arrange [(pj/lay-point temps :month :north) (pj/lay-point temps :month :south)])
+          texts (:texts (binding [*out* (java.io.StringWriter.)]
+                          (pj/svg-summary (pj/lay-line cells :month [:east :west]))))]
+      (is (= ["east" "west" "north" "south"]
+             (filterv #{"north" "south" "east" "west"} texts)))))
+  (testing "a cell that writes its own colour scale keeps its own legend"
+    (let [cells (pj/arrange [(pj/scale (pj/lay-point temps :month :north) :color {:values ["black" "grey"]})
+                             (pj/lay-point temps :month :south)])
+          texts (:texts (binding [*out* (java.io.StringWriter.)]
+                          (pj/svg-summary (pj/lay-line cells :month :east))))]
+      (is (= ["east" "north" "east" "south"]
+             (filterv #{"north" "south" "east"} texts))))))

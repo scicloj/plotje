@@ -542,120 +542,173 @@
  (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v78_l458)))
 
 
-(def v81_l477 (-> sales (pj/lay-line :quarter [:revenue :cost :tax])))
+(def
+ v81_l474
+ (->
+  (pj/arrange
+   [(pj/pose sales :quarter :revenue) (pj/pose sales :quarter :cost)])
+  (pj/lay-line :quarter [:revenue :cost])))
 
 
 (deftest
- t82_l480
- (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v81_l477)))
-
-
-(def v83_l482 (-> sales (pj/lay-point :quarter [:revenue :cost :tax])))
-
-
-(deftest
- t84_l485
- (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v83_l482)))
+ t82_l478
+ (is
+  ((fn
+    [v]
+    (and
+     (=
+      {:panels 2, :lines 2}
+      (select-keys (pj/svg-summary v) [:panels :lines]))
+     (=
+      (pj/plot v)
+      (pj/plot
+       (->
+        (pj/arrange
+         [(pj/pose sales :quarter :revenue)
+          (pj/pose sales :quarter :cost)])
+        (pj/lay-line :quarter :revenue)
+        (pj/lay-line :quarter :cost))))))
+   v81_l474)))
 
 
 (def
- v86_l489
+ v84_l494
+ (->
+  sales
+  (pj/pose {:x :quarter})
+  (pj/facet {:y [:revenue :cost]})
+  (pj/lay-line :quarter [:revenue :cost :tax])))
+
+
+(deftest
+ t85_l499
+ (is
+  ((fn
+    [v]
+    (let
+     [s (pj/svg-summary v)]
+     (and
+      (= {:panels 2, :lines 4} (select-keys s [:panels :lines]))
+      (=
+       ["revenue" "cost" "tax"]
+       (filterv #{"revenue" "cost" "tax"} (:texts s))))))
+   v84_l494)))
+
+
+(def v87_l518 (-> sales (pj/lay-line :quarter [:revenue :cost :tax])))
+
+
+(deftest
+ t88_l521
+ (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v87_l518)))
+
+
+(def v89_l523 (-> sales (pj/lay-point :quarter [:revenue :cost :tax])))
+
+
+(deftest
+ t90_l526
+ (is ((fn [v] (pos? (:points (pj/svg-summary v)))) v89_l523)))
+
+
+(def
+ v92_l530
  (->
   sales
   (pj/lay-area :quarter [:revenue :cost :tax] {:position :stack})))
 
 
 (deftest
- t87_l492
- (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v86_l489)))
+ t93_l533
+ (is ((fn [v] (pos? (:polygons (pj/svg-summary v)))) v92_l530)))
 
 
-(def v88_l494 (-> sales (pj/lay-step :quarter [:revenue :cost])))
+(def v94_l535 (-> sales (pj/lay-step :quarter [:revenue :cost])))
 
 
 (deftest
- t89_l497
- (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v88_l494)))
+ t95_l538
+ (is ((fn [v] (pos? (:lines (pj/svg-summary v)))) v94_l535)))
 
 
 (def
- v91_l502
+ v97_l543
  (->
   sales
   (pj/lay-area :quarter [:revenue :cost :tax] {:position :fill})))
 
 
 (deftest
- t92_l505
+ t98_l546
  (is
   ((fn
     [v]
     (= [0.0 1.0] (mapv double (-> v pj/plan :panels first :y-domain))))
-   v91_l502)))
+   v97_l543)))
 
 
-(def v94_l517 (-> sales (pj/lay-lollipop :quarter [:revenue :cost])))
+(def v100_l558 (-> sales (pj/lay-lollipop :quarter [:revenue :cost])))
 
 
 (deftest
- t95_l520
+ t101_l561
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 8 (:points s)) (= 8 (:lines s)))))
-   v94_l517)))
+   v100_l558)))
 
 
 (def
- v97_l530
+ v103_l571
  (try
   (pj/plot (-> sales (pj/lay-smooth :quarter [:revenue :cost])))
   (catch clojure.lang.ExceptionInfo e (ex-message e))))
 
 
 (deftest
- t98_l535
- (is ((fn [msg] (re-find #"requires a numeric column" msg)) v97_l530)))
+ t104_l576
+ (is ((fn [msg] (re-find #"requires a numeric column" msg)) v103_l571)))
 
 
 (def
- v100_l545
+ v106_l586
  (-> sales-by-region (pj/lay-summary :quarter [:revenue :cost])))
 
 
 (deftest
- t101_l548
+ t107_l589
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 8 (:points s)) (= 8 (:lines s)))))
-   v100_l545)))
+   v106_l586)))
 
 
 (def
- v103_l560
+ v109_l601
  (->
   (rdatasets/ggplot2-economics)
   (pj/lay-line :date {:series [:pop :unemploy], :scale {:type :log}})))
 
 
 (deftest
- t104_l563
+ t110_l604
  (is
   ((fn
     [v]
     (and
      (= 2 (:lines (pj/svg-summary v)))
      (= :log (-> v pj/plan :panels first :y-scale :type))))
-   v103_l560)))
+   v109_l601)))
 
 
 (def
- v106_l576
+ v112_l617
  (->
   (rdatasets/ggplot2-economics)
   (pj/lay-smooth
@@ -664,12 +717,12 @@
 
 
 (deftest
- t107_l579
- (is ((fn [v] (= 2 (:lines (pj/svg-summary v)))) v106_l576)))
+ t113_l620
+ (is ((fn [v] (= 2 (:lines (pj/svg-summary v)))) v112_l617)))
 
 
 (def
- v109_l585
+ v115_l626
  (->
   sales
   (pj/lay-point
@@ -678,14 +731,14 @@
 
 
 (deftest
- t110_l589
+ t116_l630
  (is
   ((fn [v] (= :log (-> v pj/plan :panels first :y-scale :type)))
-   v109_l585)))
+   v115_l626)))
 
 
 (def
- v112_l600
+ v118_l641
  (->
   sales
   (pj/lay-point :quarter [:revenue :cost :tax])
@@ -693,7 +746,7 @@
 
 
 (deftest
- t113_l604
+ t119_l645
  (is
   ((fn
     [v]
@@ -705,11 +758,11 @@
        (pj/lay-point
         :quarter
         {:series [:revenue :cost :tax], :scale {:type :log}})))))
-   v112_l600)))
+   v118_l641)))
 
 
 (def
- v115_l613
+ v121_l654
  (->
   sales
   (pj/lay-point :quarter [:revenue :cost])
@@ -717,14 +770,14 @@
 
 
 (deftest
- t116_l617
+ t122_l658
  (is
   ((fn [v] (= [0 250] (-> v pj/plan :panels first :y-domain vec)))
-   v115_l613)))
+   v121_l654)))
 
 
 (def
- v118_l627
+ v124_l668
  (->
   sales
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -732,18 +785,18 @@
 
 
 (deftest
- t119_l631
+ t125_l672
  (is
   ((fn
     [v]
     (=
      #{"rgb(55,126,184)" "rgb(230,85,13)" "rgb(77,175,74)"}
      (disj (:colors (pj/svg-summary v)) "none")))
-   v118_l627)))
+   v124_l668)))
 
 
 (def
- v121_l638
+ v127_l679
  (->
   sales-by-region
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -752,7 +805,7 @@
 
 
 (deftest
- t122_l643
+ t128_l684
  (is
   ((fn
     [v]
@@ -764,29 +817,29 @@
       (=
        #{"rgb(55,126,184)" "rgb(230,85,13)" "rgb(77,175,74)"}
        (disj (:colors s) "none")))))
-   v121_l638)))
+   v127_l679)))
 
 
 (def
- v124_l656
+ v130_l697
  (->
   sales
   (pj/lay-bar :quarter [:tax :revenue :cost] {:position :stack})))
 
 
 (deftest
- t125_l659
+ t131_l700
  (is
   ((fn
     [v]
     (=
      ["tax" "revenue" "cost"]
      (mapv :label (:entries (:legend (pj/plan v))))))
-   v124_l656)))
+   v130_l697)))
 
 
 (def
- v127_l666
+ v133_l707
  (->
   sales
   (pj/lay-bar :quarter [:revenue :cost :tax] {:position :stack})
@@ -794,34 +847,34 @@
 
 
 (deftest
- t128_l670
+ t134_l711
  (is
   ((fn
     [v]
     (=
      ["tax" "revenue" "cost"]
      (mapv :label (-> v pj/plan :panels first :layers first :groups))))
-   v127_l666)))
+   v133_l707)))
 
 
 (def
- v130_l693
+ v136_l734
  (->
   {"country" ["a" "b" "c"], "2019" [10 20 30], "2020" [12 25 28]}
   (pj/lay-line "country" ["2019" "2020"])))
 
 
 (deftest
- t131_l698
+ t137_l739
  (is
   ((fn
     [v]
     (= ["2019" "2020"] (mapv :label (:entries (:legend (pj/plan v))))))
-   v130_l693)))
+   v136_l734)))
 
 
 (def
- v133_l705
+ v139_l746
  (->
   {"country" ["a" "b" "c"], "2019" [10 20 30], "2020" [12 25 28]}
   (pj/lay-line "country" ["2019" "2020"])
@@ -833,26 +886,26 @@
 
 
 (deftest
- t134_l715
+ t140_l756
  (is
   ((fn [m] (= {:color :series, :color-type :categorical} m))
-   v133_l705)))
+   v139_l746)))
 
 
 (def
- v136_l730
+ v142_l771
  (->
   {:quarter ["Q1" "Q2"], :revenue [120 nil], :cost [90 100]}
   (pj/lay-point :quarter [:revenue :cost])))
 
 
 (deftest
- t137_l735
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v136_l730)))
+ t143_l776
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v142_l771)))
 
 
 (def
- v139_l739
+ v145_l780
  (with-out-str
   (pj/plan
    (->
@@ -861,18 +914,18 @@
 
 
 (deftest
- t140_l745
+ t146_l786
  (is
   ((fn
     [s]
     (re-find
      #"Removed 1 row with a missing value among the columns read as series \(:revenue, :cost\)"
      s))
-   v139_l739)))
+   v145_l780)))
 
 
 (def
- v142_l754
+ v148_l795
  (with-out-str
   (pj/plan
    (->
@@ -883,12 +936,12 @@
 
 
 (deftest
- t143_l760
- (is ((fn [s] (re-find #"Removed 1 row" s)) v142_l754)))
+ t149_l801
+ (is ((fn [s] (re-find #"Removed 1 row" s)) v148_l795)))
 
 
 (def
- v145_l770
+ v151_l811
  (->
   sales
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -896,7 +949,7 @@
 
 
 (deftest
- t146_l774
+ t152_l815
  (is
   ((fn
     [v]
@@ -905,11 +958,11 @@
      (and
       (= 3 (:panels (pj/svg-summary v)))
       (= 3 (count (distinct (map :y-domain panels)))))))
-   v145_l770)))
+   v151_l811)))
 
 
 (def
- v148_l783
+ v154_l824
  (->
   sales
   (pj/pose {:x :quarter})
@@ -918,7 +971,7 @@
 
 
 (deftest
- t149_l788
+ t155_l829
  (is
   ((fn
     [v]
@@ -941,11 +994,11 @@
            {:x :quarter, :y :cost}
            {:x :quarter, :y :tax}])
          pj/lay-line))))))
-   v148_l783)))
+   v154_l824)))
 
 
 (deftest
- t151_l805
+ t157_l846
  (is
   ((fn
     [_]
@@ -962,11 +1015,11 @@
       1
       (count
        (distinct (map :y-domain (:panels (pj/plan long-facet))))))))
-   v148_l783)))
+   v154_l824)))
 
 
 (def
- v153_l816
+ v159_l857
  (->
   sales
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -975,18 +1028,18 @@
 
 
 (deftest
- t154_l821
+ t160_l862
  (is
   ((fn
     [v]
     (let
      [panels (mapcat (comp :panels :plan) (:sub-plots (pj/plan v)))]
      (= 1 (count (distinct (map :y-domain panels))))))
-   v153_l816)))
+   v159_l857)))
 
 
 (def
- v156_l827
+ v162_l868
  (->
   sales
   (pj/lay-line :quarter {:series [:revenue :cost :tax], :as :measure})
@@ -994,39 +1047,39 @@
 
 
 (deftest
- t157_l831
- (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v156_l827)))
+ t163_l872
+ (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v162_l868)))
 
 
 (def
- v159_l840
+ v165_l881
  (-> sales-by-region (pj/lay-boxplot :series [:revenue :cost :tax])))
 
 
 (deftest
- t160_l843
- (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v159_l840)))
+ t166_l884
+ (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v165_l881)))
 
 
 (def
- v162_l847
+ v168_l888
  (-> sales-by-region (pj/lay-violin :series [:revenue :cost :tax])))
 
 
 (deftest
- t163_l850
- (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v162_l847)))
+ t169_l891
+ (is ((fn [v] (= 3 (:polygons (pj/svg-summary v)))) v168_l888)))
 
 
 (def
- v165_l859
+ v171_l900
  (->
   sales
   (pj/lay-point :quarter [:revenue :cost :tax] {:shape :series})))
 
 
 (deftest
- t166_l862
+ t172_l903
  (is
   ((fn
     [v]
@@ -1037,18 +1090,18 @@
       (= 4 (:polygons s))
       (nil? (:shape-legend (pj/plan v)))
       (every? :shape (:entries (:legend (pj/plan v)))))))
-   v165_l859)))
+   v171_l900)))
 
 
 (def
- v168_l877
+ v174_l918
  (->
   sales
   (pj/lay-point :quarter [:revenue :cost :tax] {:tooltip :series})))
 
 
 (deftest
- t169_l880
+ t175_l921
  (is
   ((fn
     [v]
@@ -1059,11 +1112,11 @@
       (mapv
        (fn [group] (vec (distinct (:tooltips group))))
        (-> v pj/plan :panels first :layers first :groups)))))
-   v168_l877)))
+   v174_l918)))
 
 
 (def
- v171_l895
+ v177_l936
  (try
   (pj/plot
    (->
@@ -1073,7 +1126,7 @@
 
 
 (deftest
- t172_l902
+ t178_l943
  (is
   ((fn
     [msg]
@@ -1092,30 +1145,30 @@
            {:alpha :series})))
         "")
        (catch clojure.lang.ExceptionInfo e (ex-message e))))))
-   v171_l895)))
+   v177_l936)))
 
 
 (def
- v174_l924
+ v180_l965
  (->
   sales-by-region
   (pj/lay-line :quarter [:revenue :cost] {:group :region})))
 
 
 (deftest
- t175_l927
- (is ((fn [v] (= 4 (:lines (pj/svg-summary v)))) v174_l924)))
+ t181_l968
+ (is ((fn [v] (= 4 (:lines (pj/svg-summary v)))) v180_l965)))
 
 
 (def
- v177_l934
+ v183_l975
  (->
   sales-by-region
   (pj/lay-bar :quarter [:revenue :cost] {:group :region})))
 
 
 (deftest
- t178_l937
+ t184_l978
  (is
   ((fn
     [v]
@@ -1125,18 +1178,18 @@
       (= 4 (count groups))
       (= 4 (count (distinct (map :dodge-idx groups))))
       (= 2 (count (distinct (map :color groups)))))))
-   v177_l934)))
+   v183_l975)))
 
 
 (def
- v180_l955
+ v186_l996
  (->
   sales-by-region
   (pj/lay-line :quarter [:revenue :cost] {:color :region})))
 
 
 (deftest
- t181_l958
+ t187_l999
  (is
   ((fn
     [v]
@@ -1148,11 +1201,11 @@
       (contains? (:colors s) "rgb(228,26,28)")
       (contains? (:colors s) "rgb(55,126,184)")
       (contains? (set (:texts s)) "region"))))
-   v180_l955)))
+   v186_l996)))
 
 
 (def
- v183_l971
+ v189_l1012
  (->
   sales-by-region
   (pj/lay-line :quarter [:revenue :cost] {:color :region})
@@ -1160,18 +1213,18 @@
 
 
 (deftest
- t184_l975
+ t190_l1016
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 2 (:panels s)) (= 8 (:lines s)))))
-   v183_l971)))
+   v189_l1012)))
 
 
 (def
- v186_l987
+ v192_l1028
  (->
   sales-by-region
   (pj/pose {:color :region})
@@ -1179,7 +1232,7 @@
 
 
 (deftest
- t187_l991
+ t193_l1032
  (is
   ((fn
     [v]
@@ -1187,11 +1240,11 @@
      (pj/plot v)
      (pj/plot
       (-> sales-by-region (pj/lay-line :quarter [:revenue :cost])))))
-   v186_l987)))
+   v192_l1028)))
 
 
 (def
- v189_l1000
+ v195_l1041
  (->
   sales
   (pj/lay-bar :quarter [:revenue :cost :tax] {:position :dodge})
@@ -1199,12 +1252,12 @@
 
 
 (deftest
- t190_l1004
- (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v189_l1000)))
+ t196_l1045
+ (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v195_l1041)))
 
 
 (def
- v192_l1008
+ v198_l1049
  (->
   sales-by-region
   (pj/lay-bar :quarter [:revenue :cost :tax] {:position :dodge})
@@ -1212,12 +1265,12 @@
 
 
 (deftest
- t193_l1012
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v192_l1008)))
+ t199_l1053
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v198_l1049)))
 
 
 (def
- v194_l1014
+ v200_l1055
  (->
   sales-by-region
   (pj/lay-bar :quarter [:revenue :cost :tax] {:position :stack})
@@ -1225,12 +1278,12 @@
 
 
 (deftest
- t195_l1018
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v194_l1014)))
+ t201_l1059
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v200_l1055)))
 
 
 (def
- v197_l1027
+ v203_l1068
  (->
   sales-by-region
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -1239,7 +1292,7 @@
 
 
 (deftest
- t198_l1032
+ t204_l1073
  (is
   ((fn
     [v]
@@ -1253,11 +1306,11 @@
          vector
          (sales-by-region :region)
          (sales-by-region :outlet)))))))
-   v197_l1027)))
+   v203_l1068)))
 
 
 (def
- v200_l1043
+ v206_l1084
  (->
   sales-by-region
   (pj/lay-bar :quarter [:revenue :cost] {:position :dodge})
@@ -1266,12 +1319,12 @@
 
 
 (deftest
- t201_l1048
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v200_l1043)))
+ t207_l1089
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v206_l1084)))
 
 
 (def
- v203_l1055
+ v209_l1096
  (->
   sales
   (pj/lay-bar :quarter [:revenue :cost :tax] {:position :fill})
@@ -1279,16 +1332,16 @@
 
 
 (deftest
- t204_l1059
+ t210_l1100
  (is
   ((fn
     [v]
     (= [0.0 1.0] (mapv double (-> v pj/plan :panels first :x-domain))))
-   v203_l1055)))
+   v209_l1096)))
 
 
 (def
- v206_l1072
+ v212_l1113
  (->
   sales-by-region
   (pj/lay-point
@@ -1299,7 +1352,7 @@
 
 
 (deftest
- t207_l1079
+ t213_l1120
  (is
   ((fn
     [v]
@@ -1311,11 +1364,11 @@
       (contains? (set (:texts s)) "measure")
       (contains? (set (:texts s)) "Euros")
       (= :log (-> v pj/plan :panels first :y-scale :type)))))
-   v206_l1072)))
+   v212_l1113)))
 
 
 (def
- v209_l1100
+ v215_l1141
  (->
   sales
   (pj/lay-line :quarter [:revenue :cost :tax])
@@ -1323,23 +1376,23 @@
 
 
 (deftest
- t210_l1104
+ t216_l1145
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 12 (:points s)) (= 3 (:lines s)))))
-   v209_l1100)))
+   v215_l1141)))
 
 
 (def
- v212_l1115
+ v218_l1156
  (-> sales (pj/lay-line :quarter [:revenue :cost :tax]) (pj/lay-point)))
 
 
 (deftest
- t213_l1119
+ t219_l1160
  (is
   ((fn
     [v]
@@ -1360,11 +1413,11 @@
          sales
          (pj/lay-line :quarter [:revenue :cost :tax])
          (pj/lay-point :quarter [:revenue :cost :tax])))))))
-   v212_l1115)))
+   v218_l1156)))
 
 
 (def
- v215_l1143
+ v221_l1184
  (try
   (->
    sales
@@ -1374,7 +1427,7 @@
 
 
 (deftest
- t216_l1150
+ t222_l1191
  (is
   ((fn
     [msg]
@@ -1384,11 +1437,11 @@
      (re-find
       #"write the series on it again: \(pj/lay-point :quarter \[:revenue :cost :tax\]\)"
       msg)))
-   v215_l1143)))
+   v221_l1184)))
 
 
 (def
- v218_l1163
+ v224_l1204
  (->
   sales
   (pj/lay-bar :quarter [:revenue :cost] {:position :stack})
@@ -1396,7 +1449,7 @@
 
 
 (deftest
- t219_l1167
+ t225_l1208
  (is
   ((fn
     [v]
@@ -1409,11 +1462,11 @@
      (re-find
       #"Note: the :y axis holds :revenue .*:cost .*:units"
       (with-out-str (pj/plan v)))))
-   v218_l1163)))
+   v224_l1204)))
 
 
 (def
- v221_l1179
+ v227_l1220
  (pj/arrange
   [(pj/lay-bar sales :quarter [:revenue :cost] {:position :stack})
    (pj/lay-line sales :quarter :units)]
@@ -1421,12 +1474,12 @@
 
 
 (deftest
- t222_l1183
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v221_l1179)))
+ t228_l1224
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v227_l1220)))
 
 
 (def
- v224_l1189
+ v230_l1230
  (->
   sales-by-region
   (pj/lay-bar :quarter [:revenue :cost] {:position :dodge})
@@ -1435,18 +1488,18 @@
 
 
 (deftest
- t225_l1194
+ t231_l1235
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 2 (:panels s)) (= 2 (:lines s)))))
-   v224_l1189)))
+   v230_l1230)))
 
 
 (def
- v227_l1207
+ v233_l1248
  (pj/arrange
   [(->
     sales
@@ -1455,12 +1508,12 @@
 
 
 (deftest
- t228_l1213
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v227_l1207)))
+ t234_l1254
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v233_l1248)))
 
 
 (def
- v230_l1218
+ v236_l1259
  (pj/arrange
   [(pj/arrange
     [(->
@@ -1474,12 +1527,12 @@
 
 
 (deftest
- t231_l1228
- (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v230_l1218)))
+ t237_l1269
+ (is ((fn [v] (= 3 (:panels (pj/svg-summary v)))) v236_l1259)))
 
 
 (def
- v233_l1232
+ v239_l1273
  (pj/arrange
   [(->
     sales-by-region
@@ -1493,12 +1546,12 @@
 
 
 (deftest
- t234_l1241
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v233_l1232)))
+ t240_l1282
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v239_l1273)))
 
 
 (def
- v236_l1245
+ v242_l1286
  (pj/arrange
   (vec
    (for
@@ -1512,12 +1565,12 @@
 
 
 (deftest
- t237_l1254
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v236_l1245)))
+ t243_l1295
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v242_l1286)))
 
 
 (def
- v239_l1258
+ v245_l1299
  (pj/pose
   {:layout {:direction :vertical, :weights [2 1]},
    :poses
@@ -1528,12 +1581,12 @@
 
 
 (deftest
- t240_l1265
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v239_l1258)))
+ t246_l1306
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v245_l1299)))
 
 
 (def
- v242_l1269
+ v248_l1310
  (pj/arrange
   [(pj/arrange
     [(->
@@ -1551,12 +1604,12 @@
 
 
 (deftest
- t243_l1284
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v242_l1269)))
+ t249_l1325
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v248_l1310)))
 
 
 (def
- v245_l1288
+ v251_l1329
  (pj/arrange
   (vec
    (for
@@ -1569,30 +1622,30 @@
 
 
 (deftest
- t246_l1295
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v245_l1288)))
+ t252_l1336
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v251_l1329)))
 
 
 (def
- v248_l1302
+ v254_l1343
  (pj/arrange
   [(-> sales (pj/lay-line :quarter [:revenue :cost]))
    (-> sales (pj/lay-line :quarter [:tax :units]))]))
 
 
 (deftest
- t249_l1306
+ t255_l1347
  (is
   ((fn
     [v]
     (=
      {:panels 2, :lines 4}
      (select-keys (pj/svg-summary v) [:panels :lines])))
-   v248_l1302)))
+   v254_l1343)))
 
 
 (def
- v251_l1321
+ v257_l1362
  (kind/table
   {:column-names ["written" "what it reports"],
    :row-vectors
@@ -1645,7 +1698,7 @@
 
 
 (deftest
- t252_l1346
+ t258_l1387
  (is
   ((fn
     [t]
@@ -1684,32 +1737,32 @@
         (->
          sales-by-region
          (pj/lay-bar :quarter [:revenue :outlet])))])))
-   v251_l1321)))
+   v257_l1362)))
 
 
 (def
- v254_l1369
+ v260_l1410
  (->
   sales-by-region
   (pj/lay-line :quarter :revenue {:group [:region :outlet]})))
 
 
 (deftest
- t255_l1372
- (is ((fn [v] (= 4 (:lines (pj/svg-summary v)))) v254_l1369)))
+ t261_l1413
+ (is ((fn [v] (= 4 (:lines (pj/svg-summary v)))) v260_l1410)))
 
 
 (def
- v257_l1378
+ v263_l1419
  (-> sales (pj/lay-line :quarter :revenue {:stroke-dash [5 5]})))
 
 
 (deftest
- t258_l1381
+ t264_l1422
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 1 (count (:dash-patterns s))))))
-   v257_l1378)))
+   v263_l1419)))

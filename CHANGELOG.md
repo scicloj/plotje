@@ -22,6 +22,7 @@ Three ways of writing a plot that drew in 0.19.0 report an error: `:infer` as a 
 - **A histogram beside a series on `:y`.** It counts each row once, as beside a one-column layer. A series reaches a layer only on an aesthetic the layer reads, and a histogram computes its `:y`.
 - **A layer written with `nil` on `:x` or `:y`, added to a composite.** It is drawn in the cells the same layer reaches with that axis left out. Added to an arrangement of a scatter plot and a pose with only an `:x` column, `(pj/lay-histogram {:y nil})` draws in the second cell alone, and the scatter plot keeps its points.
 - **A layer naming one column, added to an arrangement whose cell draws several columns on that axis**, from a series or from one-column layers. The layer is drawn in that cell alone, whichever of the cell's columns it names.
+- **Layers drawing different columns on one panel, with no `:color` written, in the cells of an arrangement or of a facet over columns.** The cells share one legend, and each column keeps one colour in every cell, as a series of those columns does. The legend lists the columns in the order the layers are written.
 
 ### Added
 

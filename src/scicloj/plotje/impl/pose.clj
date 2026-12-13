@@ -2830,6 +2830,34 @@
                  (not (color-specified? m))))
           resolved)))
 
+(declare series-parts)
+
+(defn default-color-labels
+  "The colour categories the layers of `leaf` take by default, in the
+   order the layers are written: the labels of the layers that disagree
+   about a column where no `:color` is specified (`overlay-labels`,
+   `default-color-layers`). A series is read as one layer per column, as
+   it is placed and coloured (`series-parts`), so its columns are
+   labels; a series on the leaf's own mapping gives its columns too.
+   Empty where no layer takes one. The compositor reads them to give the
+   cells of a composite one colour per label and one legend, as it does
+   for a column mapped to `:color` (`compositor/unify-one`)."
+  [leaf]
+  (let [leaf-mapping (or (:mapping leaf) {})
+        expanded (update leaf :layers #(vec (mapcat series-parts %)))
+        defaults (default-color-layers expanded)
+        labels (overlay-labels expanded)
+        leaf-series (fn [layer]
+                      (let [m (merge-mappings leaf-mapping (:mapping layer))]
+                        (some #(resolve/series-columns (get m %)) [:x :y])))]
+    (vec (distinct
+          (mapcat (fn [i layer]
+                    (when (nth defaults i nil)
+                      (or (leaf-series layer)
+                          (some-> labels (nth i nil) vector))))
+                  (range)
+                  (:layers expanded))))))
+
 (defn- default-color
   "The default colour of a layer labelled `label`, in the form a pose
    can specify: a value read through the colour scale, which draws one

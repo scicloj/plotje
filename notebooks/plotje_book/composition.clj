@@ -128,6 +128,11 @@
 ;; [Pose Rules](./plotje_book.pose_rules.html) and
 ;; [Panels](./plotje_book.panels.html#arranging-poses-side-by-side).
 ;;
+;; A layer drawing a series is placed column by column, as one layer per
+;; column of the series is, so each column is drawn in the cell that
+;; draws it -- see
+;; [Series](./plotje_book.series.html#a-series-on-a-layer-added-to-a-composite-pose).
+;;
 ;; A `pj/lay-*` call adds no cell. An arrangement is built in steps with
 ;; `pj/arrange`: given an arrangement, `pj/arrange` adds the new cells
 ;; after the arrangement's own cells and draws what one `pj/arrange`
