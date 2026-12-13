@@ -105,7 +105,7 @@ graph TD
 ;; `impl/resolve.clj` defines the `Plan`, `CompositePlan`,
 ;; `LeafDraft`, `CompositeDraft`, `PlanLayer`, and `LayerType`
 ;; records, and holds `resolve-draft-layer` (single draft layer
-;; resolution, column type inference, grouping).
+;; resolution, Plotje column type inference, grouping).
 ;;
 ;; The `impl/` directory holds data with no Membrane dependency,
 ;; except `impl/membrane.clj`, whose `PlotjeMembrane` is a Membrane

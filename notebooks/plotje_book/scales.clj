@@ -675,17 +675,17 @@ gapminder-2007
 ;; ### What settles continuous or categorical
 ;;
 ;; Nothing above asked for a continuous scale or a categorical one. The
-;; column's type decides, and the scale's type does not: a column of
+;; Plotje column type decides, and the scale's type does not: a column of
 ;; numbers is read as a quantity, a column of anything else as a set of
 ;; categories, and a scale's `:type` then chooses between `:linear` and
 ;; `:log` for the numbers. Writing `:categorical` as a scale type cannot
 ;; make a column categorical -- on a numeric column it reports an error.
 ;; On a categorical axis the types `:categorical` and `:linear` change
 ;; nothing, and `:log` reports an error, since categories have no ratios.
-;; [Column Types](./plotje_book.column_types.html#the-columns-type-and-the-scales-type)
+;; [Column Types](./plotje_book.column_types.html#the-plotje-column-type-and-the-scales-type)
 ;; sets the two side by side.
 ;;
-;; On an axis the column's type is the difference between a measured
+;; On an axis the Plotje column type is the difference between a measured
 ;; line and a row of bands, and a column of names takes the bands
 ;; without being asked:
 
@@ -710,7 +710,7 @@ gapminder-2007
                      (catch clojure.lang.ExceptionInfo e
                        (re-find #"requires numeric data" (ex-message e))))))])
 
-;; Where the column's type is not what the values mean, `:x-type`,
+;; Where the Plotje column type is not what the values mean, `:x-type`,
 ;; `:y-type` and `:color-type` say so in the mapping. `:cyl` counts
 ;; cylinders -- 4, 5, 6 and 8 -- and the numbers stand for kinds of
 ;; engine rather than for a quantity to measure along. `:x-type
@@ -768,7 +768,7 @@ gapminder-2007
 ;; highest value, or its distinct categories -- and a `:domain` in the
 ;; scale spec replaces that.
 ;;
-;; The column's type decides how a written `:domain` is read, not the
+;; The Plotje column type decides how a written `:domain` is read, not the
 ;; shape of the domain written. Against a continuous column a `:domain`
 ;; replaces the interval; against a categorical one it supplies the
 ;; order of the categories, however many are listed.

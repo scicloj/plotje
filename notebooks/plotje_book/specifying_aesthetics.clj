@@ -336,8 +336,8 @@ plants
 ;; which `:species` is. A column of numbers is read as a quantity
 ;; instead and drawn through a gradient, with a bar in place of the
 ;; per-value legend rows -- `:weight` and `:height` on this data are
-;; both of those. The column's type decides, as
-;; [Column Types](./plotje_book.column_types.html#what-the-type-decides-about-color)
+;; both of those. The Plotje column type decides, as
+;; [Column Types](./plotje_book.column_types.html#what-the-plotje-column-type-decides-about-color)
 ;; explains.
 
 (-> plants

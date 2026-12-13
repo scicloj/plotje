@@ -74,9 +74,9 @@
 ;; wanted -- a boxplot when you wanted individual points, a line
 ;; when you wanted a scatter.
 ;;
-;; **Cause**: `pj/pose` infers the layer type from column types, and
+;; **Cause**: `pj/pose` infers the layer type from Plotje column types, and
 ;; `(-> pose pj/elaborate :layers)` shows the layer it chose. The
-;; defaults fit the most common use case for each column-type pair
+;; defaults fit the most common use case for each pair of Plotje column types
 ;; (see [Inference Rules](./plotje_book.inference_rules.html#layer-type)),
 ;; but they can be overridden.
 ;;
@@ -1186,12 +1186,12 @@
 (kind/test-last
  [(fn [msg] (re-find #":measurement has no values" msg))])
 
-;; The message names no type for the column, deliberately. An empty
-;; column and an all-`nil` one both have the datatype `:boolean` in
-;; tech.ml.dataset, which is categorical
-;; ([Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)),
-;; so a message naming the type would send you to check something that
-;; is not the problem.
+;; The message names no Plotje column type for the column, deliberately.
+;; An empty column and an all-`nil` one both have the tech.ml.dataset
+;; column dtype `:boolean`, which is categorical
+;; ([Column Types](./plotje_book.column_types.html#how-the-tech.ml.dataset-column-dtype-decides-the-plotje-column-type)),
+;; so a message naming the Plotje column type would send you to check
+;; something that is not the problem.
 
 ;; ## `:text` Given a Value That Names No Column
 ;;
@@ -1483,6 +1483,96 @@
 ;; `:panel-size` warn that they are retired, and the plot draws as if
 ;; neither key were written: write `:margin` for the margin of every plot, and
 ;; `:panel-width` or `:panel-height` for the size of each panel.
+
+;; ### Coming from 0.19.0
+;;
+;; A column's Plotje column type is read from its tech.ml.dataset column
+;; dtype. A column of `#inst` dates has the tech.ml.dataset column dtype
+;; `:object`, which tech.ml.dataset gives values it has no other dtype
+;; for, so
+;; a plot written for 0.19.0 draws such dates as categories where 0.19.0
+;; drew a date axis, and a warning names the conversion. Converted to
+;; `Instant`, the dates are drawn on a date axis:
+
+(-> {:day [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
+     :sales [3 5 4]}
+    tc/dataset
+    (tc/map-columns :day [:day] #(.toInstant ^java.util.Date %))
+    (pj/lay-line :day :sales))
+
+(kind/test-last [(fn [v] (and (false? (-> v
+                                          pj/plan
+                                          :panels
+                                          first
+                                          :x-ticks
+                                          :categorical?))
+                              (= "" (with-out-str (pj/plan v)))
+                              ;; Unconverted, the dates warn.
+                              (re-find #"convert them to Instant"
+                                       (with-out-str
+                                         (pj/plan (pj/lay-line {:day [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
+                                                                :sales [3 5 4]}
+                                                               :day :sales))))))])
+
+;; Three ways of writing a plot that drew in 0.19.0 report an error:
+;;
+;; - `:infer` as a layer type, given to `pj/lay` or written in a pose.
+;;   Leave the layer out, and Plotje chooses it; or call `pj/elaborate`
+;;   and add layers after it, as
+;;   [Core Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers)
+;;   shows.
+;; - A layer naming `:value` on `:y` beside another layer's series. Each
+;;   layer pivots its own data, so `:value` names no column of that
+;;   layer's data.
+;; - A draft layer with no `:mark`, given to `pj/draft->plan`.
+;;   `pj/pose->draft` writes the `:mark`; on a draft written or edited by
+;;   hand, write it, as in `{:mark :point}`.
+;;
+;; For the second case, leave `:y` out of the layer, and it draws the
+;; series of the layer beside it:
+
+(-> {:quarter ["Q1" "Q2" "Q3" "Q4"]
+     :revenue [120 150 140 190]
+     :cost [90 100 115 120]}
+    (pj/lay-line :quarter [:revenue :cost])
+    pj/lay-point)
+
+(kind/test-last [(fn [v] (and (= {:points 8 :lines 2}
+                                 (select-keys (pj/svg-summary v) [:points :lines]))
+                              ;; Written with :value, the layer reports an error.
+                              (re-find #"leave :y out of it"
+                                       (try (-> {:quarter ["Q1" "Q2" "Q3" "Q4"]
+                                                 :revenue [120 150 140 190]
+                                                 :cost [90 100 115 120]}
+                                                (pj/lay-line :quarter [:revenue :cost])
+                                                (pj/lay-point {:y :value})
+                                                pj/plan)
+                                            ""
+                                            (catch clojure.lang.ExceptionInfo e (ex-message e))))))])
+
+;; Other plots written for 0.19.0 draw differently, and most of them
+;; print no message. The
+;; [CHANGELOG](https://github.com/scicloj/plotje/blob/main/CHANGELOG.md)
+;; describes each one:
+;;
+;; - A Plotje column type written with `:x-type`, `:y-type` or
+;;   `:color-type` is the Plotje column type of its aesthetic wherever
+;;   Plotje reads one, so a pose with no
+;;   layer chooses its layer type from it.
+;; - A layer with data of its own, beside a series, takes a colour and a
+;;   legend entry, as it does beside one-column layers.
+;; - An axis title naming several columns lists them in the order of the
+;;   legend.
+;; - A layer with data of its own is split by `pj/facet` and filtered by
+;;   a pose's `:where`, wherever that data has the column.
+;; - A histogram beside a series on `:y` counts each row once.
+;; - A layer written with `nil` on `:x` or `:y`, added to a composite, is
+;;   drawn only in the cells that draw no column on that axis.
+;; - A layer naming one column, added to an arrangement whose cell draws
+;;   several columns on that axis, is drawn in that cell alone.
+;; - Layers drawing different columns on one panel, in the cells of an
+;;   arrangement or of a facet over columns, share one legend, and each
+;;   column keeps one colour in every cell.
 
 ;; ## See Also
 ;;

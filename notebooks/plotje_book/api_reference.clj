@@ -1468,9 +1468,10 @@ plan1
 
 (kind/test-last [(fn [s] (= #{:group :col :row} s))])
 
-;; `pj/dtype-column-types` gives the column type of each datatype, row
-;; by row. The row for `:object`, the datatype of values tech.ml.dataset
-;; has no type for:
+;; `pj/dtype-column-types` gives the Plotje column type of each
+;; tech.ml.dataset column dtype, row by row. The row for `:object`, the
+;; tech.ml.dataset column dtype of values tech.ml.dataset has no other
+;; dtype for:
 
 (kind/doc #'pj/dtype-column-types)
 

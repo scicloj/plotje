@@ -1,28 +1,30 @@
 ;; # Column Types
 ;;
-;; Every column Plotje reads has a type. That type decides the shape of
-;; the axis the column is drawn against, how the ticks are labelled,
-;; whether a color mapping splits the data into groups, and which layer
-;; types accept the column.
+;; Every column Plotje reads has a Plotje column type. The Plotje column
+;; type decides the shape of the axis the column is drawn against, how
+;; the ticks are labelled, whether a color mapping splits the data into
+;; groups, and which layer types accept the column.
 ;;
-;; There are three types, and a column has exactly one:
+;; There are three Plotje column types, and a column has exactly one:
 ;;
-;; | The column holds | Its type |
+;; | The column holds | Its Plotje column type |
 ;; |:-----------------|:---------|
 ;; | numbers | numerical |
 ;; | anything else that is not a date -- strings, keywords, booleans | categorical |
 ;; | dates and timestamps | temporal |
 ;;
-;; Plotje does not work the type out from scratch. Every column of a
-;; dataset already carries a Tablecloth datatype, and the datatype
-;; decides the type; no value of the column is read. Plain Clojure data
-;; gets its datatypes on the way in, since Plotje coerces it to a
-;; dataset with Tablecloth first;
+;; Plotje does not work the Plotje column type out from scratch. Every
+;; column of a dataset already carries a tech.ml.dataset column dtype --
+;; tech.ml.dataset is the library Tablecloth is built on -- and the
+;; tech.ml.dataset column dtype decides the Plotje column type; no value
+;; of the column is read. Plain Clojure data gets its tech.ml.dataset
+;; column dtypes on the way in, since Plotje coerces it to a dataset
+;; with Tablecloth first;
 ;; [Datasets](./plotje_book.datasets.html#datasets-and-plotje) is the
 ;; background on that.
 ;;
-;; The last section compares the column's type with a scale's type, a
-;; separate setting that shares the word `:categorical`.
+;; The last section compares the Plotje column type with a scale's type,
+;; a separate setting that shares the word `:categorical`.
 ;;
 ;; On a first read through the book you can skim or skip this chapter,
 ;; and return when an axis or a legend treats a column differently than
@@ -58,12 +60,13 @@
    :v [10 20 30 40]})
 
 ;; A fourth dataset holds ratios, for which tech.ml.dataset has no
-;; datatype of its own.
+;; column dtype of its own.
 
 (def ratios
   {:k [(/ 1 3) (/ 2 3) (/ 4 3) (/ 5 3)] :v [10 20 30 40]})
 
-;; Tablecloth gives each `:k` column a datatype:
+;; Each `:k` column has a tech.ml.dataset column dtype, which
+;; `tcc/typeof` reads:
 
 (tc/dataset
  (for [[label d] [["numerical" numerical]
@@ -77,18 +80,21 @@
  [(fn [ds] (= [:int64 :string :packed-local-date :object]
               (vec (:datatype ds))))])
 
-;; ## How a datatype decides the type
+;; ## How the tech.ml.dataset column dtype decides the Plotje column type
 ;;
-;; Tablecloth sorts datatypes into general types -- numerical,
-;; datetime, textual and logical -- and a column's general type decides
-;; its type wherever the general type gives a plotting answer. Plotje
-;; adds rows of its own. A time of day and a length of time are
-;; datetimes with no place on a calendar, so they are categorical, with
-;; a warning. `:decimal`, which belongs to no general type, is
-;; numerical. `:object`, the datatype tech.ml.dataset gives values it
-;; has no type for, is categorical, with a warning. Every other
-;; datatype is categorical. `pj/dtype-column-types` publishes the
-;; table, and the rows below are printed from it:
+;; Tablecloth sorts tech.ml.dataset column dtypes into Tablecloth column
+;; types -- numerical, datetime, textual and logical -- and a column's
+;; Tablecloth column type decides its Plotje column type wherever the
+;; Tablecloth column type gives a plotting answer. Plotje adds rows of
+;; its own. A time of day and a length of time are datetimes with no
+;; place on a calendar, so their Plotje column type is categorical, with
+;; a warning. `:decimal`, which belongs to no Tablecloth column type, is
+;; numerical. `:object`, the tech.ml.dataset column dtype of values
+;; tech.ml.dataset has no other dtype for, is categorical, with a
+;; warning. Every other tech.ml.dataset column dtype is categorical.
+;; `pj/dtype-column-types` publishes the table, and the rows below are
+;; printed from it -- the `:general-type` column is the Tablecloth
+;; column type:
 
 (tc/dataset
  (for [{:keys [general-type dtypes column-type warns]} pj/dtype-column-types]
@@ -103,15 +109,16 @@
  [(fn [ds] (and (= (count pj/dtype-column-types) (tc/row-count ds))
                 (= "any other" (last (:datatypes ds)))))])
 
-;; Every part of Plotje that needs a column's type calls
-;; `pj/column-type`, which answers from this table, or from a type
-;; written beside the aesthetic, as
-;; [Overriding the inferred type](./plotje_book.column_types.html#overriding-the-inferred-type)
-;; describes. Since no value is read, a column has the same type in
-;; every subset of the dataset, one with no rows included.
+;; Every part of Plotje that needs a column's Plotje column type calls
+;; `pj/column-type`, which answers from this table, or from a Plotje
+;; column type written beside the aesthetic, as
+;; [Overriding the inferred Plotje column type](./plotje_book.column_types.html#overriding-the-inferred-plotje-column-type)
+;; describes. Since no value is read, a column has the same Plotje
+;; column type in every subset of the dataset, one with no rows
+;; included.
 
-;; Ratios are numbers, but their column is `:object`, a datatype that
-;; says nothing about the values it holds. The column is drawn as
+;; Ratios are numbers, but their tech.ml.dataset column dtype is
+;; `:object`, which says nothing about the values it holds. The column is drawn as
 ;; categories, and Plotje prints a warning that names the conversion:
 
 (-> ratios
@@ -144,7 +151,7 @@
 ;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
 ;; converts them to `Instant`.
 
-;; ## What the type decides about the axis
+;; ## What the Plotje column type decides about the axis
 
 ;; A numerical column gives an axis that runs continuously between the
 ;; smallest and largest value, with padding at each end so the outermost
@@ -193,10 +200,11 @@
            first
            :x-domain)))])
 
-;; The type also decides how a number written for that axis is read. On a
-;; numerical axis a number is a value, and the axis widens to reach one
-;; that falls outside the data -- the note below is written at 1.5 on an
-;; axis whose values run from 10 to 40, so the axis grows down to it:
+;; The Plotje column type also decides how a number written for that
+;; axis is read. On a numerical axis a number is a value, and the axis
+;; widens to reach one that falls outside the data -- the note below is
+;; written at 1.5 on an axis whose values run from 10 to 40, so the axis
+;; grows down to it:
 
 (-> numerical
     (pj/lay-point :k :v)
@@ -288,7 +296,7 @@
                                             :visitors [12 30 25]}
                                            :wait :visitors))))))])
 
-;; ## What the type decides about color
+;; ## What the Plotje column type decides about color
 
 ;; The same three columns, mapped to `:color` instead of to `:x`.
 ;; A categorical column draws one palette color per distinct value:
@@ -354,7 +362,7 @@
 ;; [Inference Rules](./plotje_book.inference_rules.html#categorical-color-implies-grouping)
 ;; works through that difference.
 
-;; ## What the type decides about the layer type
+;; ## What the Plotje column type decides about the layer type
 ;;
 ;; A pose with no `pj/lay-*` call still draws something, once its
 ;; mapping names a column or its data has at most three columns. The column
@@ -462,8 +470,8 @@
               [(mark :n :m) (mark :c :d) (mark :t :u) (mark :n :t)]))))])
 
 ;; Naming a layer type with `pj/lay-*` settles the question instead, and
-;; the column types then decide only what that layer type does with the
-;; column.
+;; the Plotje column types then decide only what that layer type does
+;; with the column.
 
 ;; ## Which layer types accept the column
 
@@ -518,12 +526,13 @@
            (every? #(re-find #"requires a numeric column" (message % :c :m))
                    [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))])
 
-;; ## Overriding the inferred type
+;; ## Overriding the inferred Plotje column type
 
-;; The type is read from the datatype, and the datatype does not always
-;; match what the values stand for. A year, a postcode and a region code
-;; are numbers that name something rather than measure it. `:x-type`, `:y-type` and
-;; `:color-type` override the inference for one axis or one mapping:
+;; The Plotje column type is read from the tech.ml.dataset column dtype,
+;; and that dtype does not always match what the values stand for. A
+;; year, a postcode and a region code are numbers that name something
+;; rather than measure it. `:x-type`, `:y-type` and `:color-type`
+;; override the inference for one axis or one mapping:
 
 (-> {:year [2020 2021 2023] :revenue [10 20 40]}
     (pj/lay-bar :year :revenue {:x-type :categorical}))
@@ -569,8 +578,8 @@
            (= 1 (groups {:color :year}))
            (= 4 (groups {:color :year :color-type :categorical})))))])
 
-;; The override changes the type, and so changes everything the type
-;; decides -- the axis becomes bands, a color mapping on the same
+;; The override changes the Plotje column type, and so changes
+;; everything the Plotje column type decides -- the axis becomes bands, a color mapping on the same
 ;; column splits rather than shades, and the layer types that need a
 ;; categorical axis start accepting it.
 
@@ -580,7 +589,7 @@
 ;; `:categorical` is always available. The other direction has nothing
 ;; to read: there is no number in "setosa" and no instant either.
 ;; `:numerical` and `:temporal` are accepted where they name the
-;; column's own type, and reported where they do not:
+;; column's own Plotje column type, and reported where they do not:
 
 (try
   (-> {:species ["setosa" "versicolor"] :count [50 50]}
@@ -623,23 +632,23 @@
                 (catch clojure.lang.ExceptionInfo e
                   (boolean (re-find #"which holds numerical values" (ex-message e))))))))])
 
-;; ## The column's type and the scale's type
+;; ## The Plotje column type and the scale's type
 ;;
 ;; Two settings are written with the word `:categorical`, and they are
 ;; not the same setting.
 ;;
 ;; | Setting | Written as | Values | Says |
 ;; |:--|:--|:--|:--|
-;; | Column type | `:x-type`, `:y-type`, `:color-type`, in the mapping | `:categorical`, `:numerical`, `:temporal` | what kind of data the column holds |
+;; | Plotje column type | `:x-type`, `:y-type`, `:color-type`, in the mapping | `:categorical`, `:numerical`, `:temporal` | what kind of data the column holds |
 ;; | Scale type | `:type` in a scale spec, or the bare keyword given to `pj/scale` | `:linear`, `:log`, `:categorical` | how a numeric domain is spaced |
 ;;
-;; They meet at the domain. The column's type decides what the domain
+;; They meet at the domain. The Plotje column type decides what the domain
 ;; is -- a list of distinct categories, or an interval of numbers -- and
 ;; a domain of categories gives a scale that places categories. The
 ;; scale's own `:type` chooses between `:linear` and `:log`, which is a
 ;; choice only an interval of numbers offers.
 ;;
-;; So the column's type decides whether the scale places categories, and
+;; So the Plotje column type decides whether the scale places categories, and
 ;; the scale's type decides how a numeric scale is spaced. Naming
 ;; `:categorical` as a scale type cannot make a column categorical.
 ;;
@@ -707,11 +716,11 @@
 ;; ## See Also
 ;;
 ;; - [Datasets](./plotje_book.datasets.html#datasets-and-plotje) -- where
-;;   a column's Tablecloth datatype comes from, and what a dataset is
+;;   a column's tech.ml.dataset column dtype comes from, and what a dataset is
 ;; - [Core Concepts](./plotje_book.core_concepts.html#mappings-and-layers)
 ;;   -- what a mapping is, and how a column reaches an aesthetic
-;; - [Inference Rules](./plotje_book.inference_rules.html#column-types) --
-;;   how the column types, once read, choose the scales, the grouping
+;; - [Inference Rules](./plotje_book.inference_rules.html#plotje-column-types) --
+;;   how the Plotje column types, once read, choose the scales, the grouping
 ;;   and the layer type
 ;; - [Layer Types](./plotje_book.layer_types.html) -- the mark, stat and
 ;;   position of each layer type, and the keys it accepts

@@ -326,7 +326,7 @@ graph LR
 
 ;; **Nothing names a mark at all.** When no `lay-*` function has chosen a
 ;; layer type -- a bare `pj/pose`, or raw data handed straight to `pj/plot`
-;; -- both mark and stat are inferred from the column types:
+;; -- both mark and stat are inferred from the Plotje column types:
 
 {"categorical x, numerical y" (mark-and-stat (-> (rdatasets/datasets-iris)
                                                  (pj/pose :species :sepal-width)))
@@ -411,7 +411,7 @@ graph LR
 ;; A stat is handed one layer, as a map, holding the rows of one panel:
 ;; under a facet the stat runs once per panel, so a running total or a
 ;; rank starts again in each panel. The map is not the draft layer
-;; `pj/draft` returns: planning first infers the column types, resolves each
+;; `pj/draft` returns: planning first infers the Plotje column types, resolves each
 ;; aesthetic to either a column name or a fixed value, and works out the
 ;; grouping, so that a stat can read those decisions instead of repeating
 ;; them. `resolve/resolve-draft-layer` is the step that makes them, and a

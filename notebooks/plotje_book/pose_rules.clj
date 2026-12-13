@@ -621,17 +621,17 @@ composite-pose
 ;; its own `:mapping` carries the columns the call named. It is drawn in
 ;; **every cell that fits it**; where no cell fits it, Rule LP3 applies.
 ;;
-;; Each cell has at most one column on `:x` and one on `:y`. The cell's
-;; column on an axis is the column the cell's mapping names there, after
-;; the mappings above the cell are merged in. Where that mapping names
-;; none, it is the column of the cell's first layer that names one on
-;; that axis. Other layers of the cell may draw other columns on the
-;; same panel, but they do not count here.
+;; A cell's columns on an axis are the columns the cell's mapping names
+;; there, after the mappings above the cell are merged in: one column,
+;; or the columns of a series. Where that mapping names none, they are
+;; the columns the cell's layers name on that axis -- one, or several
+;; where the layers draw a series or several one-column layers.
 ;;
 ;; A cell fits a layer when both of these hold:
 ;;
-;; - On each axis where the layer names a column, the cell's column is
-;;   the same one, or the cell has none.
+;; - On each axis where the layer names a column, that column is one of
+;;   the cell's columns, or the cell has none there. On an axis where
+;;   the layer is written with `nil`, the cell has no column.
 ;; - Counting the cell's columns and the layer's together, one per axis,
 ;;   gives a number the layer type draws: one for a histogram, density
 ;;   or rug, two for a scatter, line or smooth, and either for a bar.
@@ -666,6 +666,50 @@ composite-pose
                                    first
                                    :layers))
                   (:sub-plots (pj/plan pose))))))])
+
+;; A cell whose layers draw several columns on an axis fits a layer
+;; naming any one of them. Here the first cell's line draws `:sepal-width`
+;; and `:petal-width` as a series, so the points naming `:petal-width`
+;; are drawn in that cell only:
+
+(-> (pj/arrange [(pj/lay-line iris :sepal-length [:sepal-width :petal-width])
+                 (pj/lay-line iris :sepal-length :petal-length)])
+    (pj/lay-point :sepal-length :petal-width))
+
+(kind/test-last
+ [(fn [pose]
+    ;; Drawn under the cell's own line, as a layer added at the root is.
+    (= [[:point :line] [:line]]
+       (mapv #(mapv :mark (-> %
+                              :plan
+                              :panels
+                              first
+                              :layers))
+             (:sub-plots (pj/plan pose)))))])
+
+;; A layer written with `nil` on an axis is kept out of the cells that
+;; draw a column on that axis. Here the bar written with `{:y nil}` is
+;; drawn in the cell of `:class` alone, and the cell of `:class` and
+;; `:hwy` draws the boxplot its columns choose. Written without `:y`,
+;; the bar would fit both cells, since a bar draws one column or two:
+
+(-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
+                 (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
+    (pj/lay-bar {:x :class :y nil}))
+
+(kind/test-last
+ [(fn [pose]
+    (let [marks (fn [p] (mapv #(mapv :mark (-> %
+                                               :plan
+                                               :panels
+                                               first
+                                               :layers))
+                              (:sub-plots (pj/plan p))))]
+      (and (= [[:rect] [:boxplot]] (marks pose))
+           (= [[:rect] [:rect]]
+              (marks (-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
+                                      (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
+                         (pj/lay-bar {:x :class})))))))])
 
 ;; Cells that split the data with `:where` all draw the pose's columns,
 ;; so a layer naming those columns is drawn in every cell, as it is
@@ -1440,6 +1484,30 @@ s2-tree
                     pj/svg-summary
                     :points))))])
 
+;; A series reaches a layer only on an aesthetic the layer reads. A
+;; histogram computes its own `:y`, so beside a series on `:y` it counts
+;; each row once, as it does beside a one-column layer:
+
+(-> iris
+    (pj/lay-point :sepal-length [:sepal-width :petal-width])
+    pj/lay-histogram)
+
+(kind/test-last
+ [(fn [v]
+    ;; The count axis covers what a histogram of the column alone
+    ;; covers, not twice the counts.
+    (= (-> iris
+           (pj/lay-histogram :sepal-length)
+           pj/plan
+           :panels
+           first
+           :y-domain)
+       (-> v
+           pj/plan
+           :panels
+           first
+           :y-domain)))])
+
 ;; [Series](./plotje_book.series.html#other-layers-beside-a-series)
 ;; shows what the other layers can read.
 
@@ -2122,9 +2190,9 @@ l4-shared
 ;; ## What's Next
 ;;
 ;; - [**Column Types**](./plotje_book.column_types.html) -- the three
-;;   types a column can have, and what each decides about the axis
+;;   Plotje column types a column can have, and what each decides about the axis
 ;; - [**Inference Rules**](./plotje_book.inference_rules.html) --
-;;   how Plotje fills in defaults (column types, marks, stats,
+;;   how Plotje fills in defaults (Plotje column types, marks, stats,
 ;;   scales) when you do not specify them
 ;; - [**Layer Types**](./plotje_book.layer_types.html) -- the
 ;;   registry of mark + stat + position combinations

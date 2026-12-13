@@ -214,15 +214,16 @@
 ;; calendar dates.
 ;;
 ;; Clojure's `#inst` reader literal gives `java.util.Date` values
-;; instead. tech.ml.dataset stores them with the datatype `:object`,
-;; which it gives values it has no type for, and Plotje draws an
+;; instead. tech.ml.dataset stores them with the tech.ml.dataset column
+;; dtype `:object`, which it gives values it has no other dtype for, and
+;; Plotje draws an
 ;; `:object` column as categories, with a warning that names the
 ;; conversion. Convert `#inst` dates to `Instant` as you write them,
 ;; with `(mapv #(.toInstant %) ...)`, or convert a column of a dataset
 ;; with `(tc/map-columns ds :date [:date] #(.toInstant %))`. The
 ;; examples in this book write dates the first way.
-;; [Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)
-;; lists the datatype of each kind of value.
+;; [Column Types](./plotje_book.column_types.html#how-the-tech.ml.dataset-column-dtype-decides-the-plotje-column-type)
+;; lists the tech.ml.dataset column dtype of each kind of value.
 
 (def temp-pose
   (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"

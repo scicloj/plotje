@@ -21,7 +21,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__117210#] (dissoc p1__117210# :data))))
+    (partial mapv (fn* [p1__83823#] (dissoc p1__83823# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -41,7 +41,7 @@
   cells
   [pose]
   (filterv
-   (fn* [p1__117211#] (not (contains? p1__117211# :poses)))
+   (fn* [p1__83824#] (not (contains? p1__83824# :poses)))
    (rest (tree-seq :poses :poses pose)))))
 
 
@@ -487,7 +487,7 @@
      (=
       [2 2]
       (mapv
-       (fn* [p1__117212#] (count (:poses p1__117212#)))
+       (fn* [p1__83825#] (count (:poses p1__83825#)))
        (:poses pose)))
      (=
       [{:x :sepal-length} {:x :sepal-width}]
@@ -523,7 +523,7 @@
       (=
        [1 1]
        (mapv
-        (fn* [p1__117213#] (count (:poses p1__117213#)))
+        (fn* [p1__83826#] (count (:poses p1__83826#)))
         (:poses one-per-row))))))
    v84_l443)))
 
@@ -652,8 +652,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__117214#]
-         (mapv :mark (-> p1__117214# :plan :panels first :layers)))
+         [p1__83827#]
+         (mapv :mark (-> p1__83827# :plan :panels first :layers)))
         (:sub-plots (pj/plan pose))))]
      (and
       (= [0 1] counts)
@@ -722,20 +722,80 @@
      (= 2 (count (cells pose)))
      (= [:point :smooth] (mapv :layer-type (:layers pose)))
      (every?
-      (fn* [p1__117215#] (empty? (:layers p1__117215#)))
+      (fn* [p1__83828#] (empty? (:layers p1__83828#)))
       (cells pose))
      (=
       [[:point :line] [:point]]
       (mapv
        (fn*
-        [p1__117216#]
-        (mapv :mark (-> p1__117216# :plan :panels first :layers)))
+        [p1__83829#]
+        (mapv :mark (-> p1__83829# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
    v103_l652)))
 
 
 (def
- v106_l674
+ v106_l675
+ (->
+  (pj/arrange
+   [(pj/lay-line iris :sepal-length [:sepal-width :petal-width])
+    (pj/lay-line iris :sepal-length :petal-length)])
+  (pj/lay-point :sepal-length :petal-width)))
+
+
+(deftest
+ t107_l679
+ (is
+  ((fn
+    [pose]
+    (=
+     [[:point :line] [:line]]
+     (mapv
+      (fn*
+       [p1__83830#]
+       (mapv :mark (-> p1__83830# :plan :panels first :layers)))
+      (:sub-plots (pj/plan pose)))))
+   v106_l675)))
+
+
+(def
+ v109_l696
+ (->
+  (pj/arrange
+   [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
+    (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
+  (pj/lay-bar {:x :class, :y nil})))
+
+
+(deftest
+ t110_l700
+ (is
+  ((fn
+    [pose]
+    (let
+     [marks
+      (fn
+       [p]
+       (mapv
+        (fn*
+         [p1__83831#]
+         (mapv :mark (-> p1__83831# :plan :panels first :layers)))
+        (:sub-plots (pj/plan p))))]
+     (and
+      (= [[:rect] [:boxplot]] (marks pose))
+      (=
+       [[:rect] [:rect]]
+       (marks
+        (->
+         (pj/arrange
+          [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
+           (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
+         (pj/lay-bar {:x :class})))))))
+   v109_l696)))
+
+
+(def
+ v112_l718
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -748,7 +808,7 @@
 
 
 (deftest
- t107_l682
+ t113_l726
  (is
   ((fn
     [pose]
@@ -765,11 +825,11 @@
         pj/lay-point
         (pj/lay-smooth :sepal-length :sepal-width)
         (pj/facet :species))))))
-   v106_l674)))
+   v112_l718)))
 
 
 (def
- v109_l699
+ v115_l743
  (->
   iris
   (pj/pose {:x :petal-length})
@@ -778,7 +838,7 @@
 
 
 (deftest
- t110_l704
+ t116_l748
  (is
   ((fn
     [pose]
@@ -787,11 +847,11 @@
       {:panels 2, :lines 1}
       (select-keys (pj/svg-summary pose) [:panels :lines]))
      (= "" (with-out-str (pj/plan pose)))))
-   v109_l699)))
+   v115_l743)))
 
 
 (def
- v112_l714
+ v118_l758
  (->
   (pj/arrange
    [(pj/lay-point iris :sepal-length :sepal-width)
@@ -800,7 +860,7 @@
 
 
 (deftest
- t113_l718
+ t119_l762
  (is
   ((fn
     [pose]
@@ -810,17 +870,17 @@
       [[:point] [:line :point]]
       (mapv
        (fn*
-        [p1__117217#]
-        (mapv :mark (-> p1__117217# :plan :panels first :layers)))
+        [p1__83832#]
+        (mapv :mark (-> p1__83832# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 300, :lines 1}
       (select-keys (pj/svg-summary pose) [:panels :points :lines]))))
-   v112_l714)))
+   v118_l758)))
 
 
 (def
- v115_l738
+ v121_l782
  (->
   iris
   (pj/arrange
@@ -831,7 +891,7 @@
 
 
 (deftest
- t116_l744
+ t122_l788
  (is
   ((fn
     [pose]
@@ -840,18 +900,18 @@
       [[:point :line] [:point]]
       (mapv
        (fn*
-        [p1__117218#]
-        (mapv :mark (-> p1__117218# :plan :panels first :layers)))
+        [p1__83833#]
+        (mapv :mark (-> p1__83833# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 300, :lines 1}
       (select-keys (pj/svg-summary pose) [:panels :points :lines]))
      (= "" (with-out-str (pj/plan pose)))))
-   v115_l738)))
+   v121_l782)))
 
 
 (def
- v118_l770
+ v124_l814
  (->
   iris
   (pj/arrange
@@ -862,7 +922,7 @@
 
 
 (deftest
- t119_l775
+ t125_l819
  (is
   ((fn
     [pose]
@@ -876,17 +936,17 @@
       [[:point :point] [:point :point]]
       (mapv
        (fn*
-        [p1__117219#]
-        (mapv :mark (-> p1__117219# :plan :panels first :layers)))
+        [p1__83834#]
+        (mapv :mark (-> p1__83834# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 600}
       (select-keys (pj/svg-summary pose) [:panels :points]))))
-   v118_l770)))
+   v124_l814)))
 
 
 (def
- v121_l796
+ v127_l840
  (->
   iris
   (pj/arrange
@@ -897,7 +957,7 @@
 
 
 (deftest
- t122_l801
+ t128_l845
  (is
   ((fn
     [pose]
@@ -906,8 +966,8 @@
       [[:point :bar] [:point :bar]]
       (mapv
        (fn*
-        [p1__117220#]
-        (mapv :mark (-> p1__117220# :plan :panels first :layers)))
+        [p1__83835#]
+        (mapv :mark (-> p1__83835# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       2
@@ -915,11 +975,11 @@
        (re-seq
         #"Note: the layers of this pose share one panel"
         (with-out-str (pj/plan pose)))))))
-   v121_l796)))
+   v127_l840)))
 
 
 (def
- v124_l822
+ v130_l866
  (try
   (pj/plan
    (->
@@ -932,7 +992,7 @@
 
 
 (deftest
- t125_l829
+ t131_l873
  (is
   ((fn
     [msg]
@@ -964,11 +1024,11 @@
          (pj/lay-point :sepal-length :petal-length)))
        ""
        (catch clojure.lang.ExceptionInfo e (ex-message e))))))
-   v124_l822)))
+   v130_l866)))
 
 
 (def
- v127_l853
+ v133_l897
  (->
   (pj/arrange
    [(pj/lay-point iris :sepal-length :sepal-width)
@@ -977,7 +1037,7 @@
 
 
 (deftest
- t128_l857
+ t134_l901
  (is
   ((fn
     [pose]
@@ -987,11 +1047,11 @@
       {:panels 2, :points 300, :lines 2}
       (select-keys (pj/svg-summary pose) [:panels :points :lines]))
      (not (some #{"no data"} (:texts (pj/svg-summary pose))))))
-   v127_l853)))
+   v133_l897)))
 
 
 (def
- v130_l869
+ v136_l913
  (->
   iris
   (pj/arrange
@@ -1002,7 +1062,7 @@
 
 
 (deftest
- t131_l874
+ t137_l918
  (is
   ((fn
     [pose]
@@ -1011,20 +1071,20 @@
      (=
       [3]
       (mapv
-       (fn* [p1__117221#] (count (:poses p1__117221#)))
+       (fn* [p1__83836#] (count (:poses p1__83836#)))
        (:poses pose)))
      (=
       [[:point] [:point] [:point :line]]
       (mapv
        (fn*
-        [p1__117222#]
-        (mapv :mark (-> p1__117222# :plan :panels first :layers)))
+        [p1__83837#]
+        (mapv :mark (-> p1__83837# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
-   v130_l869)))
+   v136_l913)))
 
 
 (def
- v133_l894
+ v139_l938
  (let
   [via-facet
    (->
@@ -1051,7 +1111,7 @@
 
 
 (deftest
- t134_l909
+ t140_l953
  (is
   ((fn
     [m]
@@ -1059,25 +1119,25 @@
      (= (:via-facet-drawn m) (:via-arrange-drawn m))
      (= :leaf (:via-facet-shape m))
      (= :composite (:via-arrange-shape m))))
-   v133_l894)))
+   v139_l938)))
 
 
-(def v136_l923 (def tiny {:a [1 2 3 4 5], :b [2 4 3 5 4]}))
+(def v142_l967 (def tiny {:a [1 2 3 4 5], :b [2 4 3 5 4]}))
 
 
-(def v137_l927 (-> tiny (pj/lay-point :a :b)))
-
-
-(deftest
- t138_l930
- (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v137_l927)))
-
-
-(def v140_l937 (-> tiny (pj/pose :a :b) pj/lay-point pose-summary))
+(def v143_l971 (-> tiny (pj/lay-point :a :b)))
 
 
 (deftest
- t141_l942
+ t144_l974
+ (is ((fn [v] (= 5 (:points (pj/svg-summary v)))) v143_l971)))
+
+
+(def v146_l981 (-> tiny (pj/pose :a :b) pj/lay-point pose-summary))
+
+
+(deftest
+ t147_l986
  (is
   ((fn
     [pose]
@@ -1085,14 +1145,14 @@
      (= {:x :a, :y :b} (:mapping pose))
      (= 1 (count (:layers pose)))
      (not (contains? pose :poses))))
-   v140_l937)))
+   v146_l981)))
 
 
-(def v143_l953 (pj/lay-point nil :a :b))
+(def v149_l997 (pj/lay-point nil :a :b))
 
 
 (deftest
- t144_l955
+ t150_l999
  (is
   ((fn
     [pose]
@@ -1100,11 +1160,11 @@
      (nil? (:data pose))
      (= [{:x :a, :y :b}] (mapv :mapping (:layers pose)))
      (= 5 (:points (pj/svg-summary (pj/with-data pose tiny))))))
-   v143_l953)))
+   v149_l997)))
 
 
 (def
- v146_l973
+ v152_l1017
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1113,7 +1173,7 @@
 
 
 (deftest
- t147_l978
+ t153_l1022
  (is
   ((fn
     [v]
@@ -1132,11 +1192,11 @@
       (empty? axis-titles)
       (some #{"sepal length, petal length"} (:texts s))
       (some #{"sepal width, petal width"} (:texts s)))))
-   v146_l973)))
+   v152_l1017)))
 
 
 (def
- v149_l1000
+ v155_l1044
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1146,7 +1206,7 @@
 
 
 (deftest
- t150_l1006
+ t156_l1050
  (is
   ((fn
     [pose]
@@ -1157,11 +1217,11 @@
       [{:color "#377eb8", :x :sepal-length, :y :sepal-width}
        {:color "#e6550d", :x :petal-length, :y :petal-width}]
       (mapv :mapping (:layers pose)))))
-   v149_l1000)))
+   v155_l1044)))
 
 
 (def
- v152_l1017
+ v158_l1061
  (->
   iris
   (pj/arrange
@@ -1173,18 +1233,18 @@
 
 
 (deftest
- t153_l1023
+ t159_l1067
  (is
   ((fn
     [v]
     (=
      {:panels 2, :points 600}
      (select-keys (pj/svg-summary v) [:panels :points])))
-   v152_l1017)))
+   v158_l1061)))
 
 
 (def
- v155_l1035
+ v161_l1079
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1192,7 +1252,7 @@
 
 
 (deftest
- t156_l1039
+ t162_l1083
  (is
   ((fn
     [fr]
@@ -1208,11 +1268,11 @@
      (re-find
       #"a pose maps :x to :sepal-length, and every layer drawn on it names its own :x, so :sepal-length is not drawn"
       (with-out-str (pj/plan fr)))))
-   v155_l1035)))
+   v161_l1079)))
 
 
 (def
- v158_l1063
+ v164_l1107
  (->
   {:time [1 2 3 4 5], :linear [1 2 3 4 5], :squared [1 4 9 16 25]}
   (pj/pose :time)
@@ -1221,7 +1281,7 @@
 
 
 (deftest
- t159_l1068
+ t165_l1112
  (is
   ((fn
     [pose]
@@ -1230,11 +1290,11 @@
      (= [{:y :linear} {:y :squared}] (mapv :mapping (:layers pose)))
      (= 1 (:panels (pj/svg-summary pose)))
      (some #{"linear, squared"} (:texts (pj/svg-summary pose)))))
-   v158_l1063)))
+   v164_l1107)))
 
 
 (def
- v161_l1079
+ v167_l1123
  (->
   {:time [1 2 3 4 5], :linear [1 2 3 4 5], :squared [1 4 9 16 25]}
   (pj/lay-point :time :linear)
@@ -1242,7 +1302,7 @@
 
 
 (deftest
- t162_l1083
+ t168_l1127
  (is
   ((fn
     [pose]
@@ -1257,11 +1317,11 @@
       (= :text (:mark text-layer))
       (= [2] (vec (:xs group)))
       (= [4] (vec (:ys group))))))
-   v161_l1079)))
+   v167_l1123)))
 
 
 (def
- v164_l1105
+ v170_l1149
  (try
   (->
    iris
@@ -1271,7 +1331,7 @@
 
 
 (deftest
- t165_l1112
+ t171_l1156
  (is
   ((fn
     [msg]
@@ -1288,11 +1348,11 @@
         nil
         (catch clojure.lang.ExceptionInfo e (ex-message e)))]
       (and m (re-find #"pj/facet" m) (re-find #"pj/arrange" m)))))
-   v164_l1105)))
+   v170_l1149)))
 
 
 (def
- v167_l1133
+ v173_l1177
  (->
   iris
   (pj/lay-point :sepal-length :sepal-width)
@@ -1301,7 +1361,7 @@
 
 
 (deftest
- t168_l1138
+ t174_l1182
  (is
   ((fn
     [v]
@@ -1310,11 +1370,11 @@
       [:sepal-length :petal-width]
       [:sepal-length :sepal-width]]
      (mapv (juxt :x :y) (:layers (pj/draft v)))))
-   v167_l1133)))
+   v173_l1177)))
 
 
 (def
- v170_l1148
+ v176_l1192
  (->
   iris
   (pj/lay-point :sepal-length :sepal-width)
@@ -1322,18 +1382,18 @@
 
 
 (deftest
- t171_l1152
+ t177_l1196
  (is
   ((fn
     [v]
     (=
      {:mark :rug, :x :petal-length}
      (-> v pj/draft :layers second (select-keys [:mark :x :y]))))
-   v170_l1148)))
+   v176_l1192)))
 
 
 (def
- v173_l1174
+ v179_l1218
  (try
   (->
    iris
@@ -1343,7 +1403,7 @@
 
 
 (deftest
- t174_l1181
+ t180_l1225
  (is
   ((fn
     [msg]
@@ -1363,11 +1423,11 @@
         (pj/plan in-mapping)
         ""
         (catch Exception e (ex-message e)))))))
-   v173_l1174)))
+   v179_l1218)))
 
 
 (def
- v176_l1198
+ v182_l1242
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1375,7 +1435,7 @@
 
 
 (deftest
- t177_l1203
+ t183_l1247
  (is
   ((fn
     [fr]
@@ -1385,11 +1445,11 @@
      (=
       {:panels 1, :points 3}
       (select-keys (pj/svg-summary fr) [:panels :points]))))
-   v176_l1198)))
+   v182_l1242)))
 
 
 (def
- v179_l1231
+ v185_l1275
  (->
   (tc/dataset
    {:height [1 2 3], :weight [4 5 6], :species ["a" "b" "a"]})
@@ -1397,12 +1457,12 @@
 
 
 (deftest
- t180_l1234
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v179_l1231)))
+ t186_l1278
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v185_l1275)))
 
 
 (def
- v182_l1241
+ v188_l1285
  (->
   {:a [1 2], :b [3 4], :c [5 6], :d [7 8]}
   pj/lay-point
@@ -1410,30 +1470,30 @@
 
 
 (deftest
- t183_l1245
- (is ((fn [v] (= 2 (:points (pj/svg-summary v)))) v182_l1241)))
+ t189_l1289
+ (is ((fn [v] (= 2 (:points (pj/svg-summary v)))) v188_l1285)))
 
 
 (def
- v185_l1251
+ v191_l1295
  (try
   (-> {:a [1 2], :b [3 4], :c [5 6], :d [7 8]} pj/lay-point pj/plan)
   (catch Exception e (ex-message e))))
 
 
 (deftest
- t186_l1258
+ t192_l1302
  (is
   ((fn
     [msg]
     (and
      (re-find #"this layer has no column on :x or :y" msg)
      (re-find #"Available columns: \[:a :b :c :d\]" msg)))
-   v185_l1251)))
+   v191_l1295)))
 
 
 (def
- v188_l1287
+ v194_l1331
  (def
   s1-composite
   (pj/pose
@@ -1446,11 +1506,11 @@
     :data iris})))
 
 
-(def v189_l1296 s1-composite)
+(def v195_l1340 s1-composite)
 
 
 (deftest
- t190_l1298
+ t196_l1342
  (is
   ((fn
     [pose]
@@ -1462,11 +1522,11 @@
      (every?
       (fn [pp] (= 3 (count (:groups (first (:layers (first pp)))))))
       panels)))
-   v189_l1296)))
+   v195_l1340)))
 
 
 (def
- v192_l1310
+ v198_l1354
  (def
   s1-siblings
   (pj/pose
@@ -1478,11 +1538,11 @@
     :data iris})))
 
 
-(def v193_l1318 s1-siblings)
+(def v199_l1362 s1-siblings)
 
 
 (deftest
- t194_l1320
+ t200_l1364
  (is
   ((fn
     [pose]
@@ -1492,9 +1552,9 @@
       panel-groups
       (mapv
        (fn*
-        [p1__117223#]
+        [p1__83838#]
         (->
-         p1__117223#
+         p1__83838#
          :plan
          :panels
          first
@@ -1504,11 +1564,11 @@
          count))
        sub-plots)]
      (= [1 3] panel-groups)))
-   v193_l1318)))
+   v199_l1362)))
 
 
 (def
- v196_l1343
+ v202_l1387
  (def
   s2-tree
   (pj/pose
@@ -1521,11 +1581,11 @@
     :data iris})))
 
 
-(def v197_l1352 s2-tree)
+(def v203_l1396 s2-tree)
 
 
 (deftest
- t198_l1354
+ t204_l1398
  (is
   ((fn
     [pose]
@@ -1549,11 +1609,11 @@
          count))
        sub-plots)]
      (= [150 3] counts)))
-   v197_l1352)))
+   v203_l1396)))
 
 
 (def
- v200_l1379
+ v206_l1423
  (->
   iris
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -1562,18 +1622,18 @@
 
 
 (deftest
- t201_l1384
+ t207_l1428
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:lines s)))))
-   v200_l1379)))
+   v206_l1423)))
 
 
 (def
- v203_l1398
+ v209_l1442
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1582,18 +1642,18 @@
 
 
 (deftest
- t204_l1403
+ t210_l1447
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (= 1 (:lines s)))))
-   v203_l1398)))
+   v209_l1442)))
 
 
 (def
- v206_l1420
+ v212_l1464
  (->
   iris
   (pj/lay-line :sepal-length [:sepal-width :petal-width])
@@ -1601,7 +1661,7 @@
 
 
 (deftest
- t207_l1424
+ t213_l1468
  (is
   ((fn
     [v]
@@ -1616,11 +1676,36 @@
        pj/lay-point
        pj/svg-summary
        :points))))
-   v206_l1420)))
+   v212_l1464)))
 
 
 (def
- v209_l1460
+ v215_l1491
+ (->
+  iris
+  (pj/lay-point :sepal-length [:sepal-width :petal-width])
+  pj/lay-histogram))
+
+
+(deftest
+ t216_l1495
+ (is
+  ((fn
+    [v]
+    (=
+     (->
+      iris
+      (pj/lay-histogram :sepal-length)
+      pj/plan
+      :panels
+      first
+      :y-domain)
+     (-> v pj/plan :panels first :y-domain)))
+   v215_l1491)))
+
+
+(def
+ v218_l1528
  (->
   iris
   (pj/pose
@@ -1631,7 +1716,7 @@
 
 
 (deftest
- t210_l1466
+ t219_l1534
  (is
   ((fn
     [v]
@@ -1650,11 +1735,11 @@
       (+
        (cell-points {:species "versicolor"})
        (cell-points {:species "setosa", :petal-width 0.2})))))
-   v209_l1460)))
+   v218_l1528)))
 
 
 (def
- v212_l1480
+ v221_l1548
  (->
   iris
   (pj/pose
@@ -1664,12 +1749,12 @@
 
 
 (deftest
- t213_l1485
- (is ((fn [v] (= {:species "versicolor"} (:where v))) v212_l1480)))
+ t222_l1553
+ (is ((fn [v] (= {:species "versicolor"} (:where v))) v221_l1548)))
 
 
 (def
- v215_l1498
+ v224_l1566
  (->
   iris
   (pj/pose {})
@@ -1679,14 +1764,14 @@
 
 
 (deftest
- t216_l1504
+ t225_l1572
  (is
   ((fn [v] (= {:type :log} (-> v pj/plan :panels first :x-scale)))
-   v215_l1498)))
+   v224_l1566)))
 
 
 (def
- v218_l1527
+ v227_l1595
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1695,12 +1780,12 @@
 
 
 (deftest
- t219_l1532
- (is ((fn [pose] (= "Iris" (get-in pose [:opts :title]))) v218_l1527)))
+ t228_l1600
+ (is ((fn [pose] (= "Iris" (get-in pose [:opts :title]))) v227_l1595)))
 
 
 (def
- v221_l1537
+ v230_l1605
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1710,18 +1795,18 @@
 
 
 (deftest
- t222_l1543
+ t231_l1611
  (is
   ((fn
     [pose]
     (and
      (= "Two" (get-in pose [:opts :title]))
      (= "Sub" (get-in pose [:opts :subtitle]))))
-   v221_l1537)))
+   v230_l1605)))
 
 
 (def
- v224_l1562
+ v233_l1630
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1731,18 +1816,18 @@
 
 
 (deftest
- t225_l1568
+ t234_l1636
  (is
   ((fn
     [pose]
     (and
      (= {:type :log} (get-in pose [:mapping :x :scale]))
      (= :flip (get-in pose [:opts :coord]))))
-   v224_l1562)))
+   v233_l1630)))
 
 
 (def
- v227_l1578
+ v236_l1646
  (->
   iris
   (pj/pose :sepal-length :sepal-width {:size :petal-length})
@@ -1751,18 +1836,18 @@
 
 
 (deftest
- t228_l1583
+ t237_l1651
  (is
   ((fn
     [pose]
     (=
      {:from :petal-length, :scale {:type :log}}
      (get-in pose [:mapping :size])))
-   v227_l1578)))
+   v236_l1646)))
 
 
 (def
- v230_l1591
+ v239_l1659
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1771,7 +1856,7 @@
 
 
 (deftest
- t231_l1596
+ t240_l1664
  (is
   ((fn
     [pose]
@@ -1780,11 +1865,11 @@
      (=
       {:type :log}
       (-> pose pj/plan :panels first :layers first :size-scale))))
-   v230_l1591)))
+   v239_l1659)))
 
 
 (def
- v233_l1618
+ v242_l1686
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1793,13 +1878,13 @@
 
 
 (deftest
- t234_l1623
+ t243_l1691
  (is
-  ((fn [pose] (= :species (get-in pose [:mapping :col]))) v233_l1618)))
+  ((fn [pose] (= :species (get-in pose [:mapping :col]))) v242_l1686)))
 
 
 (def
- v236_l1630
+ v245_l1698
  (->
   (rdatasets/reshape2-tips)
   (pj/pose :total-bill :tip)
@@ -1808,7 +1893,7 @@
 
 
 (deftest
- t237_l1635
+ t246_l1703
  (is
   ((fn
     [pose]
@@ -1816,11 +1901,11 @@
      (= :smoker (get-in pose [:mapping :col]))
      (= :sex (get-in pose [:mapping :row]))
      (= 4 (:panels (pj/svg-summary pose)))))
-   v236_l1630)))
+   v245_l1698)))
 
 
 (def
- v239_l1645
+ v248_l1713
  (->
   iris
   (pj/pose {:x :sepal-length})
@@ -1831,7 +1916,7 @@
 
 
 (deftest
- t240_l1652
+ t249_l1720
  (is
   ((fn
     [m]
@@ -1839,11 +1924,11 @@
      {:mapping {:x :sepal-length, :col :species},
       :facet {:y [:sepal-width :petal-width]}}
      m))
-   v239_l1645)))
+   v248_l1713)))
 
 
 (def
- v242_l1662
+ v251_l1730
  (->
   (pj/arrange
    [(pj/pose iris :sepal-length :sepal-width)
@@ -1853,12 +1938,12 @@
 
 
 (deftest
- t243_l1667
- (is ((fn [pose] (= 6 (:panels (pj/svg-summary pose)))) v242_l1662)))
+ t252_l1735
+ (is ((fn [pose] (= 6 (:panels (pj/svg-summary pose)))) v251_l1730)))
 
 
 (def
- v244_l1670
+ v253_l1738
  (->
   (pj/arrange
    [(-> (pj/pose iris :sepal-length :sepal-width) (pj/facet :species))
@@ -1867,12 +1952,12 @@
 
 
 (deftest
- t245_l1675
- (is ((fn [pose] (= 4 (:panels (pj/svg-summary pose)))) v244_l1670)))
+ t254_l1743
+ (is ((fn [pose] (= 4 (:panels (pj/svg-summary pose)))) v253_l1738)))
 
 
 (def
- v247_l1685
+ v256_l1753
  (->
   iris
   (pj/pose {:x :sepal-length})
@@ -1882,7 +1967,7 @@
 
 
 (deftest
- t248_l1691
+ t257_l1759
  (is
   ((fn
     [pose]
@@ -1890,11 +1975,11 @@
      (= {:y [:sepal-width :petal-width]} (:facet pose))
      (nil? (get-in pose [:mapping :col]))
      (= 2 (:panels (pj/svg-summary pose)))))
-   v247_l1685)))
+   v256_l1753)))
 
 
 (def
- v250_l1711
+ v259_l1779
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1903,7 +1988,7 @@
 
 
 (deftest
- t251_l1716
+ t260_l1784
  (is
   ((fn
     [pose]
@@ -1913,15 +1998,15 @@
       rule
       (some
        (fn*
-        [p1__117224#]
-        (when (= :rule-h (:layer-type p1__117224#)) p1__117224#))
+        [p1__83839#]
+        (when (= :rule-h (:layer-type p1__83839#)) p1__83839#))
        layers)]
      (and (some? rule) (= 3.0 (get-in rule [:mapping :y-intercept])))))
-   v250_l1711)))
+   v259_l1779)))
 
 
 (def
- v253_l1726
+ v262_l1794
  (->
   iris
   (pj/arrange
@@ -1931,7 +2016,7 @@
 
 
 (deftest
- t254_l1730
+ t263_l1798
  (is
   ((fn
     [pose]
@@ -1942,14 +2027,14 @@
       [[:rule-h] [:point]]
       (mapv
        (fn*
-        [p1__117225#]
-        (mapv :mark (-> p1__117225# :plan :panels first :layers)))
+        [p1__83840#]
+        (mapv :mark (-> p1__83840# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
-   v253_l1726)))
+   v262_l1794)))
 
 
 (def
- v256_l1748
+ v265_l1816
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1958,15 +2043,15 @@
 
 
 (deftest
- t257_l1753
+ t266_l1821
  (is
   ((fn
     [pose]
     (let
      [y-domain
       (fn*
-       [p1__117226#]
-       (-> p1__117226# pj/plan :panels first :y-domain))
+       [p1__83841#]
+       (-> p1__83841# pj/plan :panels first :y-domain))
       points
       (-> iris (pj/pose :sepal-length :sepal-width) pj/lay-point)]
      (and
@@ -1975,11 +2060,11 @@
       (re-find
        #"pj/lay-rule-h names :petal-length on :x and :petal-width on :y, columns the panel does not draw, so they are not read"
        (with-out-str (pj/plan pose))))))
-   v256_l1748)))
+   v265_l1816)))
 
 
 (def
- v259_l1776
+ v268_l1844
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -1989,16 +2074,16 @@
 
 
 (deftest
- t260_l1782
+ t269_l1850
  (is
   ((fn
     [pose]
     (= {:bg "#FFFFFF", :grid "#DDDDDD"} (get-in pose [:opts :theme])))
-   v259_l1776)))
+   v268_l1844)))
 
 
 (def
- v262_l1787
+ v271_l1855
  (->
   iris
   (pj/arrange
@@ -2011,14 +2096,14 @@
 
 
 (deftest
- t263_l1794
+ t272_l1862
  (is
   ((fn [v] (not (re-find #"rgb\(232,232,232\)" (str (pj/plot v)))))
-   v262_l1787)))
+   v271_l1855)))
 
 
 (def
- v265_l1815
+ v274_l1883
  (->
   iris
   (pj/arrange
@@ -2029,7 +2114,7 @@
 
 
 (deftest
- t266_l1824
+ t275_l1892
  (is
   ((fn
     [pose]
@@ -2039,15 +2124,15 @@
       panel-layer-counts
       (mapv
        (fn*
-        [p1__117227#]
-        (-> p1__117227# :plan :panels first :layers count))
+        [p1__83842#]
+        (-> p1__83842# :plan :panels first :layers count))
        (:sub-plots plan))]
      (= [2 1] panel-layer-counts)))
-   v265_l1815)))
+   v274_l1883)))
 
 
 (def
- v268_l1845
+ v277_l1913
  (->
   iris
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -2055,7 +2140,7 @@
 
 
 (deftest
- t269_l1849
+ t278_l1917
  (is
   ((fn
     [_]
@@ -2078,11 +2163,11 @@
         (= :species (:color d))
         (= :point (:mark d))
         (= 150 (tc/row-count (:data d))))))))
-   v268_l1845)))
+   v277_l1913)))
 
 
 (def
- v271_l1882
+ v280_l1950
  (->
   iris
   (pj/arrange
@@ -2092,7 +2177,7 @@
 
 
 (deftest
- t272_l1886
+ t281_l1954
  (is
   ((fn
     [pose]
@@ -2112,11 +2197,11 @@
       (:composite? by-columns)
       (= 2 (count (:sub-plots by-columns)))
       (empty? (:panels by-columns)))))
-   v271_l1882)))
+   v280_l1950)))
 
 
 (def
- v274_l1902
+ v283_l1970
  (->
   iris
   (pj/lay-point :sepal-length :sepal-width)
@@ -2124,16 +2209,16 @@
 
 
 (deftest
- t275_l1906
+ t284_l1974
  (is
   ((fn
     [pose]
     (and (nil? (:poses pose)) (= 1 (:panels (pj/svg-summary pose)))))
-   v274_l1902)))
+   v283_l1970)))
 
 
 (def
- v277_l1917
+ v286_l1985
  (->
   iris
   (pj/pose :sepal-length :sepal-width {:color :species})
@@ -2142,18 +2227,18 @@
 
 
 (deftest
- t278_l1922
+ t287_l1990
  (is
   ((fn
     [pose]
     (let
      [plan (pj/plan pose) panel (first (:panels plan))]
      (and (= 1 (count (:panels plan))) (= 2 (count (:layers panel))))))
-   v277_l1917)))
+   v286_l1985)))
 
 
 (def
- v280_l1938
+ v289_l2006
  (->
   iris
   (pj/pose :sepal-length :sepal-width)
@@ -2162,7 +2247,7 @@
 
 
 (deftest
- t281_l1943
+ t290_l2011
  (is
   ((fn
     [pose]
@@ -2190,11 +2275,11 @@
        (get-in
         (pj/facet mpg-pose {:y [:hwy :cty]} {:title "Faceted"})
         [:opts :title])))))
-   v280_l1938)))
+   v289_l2006)))
 
 
 (def
- v283_l1966
+ v292_l2034
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -2202,7 +2287,7 @@
 
 
 (deftest
- t284_l1970
+ t293_l2038
  (is
   ((fn
     [pose]
@@ -2210,11 +2295,11 @@
      (= {:cols 4} (:layout pose))
      (nil? (:poses pose))
      (= 7 (:panels (pj/svg-summary pose)))))
-   v283_l1966)))
+   v292_l2034)))
 
 
 (def
- v286_l1999
+ v295_l2067
  (def
   l4-shared
   (pj/arrange
@@ -2223,11 +2308,11 @@
    {:share-scales #{:x}})))
 
 
-(def v287_l2009 l4-shared)
+(def v296_l2077 l4-shared)
 
 
 (deftest
- t288_l2011
+ t297_l2079
  (is
   ((fn
     [pose]
@@ -2237,8 +2322,8 @@
        [p]
        (mapv
         (fn*
-         [p1__117228#]
-         (get-in p1__117228# [:plan :panels 0 :x-domain]))
+         [p1__83843#]
+         (get-in p1__83843# [:plan :panels 0 :x-domain]))
         (:sub-plots (pj/plan p))))
       domains
       (x-domains pose)
@@ -2249,13 +2334,13 @@
         [(->
           iris
           (tc/select-rows
-           (fn* [p1__117229#] (= "setosa" (:species p1__117229#))))
+           (fn* [p1__83844#] (= "setosa" (:species p1__83844#))))
           (pj/pose :sepal-length :sepal-width)
           pj/lay-point)
          (->
           iris
           (tc/select-rows
-           (fn* [p1__117230#] (= "virginica" (:species p1__117230#))))
+           (fn* [p1__83845#] (= "virginica" (:species p1__83845#))))
           (pj/pose :sepal-length :petal-width)
           pj/lay-point)]
         (if share {:share-scales #{:x}} {})))]
@@ -2269,8 +2354,8 @@
        =
        (mapv
         (fn*
-         [p1__117231#]
-         (get-in p1__117231# [:plan :panels 0 :y-domain]))
+         [p1__83846#]
+         (get-in p1__83846# [:plan :panels 0 :y-domain]))
         (:sub-plots
          (pj/plan
           (->
@@ -2281,29 +2366,27 @@
        =
        (mapv
         (fn*
-         [p1__117232#]
-         (get-in p1__117232# [:plan :panels 0 :y-domain]))
+         [p1__83847#]
+         (get-in p1__83847# [:plan :panels 0 :y-domain]))
         (:sub-plots
          (pj/plan
           (pj/arrange
            [(->
              iris
              (tc/select-rows
-              (fn* [p1__117233#] (= "setosa" (:species p1__117233#))))
+              (fn* [p1__83848#] (= "setosa" (:species p1__83848#))))
              (pj/lay-histogram :sepal-length))
             (->
              iris
              (tc/select-rows
-              (fn*
-               [p1__117234#]
-               (= "virginica" (:species p1__117234#))))
+              (fn* [p1__83849#] (= "virginica" (:species p1__83849#))))
              (pj/lay-histogram :sepal-length))]
            {:share-scales #{:y}}))))))))
-   v287_l2009)))
+   v296_l2077)))
 
 
 (def
- v290_l2078
+ v299_l2146
  (->
   iris
   (pj/pose {:color :species})
@@ -2313,7 +2396,7 @@
 
 
 (deftest
- t291_l2083
+ t300_l2151
  (is
   ((fn
     [pose]
@@ -2336,11 +2419,11 @@
        (re-find #"pj/pose was given pairs of columns" msg)
        (re-find #"pj/arrange" msg)
        (re-find #"pj/matrix data xs ys" msg)))))
-   v290_l2078)))
+   v299_l2146)))
 
 
 (def
- v293_l2108
+ v302_l2176
  (->
   iris
   (pj/matrix [:sepal-length :sepal-width] [:petal-length :petal-width])
@@ -2348,7 +2431,7 @@
 
 
 (deftest
- t294_l2112
+ t303_l2180
  (is
   ((fn
     [v]
@@ -2362,4 +2445,4 @@
         {:col {:x [:sepal-length :sepal-width]},
          :row {:y [:petal-length :petal-width]}})
        pj/lay-point))))
-   v293_l2108)))
+   v302_l2176)))

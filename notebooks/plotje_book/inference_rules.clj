@@ -98,10 +98,10 @@ scatter-pose
 ;; | What is inferred | Default | Override |
 ;; |:-----------------|:--------|:---------|
 ;; | Column selection | one column fills x; two fill x, y; three fill x, y, color | explicit column args in `pj/pose` or `pj/lay-*` |
-;; | Column type | dtype inspection | `:x-type`, `:y-type`, `:color-type` in a pose's or a layer's mapping |
+;; | Plotje column type | tech.ml.dataset column dtype | `:x-type`, `:y-type`, `:color-type` in a pose's or a layer's mapping |
 ;; | Aesthetic classification | the data decides: a name it carries is a column, anything else is a value | `{:color {:column "red"}}` / `{:color {:value "red"}}` |
 ;; | Grouping | categorical color column | `:group` aesthetic |
-;; | Layer type (mark + stat) | column types (see Layer Type section) | `pj/lay-point`, `pj/lay-histogram`, and the others |
+;; | Layer type (mark + stat) | Plotje column types (see Layer Type section) | `pj/lay-point`, `pj/lay-histogram`, and the others |
 ;; | Domain extent | the data's extent plus 5% padding | `(pj/scale pose :x {:domain [0 10]})` |
 ;; | Domain reach | the axis spans what the data covers | `(pj/scale pose :y {:include 0})` |
 ;; | Domain zero-anchor | bar/stacked charts include zero | `(pj/scale pose :y {:domain [5 20]})` |
@@ -119,7 +119,7 @@ scatter-pose
 ;;
 ;; The sections follow roughly the order in which a pose is resolved
 ;; into a plot -- column selection,
-;; column types, aesthetics, grouping, layer type, domains, ticks,
+;; Plotje column types, aesthetics, grouping, layer type, domains, ticks,
 ;; labels, legends, layout, coord flip -- with two cross-cutting
 ;; closing sections on how the rules combine in multi-layer plots
 ;; and a diagram of the full resolution flow.
@@ -303,21 +303,24 @@ two-col-pose
 
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
 
-;; ## Column Types
+;; ## Plotje Column Types
 ;;
-;; Once columns are selected, the next step is determining the type
-;; of each column -- **numerical**, **categorical**, or **temporal**.
+;; Once columns are selected, the next step is determining the Plotje
+;; column type of each column -- **numerical**, **categorical**, or
+;; **temporal**.
 ;; This determines the scale type, domain, tick style, and the
 ;; default mark.
 ;;
-;; The type is read from the column's datatype -- the element type
-;; tech.ml.dataset gives the column -- and from no value of it. A
+;; The Plotje column type is read from the tech.ml.dataset column dtype
+;; -- the element type tech.ml.dataset gives the column -- and from no
+;; value of it. A
 ;; column of numbers is numerical. A column of `LocalDate`,
 ;; `LocalDateTime`, `Instant` or `ZonedDateTime` values is temporal,
 ;; which is numerical with calendar-aware ticks. Text, booleans and the
-;; other datatypes are categorical.
-;; [Column Types](./plotje_book.column_types.html#how-a-datatype-decides-the-type)
-;; prints the type of every datatype, from `pj/dtype-column-types`.
+;; other tech.ml.dataset column dtypes are categorical.
+;; [Column Types](./plotje_book.column_types.html#how-the-tech.ml.dataset-column-dtype-decides-the-plotje-column-type)
+;; prints the Plotje column type of every tech.ml.dataset column dtype,
+;; from `pj/dtype-column-types`.
 ;;
 ;; A categorical column produces a band scale with string domain values.
 ;; Compare:
@@ -351,7 +354,7 @@ bar-pose
 ;; A temporal column is converted to epoch-milliseconds -- one number
 ;; per value -- before any scale is built. Clojure's `#inst` reader
 ;; literal gives `java.util.Date` values, which tech.ml.dataset stores
-;; with the datatype `:object`, drawn as categories; the examples here
+;; with the tech.ml.dataset column dtype `:object`, drawn as categories; the examples here
 ;; convert them to `Instant` as they are written, as
 ;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
 ;; shows.
@@ -777,7 +780,8 @@ numeric-color-pose
 ;; example, subject IDs in a repeated-measures study. Inference
 ;; treats numeric columns as continuous, but you want discrete
 ;; groups. Setting `:color-type :categorical` overrides this so
-;; the column is treated as categorical despite its numeric dtype.
+;; the column is treated as categorical despite its numeric
+;; tech.ml.dataset column dtype.
 
 (def study-data
   {:subject [1 1 1 2 2 2 3 3 3]
@@ -911,11 +915,11 @@ explicit-group-pose
 ;;
 ;; When you use `pj/pose` without an explicit `pj/lay-*` call,
 ;; Plotje infers the **layer type** -- a mark + stat bundle --
-;; from the column types of the referenced columns.
+;; from the Plotje column types of the referenced columns.
 ;;
 ;; ### Single-column cases
 ;;
-;; | Column type | Inferred | Mark + stat |
+;; | Plotje column type | Inferred | Mark + stat |
 ;; |:------------|:---------|:------------|
 ;; | numerical | histogram | `:bar` + `:bin` |
 ;; | temporal | histogram (over epoch-ms, with calendar-aware ticks) | `:bar` + `:bin` |
@@ -1883,7 +1887,7 @@ graph TD
   style DOM fill:#e3f2fd
 ")
 
-;; Column types and aesthetic classification are the starting points:
+;; Plotje column types and aesthetic classification are the starting points:
 ;; grouping, the layer type, the statistics, the domains and the legends
 ;; all depend on them. Statistics and
 ;; domains together set the geometry; labels, legends, and layout fill

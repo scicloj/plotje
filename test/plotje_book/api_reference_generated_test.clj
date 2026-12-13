@@ -166,7 +166,7 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__79512#] (Math/sin (* p1__79512# 0.3))) (range 30))}))
+   (map (fn* [p1__11199#] (Math/sin (* p1__11199# 0.3))) (range 30))}))
 
 
 (def v36_l148 (-> wave (pj/lay-line :x :y)))
@@ -360,7 +360,7 @@
  (->
   {:month
    (mapv
-    (fn* [p1__79513#] (.toInstant p1__79513#))
+    (fn* [p1__11200#] (.toInstant p1__11200#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"]),
@@ -405,9 +405,9 @@
     :y
     (mapv
      (fn*
-      [p1__79514#]
+      [p1__11201#]
       (+
-       (Math/sin (* p1__79514# 0.2))
+       (Math/sin (* p1__11201# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -716,13 +716,13 @@
  (->
   {:start
    (mapv
-    (fn* [p1__79515#] (.toInstant p1__79515#))
+    (fn* [p1__11202#] (.toInstant p1__11202#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"
      #inst "2024-05-01T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__79516#] (.toInstant p1__79516#))
+    (fn* [p1__11203#] (.toInstant p1__11203#))
     [#inst "2024-04-01T00:00:00.000-00:00"
      #inst "2024-06-01T00:00:00.000-00:00"
      #inst "2024-08-01T00:00:00.000-00:00"]),
@@ -830,7 +830,7 @@
  (->
   {:date
    (mapv
-    (fn* [p1__79517#] (.toInstant p1__79517#))
+    (fn* [p1__11204#] (.toInstant p1__11204#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
      #inst "2024-08-01T00:00:00.000-00:00"]),
@@ -1258,7 +1258,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__79518#] (-> p1__79518# :plan :panels first))
+       (fn* [p1__11205#] (-> p1__11205# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
@@ -1546,7 +1546,7 @@
    (:canvas f)
    boxes
    (mapv
-    (fn* [p1__79519#] (-> p1__79519# :frames :panel-box))
+    (fn* [p1__11206#] (-> p1__11206# :frames :panel-box))
     (:panels f))
    inside?
    (fn
@@ -1557,7 +1557,7 @@
    :every-box-inside-the-canvas (every? inside? boxes),
    :panel-rectangle-keys
    (mapv
-    (fn* [p1__79520#] (vec (keys (:frames p1__79520#))))
+    (fn* [p1__11207#] (vec (keys (:frames p1__11207#))))
     (:panels f))}))
 
 
@@ -1572,7 +1572,7 @@
      (apply not= (map first (:panel-boxes m)))
      (true? (:every-box-inside-the-canvas m))
      (every?
-      (fn* [p1__79521#] (= [:panel-box :drawing-area] p1__79521#))
+      (fn* [p1__11208#] (= [:panel-box :drawing-area] p1__11208#))
       (:panel-rectangle-keys m))))
    v297_l1075)))
 
@@ -1614,7 +1614,7 @@
   (->>
    (pj/to-drawing panel 2 5)
    (apply pj/to-data panel)
-   (mapv (fn* [p1__79522#] (Math/round (double p1__79522#)))))))
+   (mapv (fn* [p1__11209#] (Math/round (double p1__11209#)))))))
 
 
 (deftest t309_l1137 (is ((fn [v] (= [2 5] v)) v308_l1129)))
@@ -2030,19 +2030,19 @@
  (is ((fn [s] (= #{:group :col :row} s)) v423_l1467)))
 
 
-(def v426_l1475 (kind/doc #'pj/dtype-column-types))
+(def v426_l1476 (kind/doc #'pj/dtype-column-types))
 
 
 (def
- v427_l1477
+ v427_l1478
  (->>
   pj/dtype-column-types
-  (filter (fn* [p1__79523#] (= [:object] (:dtypes p1__79523#))))
+  (filter (fn* [p1__11210#] (= [:object] (:dtypes p1__11210#))))
   first))
 
 
 (deftest
- t428_l1481
+ t428_l1482
  (is
   ((fn
     [row]
@@ -2052,126 +2052,126 @@
       :column-type :categorical,
       :warns true}
      row))
-   v427_l1477)))
+   v427_l1478)))
 
 
-(def v430_l1489 (kind/doc #'pj/column-type))
+(def v430_l1490 (kind/doc #'pj/column-type))
 
 
 (def
- v431_l1491
+ v431_l1492
  (pj/column-type
   {:year [2020 2021 2023], :revenue [10 20 40]}
   {:x :year, :x-type :categorical}
   :x))
 
 
-(deftest t432_l1495 (is ((fn [t] (= :categorical t)) v431_l1491)))
+(deftest t432_l1496 (is ((fn [t] (= :categorical t)) v431_l1492)))
 
 
-(def v434_l1500 (kind/doc #'pj/shape-palette))
+(def v434_l1501 (kind/doc #'pj/shape-palette))
 
 
-(def v435_l1502 (pj/shape-palette))
+(def v435_l1503 (pj/shape-palette))
 
 
 (deftest
- t436_l1504
+ t436_l1505
  (is
   ((fn [syms] (and (seq syms) (every? (set (pj/shape-symbols)) syms)))
-   v435_l1502)))
+   v435_l1503)))
 
 
-(def v438_l1509 (kind/doc #'pj/layer-type-lookup))
+(def v438_l1510 (kind/doc #'pj/layer-type-lookup))
 
 
-(def v439_l1511 (pj/layer-type-lookup :smooth))
+(def v439_l1512 (pj/layer-type-lookup :smooth))
 
 
 (deftest
- t440_l1513
+ t440_l1514
  (is
-  ((fn [m] (and (= :line (:mark m)) (= :loess (:stat m)))) v439_l1511)))
+  ((fn [m] (and (= :line (:mark m)) (= :loess (:stat m)))) v439_l1512)))
 
 
-(def v441_l1516 (kind/doc #'pj/registered-layer-types))
+(def v441_l1517 (kind/doc #'pj/registered-layer-types))
 
 
-(def v442_l1518 (count (pj/registered-layer-types)))
+(def v442_l1519 (count (pj/registered-layer-types)))
 
 
-(deftest t443_l1520 (is ((fn [n] (= 26 n)) v442_l1518)))
+(deftest t443_l1521 (is ((fn [n] (= 26 n)) v442_l1519)))
 
 
-(def v444_l1522 (first (pj/registered-layer-types)))
+(def v444_l1523 (first (pj/registered-layer-types)))
 
 
 (deftest
- t445_l1524
+ t445_l1525
  (is
   ((fn [[k m]] (and (keyword? k) (some? (:mark m)) (some? (:stat m))))
-   v444_l1522)))
+   v444_l1523)))
 
 
-(def v447_l1532 (kind/doc #'pj/stat-doc))
+(def v447_l1533 (kind/doc #'pj/stat-doc))
 
 
-(def v448_l1534 (pj/stat-doc :linear-model))
+(def v448_l1535 (pj/stat-doc :linear-model))
 
 
-(deftest t449_l1536 (is ((fn [s] (string? s)) v448_l1534)))
+(deftest t449_l1537 (is ((fn [s] (string? s)) v448_l1535)))
 
 
-(def v450_l1538 (kind/doc #'pj/mark-doc))
+(def v450_l1539 (kind/doc #'pj/mark-doc))
 
 
-(def v451_l1540 (pj/mark-doc :point))
+(def v451_l1541 (pj/mark-doc :point))
 
 
-(deftest t452_l1542 (is ((fn [s] (string? s)) v451_l1540)))
+(deftest t452_l1543 (is ((fn [s] (string? s)) v451_l1541)))
 
 
-(def v453_l1544 (kind/doc #'pj/position-doc))
+(def v453_l1545 (kind/doc #'pj/position-doc))
 
 
-(def v454_l1546 (pj/position-doc :dodge))
+(def v454_l1547 (pj/position-doc :dodge))
 
 
-(deftest t455_l1548 (is ((fn [s] (string? s)) v454_l1546)))
+(deftest t455_l1549 (is ((fn [s] (string? s)) v454_l1547)))
 
 
-(def v456_l1550 (kind/doc #'pj/scale-doc))
+(def v456_l1551 (kind/doc #'pj/scale-doc))
 
 
-(def v457_l1552 (pj/scale-doc :linear))
+(def v457_l1553 (pj/scale-doc :linear))
 
 
-(deftest t458_l1554 (is ((fn [s] (string? s)) v457_l1552)))
+(deftest t458_l1555 (is ((fn [s] (string? s)) v457_l1553)))
 
 
-(def v459_l1556 (kind/doc #'pj/coord-doc))
+(def v459_l1557 (kind/doc #'pj/coord-doc))
 
 
-(def v460_l1558 (pj/coord-doc :cartesian))
+(def v460_l1559 (pj/coord-doc :cartesian))
 
 
-(deftest t461_l1560 (is ((fn [s] (string? s)) v460_l1558)))
+(deftest t461_l1561 (is ((fn [s] (string? s)) v460_l1559)))
 
 
-(def v462_l1562 (kind/doc #'pj/membrane-mark-doc))
+(def v462_l1563 (kind/doc #'pj/membrane-mark-doc))
 
 
-(def v463_l1564 (pj/membrane-mark-doc :point))
+(def v463_l1565 (pj/membrane-mark-doc :point))
 
 
-(deftest t464_l1566 (is ((fn [s] (string? s)) v463_l1564)))
+(deftest t464_l1567 (is ((fn [s] (string? s)) v463_l1565)))
 
 
-(def v466_l1570 (kind/doc #'pj/save))
+(def v466_l1571 (kind/doc #'pj/save))
 
 
 (def
- v468_l1574
+ v468_l1575
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".svg"))]
   (->
@@ -2181,11 +2181,11 @@
   (.contains (slurp path) "<svg")))
 
 
-(deftest t469_l1580 (is (true? v468_l1574)))
+(deftest t469_l1581 (is (true? v468_l1575)))
 
 
 (def
- v471_l1586
+ v471_l1587
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".png"))]
   (->
@@ -2197,16 +2197,16 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__79524#] (bit-and p1__79524# 255)) (vec bs))))))
+    (mapv (fn* [p1__11211#] (bit-and p1__11211# 255)) (vec bs))))))
 
 
 (deftest
- t472_l1595
- (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v471_l1586)))
+ t472_l1596
+ (is ((fn [bs] (= [137 80 78 71 13 10 26 10] bs)) v471_l1587)))
 
 
 (def
- v474_l1600
+ v474_l1601
  (let
   [path (str (java.io.File/createTempFile "plotje-example" ".out"))]
   (->
@@ -2218,17 +2218,17 @@
    (let
     [bs (byte-array 4)]
     (.read in bs)
-    (mapv (fn* [p1__79525#] (bit-and p1__79525# 255)) (vec bs))))))
+    (mapv (fn* [p1__11212#] (bit-and p1__11212# 255)) (vec bs))))))
 
 
-(deftest t475_l1609 (is ((fn [bs] (= [137 80 78 71] bs)) v474_l1600)))
+(deftest t475_l1610 (is ((fn [bs] (= [137 80 78 71] bs)) v474_l1601)))
 
 
-(def v477_l1622 (kind/doc #'pj/overlay))
+(def v477_l1623 (kind/doc #'pj/overlay))
 
 
 (def
- v479_l1627
+ v479_l1628
  (->
   {:cohort [:a :b :c], :growth [12 19 15], :tax [3 5 4]}
   (pj/lay-bar :growth :cohort)
@@ -2238,14 +2238,14 @@
   :panels))
 
 
-(deftest t480_l1634 (is ((fn [n] (= 1 n)) v479_l1627)))
+(deftest t480_l1635 (is ((fn [n] (= 1 n)) v479_l1628)))
 
 
-(def v481_l1636 (kind/doc #'pj/facet-grid))
+(def v481_l1637 (kind/doc #'pj/facet-grid))
 
 
 (def
- v483_l1641
+ v483_l1642
  (let
   [tips-pose (pj/lay-point (rdatasets/reshape2-tips) :total-bill :tip)]
   (=
@@ -2253,14 +2253,14 @@
    (pj/facet tips-pose {:col :smoker, :row :sex}))))
 
 
-(deftest t484_l1645 (is (true? v483_l1641)))
+(deftest t484_l1646 (is (true? v483_l1642)))
 
 
-(def v485_l1647 (kind/doc #'pj/cross))
+(def v485_l1648 (kind/doc #'pj/cross))
 
 
 (def
- v487_l1653
+ v487_l1654
  (let
   [pairs
    (atom nil)
@@ -2276,7 +2276,7 @@
 
 
 (deftest
- t488_l1660
+ t488_l1661
  (is
   ((fn
     [m]
@@ -2288,11 +2288,11 @@
        [:petal-length :petal-width]]
       (:pairs m))
      (:warns-with-pj-matrix m)))
-   v487_l1653)))
+   v487_l1654)))
 
 
 (def
- v490_l1670
+ v490_l1671
  (->
   (rdatasets/datasets-iris)
   (pj/pose {:color :species})
@@ -2302,20 +2302,20 @@
 
 
 (deftest
- t491_l1675
+ t491_l1676
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 4 (:panels s)) (= 600 (:points s)))))
-   v490_l1670)))
+   v490_l1671)))
 
 
-(def v492_l1679 (kind/doc #'pj/layer-option-docs))
+(def v492_l1680 (kind/doc #'pj/layer-option-docs))
 
 
-(def v494_l1683 (identical? pj/layer-option-docs pj/layer-mapping-docs))
+(def v494_l1684 (identical? pj/layer-option-docs pj/layer-mapping-docs))
 
 
-(deftest t495_l1685 (is (true? v494_l1683)))
+(deftest t495_l1686 (is (true? v494_l1684)))

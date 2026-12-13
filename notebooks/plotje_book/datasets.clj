@@ -17,8 +17,9 @@
 ;;   data to a dataset internally. Knowing what a dataset is helps you
 ;;   understand column names, types, and the inference rules.
 ;;
-;; - **Column types matter for plotting**: dataset columns carry type
-;;   information (numeric, categorical, temporal) that Plotje uses
+;; - **Column types matter for plotting**: dataset columns carry a
+;;   tech.ml.dataset column dtype, from which Plotje reads a Plotje
+;;   column type (numerical, categorical, temporal) that Plotje uses
 ;;   to choose scales, axis formatting, and statistical transforms. A column
 ;;   of doubles gets a continuous axis; a column of strings gets a
 ;;   categorical axis. When you pass plain Clojure data, types are

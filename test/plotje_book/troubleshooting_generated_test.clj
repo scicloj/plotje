@@ -257,7 +257,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__80258#] (= :text (:mark p1__80258#))))
+      (filter (fn* [p1__85712#] (= :text (:mark p1__85712#))))
       first
       :style
       :align-x)))
@@ -740,8 +740,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__80259#]
-         (mapv :mark (-> p1__80259# :plan :panels first :layers)))
+         [p1__85713#]
+         (mapv :mark (-> p1__85713# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -857,7 +857,7 @@
     [fr]
     (let
      [radii
-      (fn* [p1__80260#] (sort (:sizes (pj/svg-summary p1__80260#))))
+      (fn* [p1__85714#] (sort (:sizes (pj/svg-summary p1__85714#))))
       now
       (radii fr)
       before
@@ -1316,7 +1316,7 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__80261#] (= "rgb(26,26,46)" (:fill p1__80261#))))))
+     (some (fn* [p1__85715#] (= "rgb(26,26,46)" (:fill p1__85715#))))))
    v201_l1386)))
 
 
@@ -1349,8 +1349,8 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__80262#]
-        (mapv :mark (-> p1__80262# :plan :panels first :layers)))
+        [p1__85716#]
+        (mapv :mark (-> p1__85716# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
    v204_l1409)))
 
@@ -1374,8 +1374,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__80263#]
-        (mapv :mark (-> p1__80263# :plan :panels first :layers)))
+        [p1__85717#]
+        (mapv :mark (-> p1__85717# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1393,8 +1393,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__80264#]
-        (mapv :mark (-> p1__80264# :plan :panels first :layers)))
+        [p1__85718#]
+        (mapv :mark (-> p1__85718# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1403,3 +1403,76 @@
         pj/plan
         :sub-plots)))))
    v207_l1441)))
+
+
+(def
+ v210_l1497
+ (->
+  {:day
+   [#inst "2024-01-01T00:00:00.000-00:00"
+    #inst "2024-02-01T00:00:00.000-00:00"
+    #inst "2024-03-01T00:00:00.000-00:00"],
+   :sales [3 5 4]}
+  tc/dataset
+  (tc/map-columns
+   :day
+   [:day]
+   (fn* [p1__85719#] (.toInstant p1__85719#)))
+  (pj/lay-line :day :sales)))
+
+
+(deftest
+ t211_l1503
+ (is
+  ((fn
+    [v]
+    (and
+     (false? (-> v pj/plan :panels first :x-ticks :categorical?))
+     (= "" (with-out-str (pj/plan v)))
+     (re-find
+      #"convert them to Instant"
+      (with-out-str
+       (pj/plan
+        (pj/lay-line
+         {:day
+          [#inst "2024-01-01T00:00:00.000-00:00"
+           #inst "2024-02-01T00:00:00.000-00:00"
+           #inst "2024-03-01T00:00:00.000-00:00"],
+          :sales [3 5 4]}
+         :day
+         :sales))))))
+   v210_l1497)))
+
+
+(def
+ v213_l1534
+ (->
+  {:quarter ["Q1" "Q2" "Q3" "Q4"],
+   :revenue [120 150 140 190],
+   :cost [90 100 115 120]}
+  (pj/lay-line :quarter [:revenue :cost])
+  pj/lay-point))
+
+
+(deftest
+ t214_l1540
+ (is
+  ((fn
+    [v]
+    (and
+     (=
+      {:points 8, :lines 2}
+      (select-keys (pj/svg-summary v) [:points :lines]))
+     (re-find
+      #"leave :y out of it"
+      (try
+       (->
+        {:quarter ["Q1" "Q2" "Q3" "Q4"],
+         :revenue [120 150 140 190],
+         :cost [90 100 115 120]}
+        (pj/lay-line :quarter [:revenue :cost])
+        (pj/lay-point {:y :value})
+        pj/plan)
+       ""
+       (catch clojure.lang.ExceptionInfo e (ex-message e))))))
+   v213_l1534)))

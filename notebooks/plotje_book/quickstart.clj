@@ -154,7 +154,7 @@
 ;;
 ;; `pj/pose` declares which columns to plot without committing to a
 ;; chart type. When a pipeline ends at `pj/pose` (no `pj/lay-*`),
-;; Plotje picks the chart type from the column types.
+;; Plotje picks the chart type from the Plotje column types.
 ;; Two numerical columns produce a scatter plot:
 
 (-> (rdatasets/datasets-iris)

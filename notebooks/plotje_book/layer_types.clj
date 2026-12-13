@@ -10,7 +10,7 @@
 ;; Layer functions (`pj/lay-point`, `pj/lay-histogram`, `pj/lay-bar`,
 ;; `(pj/lay-smooth {:stat :linear-model})`, and the others) each add a layer
 ;; with the corresponding layer type. When no layer is added,
-;; Plotje infers a layer type from the column types.
+;; Plotje infers a layer type from the Plotje column types.
 ;;
 ;; All built-in layer types are registered in a data registry. The
 ;; tables below are generated from that registry -- they stay in

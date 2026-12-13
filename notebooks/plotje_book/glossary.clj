@@ -416,7 +416,7 @@ my-pose
 ;;
 ;; **Positional aesthetics** -- where the mark sits:
 ;;
-;; | Key | Controls | Column type |
+;; | Key | Controls | Plotje column type |
 ;; |:----|:---------|:------------|
 ;; | `:x` | Where the mark sits horizontally | Numerical, temporal, or categorical |
 ;; | `:y` | Where the mark sits vertically | Numerical, temporal, or categorical |
@@ -426,7 +426,7 @@ my-pose
 ;;
 ;; **Appearance aesthetics** -- how the mark looks:
 ;;
-;; | Key | Controls | Column type |
+;; | Key | Controls | Plotje column type |
 ;; |:----|:---------|:------------|
 ;; | `:color` | Fill/stroke color | Categorical or numerical |
 ;; | `:size` | How large a mark is drawn -- a point's radius | Numerical |
@@ -437,13 +437,13 @@ my-pose
 ;;
 ;; **Grouping aesthetic** -- which rows are drawn together:
 ;;
-;; | Key | Controls | Column type |
+;; | Key | Controls | Plotje column type |
 ;; |:----|:---------|:------------|
 ;; | `:group` | Splits the layer into one drawn group per value | Categorical |
 ;;
 ;; **Panel aesthetics** -- which panel a row is drawn in:
 ;;
-;; | Key | Controls | Column type |
+;; | Key | Controls | Plotje column type |
 ;; |:----|:---------|:------------|
 ;; | `:col` | A panel per value, laid out across | Categorical, or a vector of columns united into one key |
 ;; | `:row` | A panel per value, laid out down | The same |
@@ -833,10 +833,10 @@ my-pose
 ;;
 ;; The layer type is the best-known case: when you pass columns to
 ;; `pj/pose` and call no `pj/lay-*`, Plotje picks a layer type based on
-;; column types: numerical x and y defaults to `:point`, categorical
+;; Plotje column types: numerical x and y defaults to `:point`, categorical
 ;; x with numerical y to `:boxplot`, a single numerical column to
 ;; `:histogram`, and so on. Use `:x-type` / `:y-type` on a pose or
-;; layer to override the detected type. `pj/elaborate` writes the chosen
+;; layer to override the detected Plotje column type. `pj/elaborate` writes the chosen
 ;; layer, and the default mapping, into the pose, as the `pj/lay-*`
 ;; functions write them, so the choice can be read and built on.
 
@@ -1718,7 +1718,7 @@ my-plot
 ;; | Mark | Visual shape: point, line, bar, area, ... | Key in layer-type map |
 ;; | Stat | Data transform: identity, bin, count, linear-model, density, ... | Key in layer-type map |
 ;; | Position | How overlapping marks are placed: identity, dodge, stack, fill | Key in layer-type map |
-;; | Inference | Filling in, from the data, what a pose leaves unsaid: columns, column types, layer type, groups, domains, labels | When columns or `pj/lay-*` are omitted |
+;; | Inference | Filling in, from the data, what a pose leaves unsaid: columns, Plotje column types, layer type, groups, domains, labels | When columns or `pj/lay-*` are omitted |
 ;; | Aesthetic | Visual property of a mark, mapped to a column or a written value, each carrying a role | Key in mapping or layer |
 ;; | Role | How the plot uses a distinction given to an aesthetic: positional, appearance, grouping, panel | `pj/aesthetic-roles` |
 ;; | Group | Subset of data rendered together | From `:color` or `:group` |
