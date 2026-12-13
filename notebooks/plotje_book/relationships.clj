@@ -526,6 +526,32 @@
                                   first
                                   :layers)))))))])
 
+;; To add regression lines to the matrix that Plotje chose, call
+;; `pj/elaborate` first. It writes the chosen layers -- the histograms
+;; and the points -- into the pose, so a layer added after it is drawn
+;; with them. A smooth draws from two columns, so it is drawn in the
+;; panels off the diagonal, one line per species:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose {:color :species})
+    (pj/matrix small-cols)
+    pj/elaborate
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last
+ [(fn [v]
+    (and (= {:points 300 :lines 6}
+            (select-keys (pj/svg-summary v) [:points :lines]))
+         ;; written without pj/elaborate, the smooth takes the place
+         ;; of the points
+         (zero? (:points (pj/svg-summary (-> (rdatasets/datasets-iris)
+                                             (pj/pose {:color :species})
+                                             (pj/matrix small-cols)
+                                             (pj/lay-smooth {:stat :linear-model})))))))])
+
+;; Without `pj/elaborate`, the smooth would take the place of the points
+;; in the panels off the diagonal.
+;;
 ;; A matrix of two different lists of columns has no diagonal, so every
 ;; panel names two columns. A histogram draws from one column, so it fits
 ;; none of the panels, and a layer that fits no panel is drawn in every

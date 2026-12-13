@@ -1007,11 +1007,14 @@ explicit-group-pose
  [(fn [layers]
     (= [{:layer-type :histogram} {:layer-type :point}] layers))])
 
-;; A layer added to the elaborated pose is drawn beside the chosen
-;; layers, where a layer added to the matrix as written replaces them.
-;; So a scatter plot matrix of numerical columns with regression lines
-;; is `pj/elaborate`, then the smooth, which draws from two columns and
-;; so is drawn in the scatters alone. Writing `pj/lay-point` in place of
+;; A layer added to the matrix as written takes the place of the chosen
+;; layers in the panels it reaches. A layer added after `pj/elaborate`
+;; is drawn on the same panels as the chosen layers ([Core
+;; Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers)
+;; shows this on a single pose). So a scatter plot matrix of numerical
+;; columns with regression lines is written as `pj/elaborate` followed
+;; by the smooth, which draws from two columns and so is drawn in the
+;; scatters alone. Writing `pj/lay-point` in place of
 ;; `pj/elaborate`, as ggplot2's `geom_point() + geom_smooth()` does,
 ;; draws the same plot: the points reach the scatters, and the diagonal
 ;; still draws the histograms it chooses.

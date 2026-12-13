@@ -420,6 +420,55 @@
 ;; [Architecture](./plotje_book.architecture.html#where-inference-happens) for where in
 ;; the pipeline each kind of inference happens.
 
+;; ### Keeping the chosen layers
+;;
+;; Plotje chooses the layers of a pose when it draws the pose, and only
+;; for a panel that holds no layer. So a layer added to a pose whose plot
+;; Plotje chose is drawn alone: the regression line below is drawn
+;; without the points that Plotje chose for the same two columns.
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (zero? (:points s))
+                                (= 1 (:lines s)))))])
+
+;; `pj/elaborate` writes the layers Plotje chooses into the pose, as the
+;; `pj/lay-*` functions write them. The printed pose holds a point
+;; layer:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/elaborate
+    kind/pprint)
+
+(kind/test-last [(fn [v] (= [{:layer-type :point}] (:layers v)))])
+
+;; A layer added after `pj/elaborate` is drawn on the same panel as the
+;; chosen layers, so the points and the regression line are both drawn:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/elaborate
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 150 (:points s))
+                                (= 1 (:lines s))
+                                ;; the same plot as writing pj/lay-point
+                                (= (pj/plot v)
+                                   (pj/plot (-> (rdatasets/datasets-iris)
+                                                (pj/lay-point :sepal-length :sepal-width)
+                                                (pj/lay-smooth {:stat :linear-model})))))))])
+
+;; On a single pose, writing `pj/lay-point` before the smooth draws the
+;; same plot. `pj/elaborate` matters most where different panels choose
+;; different layers, as in a scatter plot matrix, whose diagonal panels
+;; choose histograms and whose other panels choose points -- see
+;; [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom).
+
 ;; ## Incremental Building
 ;;
 ;; Because poses are just data, you can save a partial plot and

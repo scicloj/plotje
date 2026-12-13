@@ -245,7 +245,10 @@ multi-layer
 (kind/test-last [(fn [v] (empty? (:layers v)))])
 
 ;; `pj/elaborate` stores the choice, writing the chosen layer into the
-;; pose as `pj/lay-histogram` writes it:
+;; pose as `pj/lay-histogram` writes it, so that a layer added later is
+;; drawn with it ([Core
+;; Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers)
+;; shows why that matters):
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length)

@@ -239,9 +239,9 @@
     :y
     (mapv
      (fn*
-      [p1__83485#]
+      [p1__79930#]
       (+
-       (Math/sin (* p1__83485# 0.2))
+       (Math/sin (* p1__79930# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -418,7 +418,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__83486#] (-> p1__83486# :plan :panels first))
+       (fn* [p1__79931#] (-> p1__79931# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -453,8 +453,8 @@
         (juxt
          :path
          (fn*
-          [p1__83487#]
-          (mapv :mark (-> p1__83487# :plan :panels first :layers)))))
+          [p1__79932#]
+          (mapv :mark (-> p1__79932# :plan :panels first :layers)))))
        subs)
       w
       (into
@@ -462,7 +462,7 @@
        (map
         (juxt
          :path
-         (fn* [p1__83488#] (get-in p1__83488# [:plan :panel-width]))))
+         (fn* [p1__79933#] (get-in p1__79933# [:plan :panel-width]))))
        subs)
       h
       (into
@@ -470,7 +470,7 @@
        (map
         (juxt
          :path
-         (fn* [p1__83489#] (get-in p1__83489# [:plan :panel-height]))))
+         (fn* [p1__79934#] (get-in p1__79934# [:plan :panel-height]))))
        subs)]
      (and
       (= 3 (:panels s))
@@ -688,7 +688,37 @@
 
 
 (def
- v82_l537
+ v82_l535
+ (->
+  (rdatasets/datasets-iris)
+  (pj/pose {:color :species})
+  (pj/matrix small-cols)
+  pj/elaborate
+  (pj/lay-smooth {:stat :linear-model})))
+
+
+(deftest
+ t83_l541
+ (is
+  ((fn
+    [v]
+    (and
+     (=
+      {:points 300, :lines 6}
+      (select-keys (pj/svg-summary v) [:points :lines]))
+     (zero?
+      (:points
+       (pj/svg-summary
+        (->
+         (rdatasets/datasets-iris)
+         (pj/pose {:color :species})
+         (pj/matrix small-cols)
+         (pj/lay-smooth {:stat :linear-model})))))))
+   v82_l535)))
+
+
+(def
+ v85_l563
  (->
   (rdatasets/datasets-iris)
   (pj/matrix [:sepal-length :sepal-width] [:petal-length :petal-width])
@@ -696,7 +726,7 @@
 
 
 (deftest
- t83_l541
+ t86_l567
  (is
   ((fn
     [v]
@@ -707,4 +737,4 @@
       (fn
        [{:keys [plan]}]
        (= [:bar] (mapv :mark (-> plan :panels first :layers)))))))
-   v82_l537)))
+   v85_l563)))

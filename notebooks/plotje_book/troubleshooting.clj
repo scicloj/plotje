@@ -95,6 +95,38 @@
 
 (kind/test-last [(fn [v] (= 150 (:points (pj/svg-summary v))))])
 
+;; ## Adding a Layer Removed the Plot Plotje Chose
+;;
+;; **Symptom**: a pose with no layer draws the plot you want, but adding
+;; a layer to it draws only the new layer. Here the points are gone and
+;; only the regression line is drawn:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (zero? (:points (pj/svg-summary v))))])
+
+;; **Cause**: Plotje chooses layers only for a panel that holds no
+;; layer. The added layer is a layer of that panel, so Plotje chooses
+;; nothing there.
+;;
+;; **Fix**: call `pj/elaborate` before adding the layer. It writes the
+;; chosen layers into the pose, so the added layer is drawn with them:
+
+(-> (rdatasets/datasets-iris)
+    (pj/pose :sepal-length :sepal-width)
+    pj/elaborate
+    (pj/lay-smooth {:stat :linear-model}))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 150 (:points s))
+                                (= 1 (:lines s)))))])
+
+;; Writing the layer type yourself, `(pj/lay-point :sepal-length :sepal-width)`
+;; in place of `pj/pose`, draws the same plot. See
+;; [Core Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers).
+
 ;; ## Numeric IDs Treated as Continuous Color
 ;;
 ;; **Symptom**: You color by a subject/group ID column that contains
