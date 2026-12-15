@@ -535,11 +535,14 @@ longest-per-species
 ;;
 ;; Use a `:diverging` color range with a `:midpoint` to center
 ;; a red-white-blue gradient on a meaningful value (for example, zero).
+;; A grey line under the points keeps the values near the midpoint
+;; visible, where they are drawn white.
 
 (-> {:x (range 20)
      :y (map #(Math/sin (/ % 3.0)) (range 20))
      :change (map #(- % 10) (range 20))}
-    (pj/lay-point :x :y {:color :change})
+    (pj/lay-line :x :y {:color "#999999"})
+    (pj/lay-point :x :y {:color :change :size 5})
     (pj/options {:color-range :diverging
                  :color-midpoint 0
                  :title "Diverging Color Scale"}))

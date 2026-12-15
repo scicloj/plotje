@@ -114,7 +114,7 @@
          :size-label}
        (set
         (filter
-         (fn* [p1__11199#] (re-find #"-label$" (name p1__11199#)))
+         (fn* [p1__84567#] (re-find #"-label$" (name p1__84567#)))
          (keys (dissoc pj/plot-option-docs :x-label :y-label)))))
       (some #{"Iris Measurements"} (:texts s))
       (some (fn [t] (.contains t "Sepal dimensions")) (:texts s)))))
@@ -278,7 +278,7 @@
  v39_l222
  (->
   {:product
-   (map (fn* [p1__11200#] (str "Product " p1__11200#)) (range 12)),
+   (map (fn* [p1__84568#] (str "Product " p1__84568#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45})))
@@ -299,7 +299,7 @@
  v42_l236
  (->
   {:product
-   (map (fn* [p1__11201#] (str "Product " p1__11201#)) (range 12)),
+   (map (fn* [p1__84569#] (str "Product " p1__84569#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45, :x-tick-label-pad 90})))
@@ -457,7 +457,7 @@
    (pj/options {:thousands-separator ","})
    pj/svg-summary
    :texts)
-  (filter (fn* [p1__11202#] (re-find #"," p1__11202#)))
+  (filter (fn* [p1__84570#] (re-find #"," p1__84570#)))
   distinct
   sort))
 
@@ -834,11 +834,11 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__11203#] (= :text (:mark p1__11203#))))
+        (filter (fn* [p1__84571#] (= :text (:mark p1__84571#))))
         (mapv
          (fn*
-          [p1__11204#]
-          (-> p1__11204# :style :box :corner-radius))))))))
+          [p1__84572#]
+          (-> p1__84572# :style :box :corner-radius))))))))
    v110_l620)))
 
 
@@ -944,14 +944,14 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__11205#] (= :band-v (:mark p1__11205#))))
+       (filter (fn* [p1__84573#] (= :band-v (:mark p1__84573#))))
        first)]
      (= [(/ 42 255.0) (/ 157 255.0) (/ 143 255.0) 1.0] (:color band))))
    v128_l720)))
 
 
 (def
- v131_l747
+ v131_l748
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -972,7 +972,7 @@
 
 
 (deftest
- t132_l756
+ t132_l757
  (is
   ((fn
     [v]
@@ -986,13 +986,13 @@
        :panels
        (mapv
         (fn*
-         [p1__11206#]
-         (-> p1__11206# :layers second :groups count)))))))
-   v131_l747)))
+         [p1__84574#]
+         (-> p1__84574# :layers second :groups count)))))))
+   v131_l748)))
 
 
 (def
- v134_l771
+ v134_l772
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1001,7 +1001,7 @@
 
 
 (deftest
- t135_l775
+ t135_l776
  (is
   ((fn
     [v]
@@ -1025,11 +1025,11 @@
          (re-find
           #"requires a finite numeric or temporal :y-intercept"
           (ex-message e))))))))
-   v134_l771)))
+   v134_l772)))
 
 
 (def
- v137_l796
+ v137_l797
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -1039,7 +1039,7 @@
 
 
 (deftest
- t138_l801
+ t138_l802
  (is
   ((fn
     [fr]
@@ -1049,47 +1049,47 @@
       (= [:rule-h :point] (mapv :mark layers))
       (= 8 (:stroke-width (:style (first layers))))
       (= 0.3 (:opacity (:style (first layers)))))))
-   v137_l796)))
+   v137_l797)))
 
 
-(def v140_l827 (c2d/find-palette #"budapest"))
+(def v140_l828 (c2d/find-palette #"budapest"))
 
 
 (deftest
- t141_l829
+ t141_l830
  (is
   ((fn [v] (and (sequential? v) (some #{:grand-budapest-1} v)))
-   v140_l827)))
+   v140_l828)))
 
 
-(def v143_l833 (c2d/find-palette #"^:set"))
-
-
-(deftest
- t144_l835
- (is ((fn [v] (and (sequential? v) (some #{:set1} v))) v143_l833)))
-
-
-(def v146_l839 (c2d/find-gradient #"viridis"))
+(def v143_l834 (c2d/find-palette #"^:set"))
 
 
 (deftest
- t147_l841
+ t144_l836
+ (is ((fn [v] (and (sequential? v) (some #{:set1} v))) v143_l834)))
+
+
+(def v146_l840 (c2d/find-gradient #"viridis"))
+
+
+(deftest
+ t147_l842
  (is
   ((fn [v] (and (sequential? v) (some #{:viridis/viridis} v)))
-   v146_l839)))
+   v146_l840)))
 
 
-(def v149_l846 (c2d/palette :grand-budapest-1))
+(def v149_l847 (c2d/palette :grand-budapest-1))
 
 
 (deftest
- t150_l848
- (is ((fn [v] (and (sequential? v) (pos? (count v)))) v149_l846)))
+ t150_l849
+ (is ((fn [v] (and (sequential? v) (pos? (count v)))) v149_l847)))
 
 
 (def
- v152_l860
+ v152_l861
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1097,12 +1097,12 @@
 
 
 (deftest
- t153_l864
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v152_l860)))
+ t153_l865
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v152_l861)))
 
 
 (def
- v155_l870
+ v155_l871
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1112,14 +1112,14 @@
 
 
 (deftest
- t156_l875
+ t156_l876
  (is
   ((fn [v] (let [s (pj/svg-summary v)] (= 150 (:points s))))
-   v155_l870)))
+   v155_l871)))
 
 
 (def
- v158_l883
+ v158_l884
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1127,18 +1127,18 @@
 
 
 (deftest
- t159_l887
+ t159_l888
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 150 (:points s)) (< (:width s) 700))))
-   v158_l883)))
+   v158_l884)))
 
 
 (def
- v161_l893
+ v161_l894
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1146,12 +1146,12 @@
 
 
 (deftest
- t162_l897
- (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v161_l893)))
+ t162_l898
+ (is ((fn [v] (= 150 (:points (pj/svg-summary v)))) v161_l894)))
 
 
 (def
- v164_l902
+ v164_l903
  (->
   {:x [1 2 3 1 2 3], :y [1 1 1 2 2 2], :z [10 20 30 40 50 60]}
   (pj/lay-tile :x :y {:fill :z})
@@ -1159,18 +1159,18 @@
 
 
 (deftest
- t165_l906
+ t165_l907
  (is
   ((fn
     [v]
     (let
      [layout (:layout (pj/plan v))]
      (and (pos? (:legend-h layout)) (zero? (:legend-w layout)))))
-   v164_l902)))
+   v164_l903)))
 
 
 (def
- v167_l918
+ v167_l919
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1178,7 +1178,7 @@
 
 
 (deftest
- t168_l922
+ t168_l923
  (is
   ((fn
     [v]
@@ -1194,11 +1194,11 @@
      (and
       (= 150 (:points s))
       (zero? (get-in plan [:layout :legend-w])))))
-   v167_l918)))
+   v167_l919)))
 
 
 (def
- v170_l935
+ v170_l936
  (->
   {:a [1 2 3 4],
    :b [1 2 3 4],
@@ -1211,7 +1211,7 @@
 
 
 (deftest
- t171_l940
+ t171_l941
  (is
   ((fn
     [v]
@@ -1224,15 +1224,15 @@
         pj/plan
         :layout
         :legend-columns
-        (mapv (fn* [p1__11207#] (mapv :kind (:legends p1__11207#))))))]
+        (mapv (fn* [p1__84575#] (mapv :kind (:legends p1__84575#))))))]
      (and
       (= [[:color :size] [:alpha :shape]] (columns v))
       (= 1 (count (columns (pj/options v {:height 400})))))))
-   v170_l935)))
+   v170_l936)))
 
 
 (def
- v173_l959
+ v173_l960
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -1240,7 +1240,7 @@
 
 
 (deftest
- t174_l963
+ t174_l964
  (is
   ((fn
     [v]
@@ -1251,10 +1251,10 @@
       (>
        (legend-w v)
        (legend-w (pj/options v {:legend-font-size 10}))))))
-   v173_l959)))
+   v173_l960)))
 
 
-(def v176_l974 (:legend-font-size (pj/config)))
+(def v176_l975 (:legend-font-size (pj/config)))
 
 
-(deftest t177_l976 (is ((fn [n] (= 10 n)) v176_l974)))
+(deftest t177_l977 (is ((fn [n] (= 10 n)) v176_l975)))

@@ -80,6 +80,23 @@ sales-by-region
  [(fn [v] (= (pj/plot v)
              (pj/plot (pj/lay-line sales :quarter [:revenue :cost :tax]))))])
 
+;; A layer naming no column, added to both plots, keeps the two plots
+;; equal: the panel's columns on `:y` are the three measures in both,
+;; and the points are drawn for each measure:
+
+(-> sales
+    (pj/lay-line :quarter :revenue)
+    (pj/lay-line :quarter :cost)
+    (pj/lay-line :quarter :tax)
+    pj/lay-point)
+
+(kind/test-last
+ [(fn [v] (and (= 12 (:points (pj/svg-summary v)))
+               (= (pj/plot v)
+                  (pj/plot (-> sales
+                               (pj/lay-line :quarter [:revenue :cost :tax])
+                               pj/lay-point)))))])
+
 ;; The series is the shorter spelling, and the one that names the
 ;; measures as one group: a position adjustment can place them against
 ;; each other in a band, and a facet can split them by the key column,
@@ -181,7 +198,8 @@ sales-by-region
             (and (= 1 (:panels s)) (= 2 (:lines s)) (= 8 (:points s)))))])
 
 ;; A series written in a `lay-*` call is that layer's own mapping of the
-;; axis, and wins over the pose's, as a column written there does. Here
+;; axis, and takes the place of the pose's series on that axis, as a
+;; column written in the layer does. Here
 ;; the points draw the pose's series and the line draws its own, each
 ;; layer pivoting the data for itself. The two series share the panel,
 ;; and each column takes a colour of its own:
@@ -1146,12 +1164,12 @@ sales-by-region
  [(fn [v] (let [s (pj/svg-summary v)]
             (and (= 1 (:panels s)) (= 12 (:points s)) (= 3 (:lines s)))))])
 
-;; A layer naming no columns is given the columns of the panel. Where
-;; the panel's column is a series another layer writes, the layer is
-;; given that series, pivots its own data, and draws each column in
-;; that column's colour. So the twelve points below come out in the
-;; three colours of the lines, the same plot as the series written
-;; again on the point layer:
+;; A layer naming no columns is given the panel's columns. Where the
+;; panel has several columns on an axis -- here the series the line
+;; layer writes -- the layer is given them as a series, pivots its own
+;; data, and draws each column in that column's colour. So the twelve
+;; points below come out in the three colours of the lines, the same
+;; plot as the series written again on the point layer:
 
 (-> sales
     (pj/lay-line :quarter [:revenue :cost :tax])
@@ -1178,8 +1196,9 @@ sales-by-region
 ;; The same holds for a layer naming its `:x` column and leaving `:y`
 ;; out, as `(pj/lay-point :quarter)` does. A layer that draws no series
 ;; reads its data as written, which has no `:value` or `:series` column,
-;; so naming one of the columns a pivot makes is an error naming the two
-;; spellings above:
+;; so naming one of the columns a pivot makes is an error that suggests
+;; leaving `:y` out of the layer, or writing the series on the layer
+;; again:
 
 (try
   (-> sales

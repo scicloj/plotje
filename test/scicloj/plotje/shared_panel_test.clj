@@ -275,8 +275,12 @@
         e (pose/elaborate p)]
     (testing "into the layers, and not into the pose's mapping"
       (is (nil? (:mapping e)))
-      (is (= [{:x :displ :y :cty} {:x :displ :y :hwy} {:x :displ :y :cty}]
-             (mapv :mapping (:layers e)))))
+      (is (= [{:x :displ :y :cty} {:x :displ :y :hwy}]
+             (mapv :mapping (take 2 (:layers e)))))
+      (testing "the layer naming none reads both of the panel's :y columns, as a series"
+        (let [smooth (nth (:layers e) 2)]
+          (is (= :displ (get-in smooth [:mapping :x])))
+          (is (= [:cty :hwy] (get-in smooth [:plotje/series-columns :y :columns]))))))
     (testing "elaboration is idempotent, and the elaborated pose draws the same"
       (is (= e (pose/elaborate e)))
       (is (= (pj/svg-summary p) (pj/svg-summary e))))

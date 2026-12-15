@@ -50,6 +50,90 @@
                            (pj/lay-bar :quarter [:revenue :cost])
                            (pj/lay-point :quarter))))))))
 
+(deftest a-bare-layer-beside-one-column-layers-is-given-them-all-test
+  (let [data {:a [1 2 3] :b [4 5 6] :t [1 2 3]}
+        two-layers (-> data
+                       (pj/pose {:y :t})
+                       (pj/lay-line {:x :a})
+                       (pj/lay-line {:x :b})
+                       pj/lay-point)]
+    (testing "the points of every column the line layers draw, as a series of them gives"
+      (is (= 6 (:points (pj/svg-summary two-layers))))
+      (is (= (pj/plot two-layers)
+             (pj/plot (-> data
+                          (pj/pose {:y :t})
+                          (pj/lay-line {:x [:a :b]})
+                          pj/lay-point)))))
+    (testing "layers naming one column give that column alone"
+      (is (= 3 (:points (pj/svg-summary (-> data
+                                            (pj/pose {:y :t})
+                                            (pj/lay-line {:x :a})
+                                            (pj/lay-line {:x :a})
+                                            pj/lay-point))))))
+    (testing "a column in a layer's own data is not given"
+      (is (= 3 (:points (pj/svg-summary (-> data
+                                            (pj/pose {:y :t})
+                                            (pj/lay-line {:x :a})
+                                            (pj/lay-line {:data {:c [7 8] :t [1 2]} :x :c})
+                                            pj/lay-point))))))
+    (testing "the pose's own column reaches the layer by scope, and is not widened"
+      (is (= 3 (:points (pj/svg-summary (-> data
+                                            (pj/pose {:x :a :y :t})
+                                            pj/lay-line
+                                            (pj/lay-line {:x :b})
+                                            pj/lay-point))))))))
+
+(deftest a-given-series-keeps-the-notes-advice-for-layers-test
+  ;; The Note's advice for a series -- name the columns in a facet in
+  ;; place of it -- is for a series the writer wrote.
+  (let [rows {:t [1 2 3] :big [100 120 140] :small [10 12 14]}
+        printed (fn [v] (with-out-str (pj/plot v)))
+        layers (-> rows (pj/lay-line :t :big) (pj/lay-line :t :small) pj/lay-point)]
+    (is (re-find #"draw a panel per column: \(pj/facet pose \{:y \[:big :small\]\}\)"
+                 (printed layers)))
+    (is (re-find #"in place of the series"
+                 (printed (-> rows (pj/lay-line :t [:big :small]) pj/lay-point))))
+    ;; and the advice draws
+    (is (= 2 (:panels (binding [*out* (java.io.StringWriter.)]
+                        (pj/svg-summary (pj/facet layers {:y [:big :small]}))))))))
+
+(deftest a-bare-layer-is-drawn-for-each-pair-the-layers-draw-test
+  (let [data {:a [1 2 3] :b [4 5 6] :c [7 8 9] :t [1 2 3] :u [10 20 30]}
+        legend (fn [v] (mapv :label (get-in (pj/plan v) [:legend :entries])))]
+    (testing "columns varying on both axes: the pairs, as a pair of series gives"
+      (let [v (-> data (pj/lay-line :a :t) (pj/lay-line :b :u) pj/lay-point)]
+        (is (= 6 (:points (pj/svg-summary v))))
+        (is (= ["a / t" "b / u"] (legend v)))
+        (is (= (pj/plot v)
+               (pj/plot (-> data (pj/lay-line :a :t) (pj/lay-line :b :u)
+                            (pj/lay-point [:a :b] [:t :u])))))))
+    (testing "a column shared by two pairs is repeated, not crossed"
+      (let [v (-> data (pj/lay-line :a :t) (pj/lay-line :b :t) (pj/lay-line :c :u) pj/lay-point)]
+        (is (= 9 (:points (pj/svg-summary v))))
+        (is (= ["a / t" "b / t" "c / u"] (legend v)))))))
+
+(deftest a-rule-is-given-no-series-test
+  ;; A rule or a band is drawn once, from written values; given a
+  ;; series it was pivoted and warned about a :color it was not given.
+  (let [rows {:a [1 2 3 4] :b [2 4 6 8] :c [1 3 2 5]}]
+    (doseq [base [(-> rows (pj/lay-point :a [:b :c]))
+                  (-> rows (pj/lay-point :a :b) (pj/lay-point :a :c))]
+            layer [#(pj/lay-rule-h % {:y-intercept 3})
+                   #(pj/lay-band-h % {:y-min 2 :y-max 3})]]
+      (let [v (layer base)]
+        (is (= "" (with-out-str (pj/plan v))))
+        (is (= ["b" "c"] (mapv :label (get-in (pj/plan v) [:legend :entries]))))))))
+
+(deftest a-bare-layer-in-a-matrix-reads-its-cells-columns-test
+  ;; The leaf a facet over columns pivots before splitting holds the
+  ;; layers of every cell; no panel's columns are given there.
+  (let [v (-> (rdatasets/datasets-iris)
+              (pj/lay-point :sepal-length :sepal-width)
+              (pj/facet {:col {:x [:sepal-length :sepal-width]}
+                         :row {:y [:sepal-length :sepal-width]}})
+              pj/lay-point)]
+    (is (= 4 (:panels (pj/svg-summary v))))))
+
 (deftest a-layer-naming-a-pivots-column-without-a-series-test
   (testing "the value column: an error naming the two spellings that work"
     (let [msg (message #(-> sales

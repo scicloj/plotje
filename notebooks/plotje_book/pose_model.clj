@@ -235,7 +235,7 @@ multi-layer
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
 ;; The printed pose shows an empty `:layers` -- the histogram
-;; layer is chosen by inference at render time, not stored on the
+;; layer is chosen when the pose is drawn, and is not stored on the
 ;; pose:
 
 (-> (rdatasets/datasets-iris)
@@ -244,11 +244,12 @@ multi-layer
 
 (kind/test-last [(fn [v] (empty? (:layers v)))])
 
-;; `pj/elaborate` stores the choice, writing the chosen layer into the
-;; pose as `pj/lay-histogram` writes it, so that a layer added later is
-;; drawn with it ([Core
+;; A layer added to this pose takes the place of the histogram, since
+;; Plotje chooses a layer only for a pose that has none. `pj/elaborate`
+;; writes the chosen layer into the pose, as `pj/lay-histogram` writes
+;; it, so a layer added after it is drawn beside the histogram ([Core
 ;; Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers)
-;; shows why that matters):
+;; shows both):
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length)

@@ -734,13 +734,14 @@
 
 ;; An intercept and a band edge must be written values (numbers, or
 ;; temporal values on a time axis); a column name in their place
-;; reports an error. So a faceted plot cannot take a different
-;; reference value per panel from a column, as ggplot2's
-;; `geom_hline(aes(yintercept=...))` does, and a rule added once
-;; appears at the same intercept on every panel of the faceted pose.
+;; reports an error. So `pj/lay-rule-h` cannot read one intercept per
+;; panel from a column, as ggplot2's
+;; `geom_hline(data = means, aes(yintercept = m))` does, and a rule
+;; added once appears at the same intercept on every panel of the
+;; faceted pose.
 ;;
-;; A line layer with data of its own can draw a different reference
-;; value in each panel. A facet divides a layer's own data by the facet's
+;; A line layer with data of its own draws a different reference value
+;; in each panel. A facet divides a layer's own data by the facet's
 ;; column, where that data has the column, so two rows for each species
 ;; draw a line at that species' own height:
 

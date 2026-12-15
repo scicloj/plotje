@@ -68,7 +68,7 @@
 
 
 (def
- v6_l97
+ v6_l100
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -78,35 +78,35 @@
     :data
     (tc/select-rows
      (rdatasets/datasets-iris)
-     (fn* [p1__80072#] (= "setosa" (:species p1__80072#))))})
+     (fn* [p1__84037#] (= "setosa" (:species p1__84037#))))})
   (pj/facet :species)))
 
 
 (deftest
- t7_l105
+ t7_l108
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 3 (:panels s)) (= 150 (:points s)) (= 1 (:lines s)))))
-   v6_l97)))
+   v6_l100)))
 
 
 (def
- v9_l139
+ v9_l142
  (-> (rdatasets/ggplot2-mpg) (pj/lay-bar :class {:color :drv})))
 
 
 (def
- v10_l142
+ v10_l145
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-bar :class {:color :drv, :position :stack})))
 
 
 (deftest
- t11_l145
+ t11_l148
  (is
   ((fn
     [v]
@@ -130,9 +130,9 @@
        (rdatasets/datasets-iris)
        summary
        (fn*
-        [p1__80073#]
+        [p1__84038#]
         (select-keys
-         (pj/svg-summary p1__80073#)
+         (pj/svg-summary p1__84038#)
          [:points :lines :polygons]))]
       (and
        (some
@@ -228,11 +228,11 @@
         (:polygons
          (pj/svg-summary
           (pj/lay-ridgeline iris :species :sepal-length))))))))
-   v10_l142)))
+   v10_l145)))
 
 
 (def
- v13_l209
+ v13_l212
  (->
   {:population [1000 5000 50000 200000 1000000 5000000],
    :area [2 8 30 120 500 2100]}
@@ -242,7 +242,7 @@
 
 
 (deftest
- t14_l215
+ t14_l218
  (is
   ((fn
     [v]
@@ -252,11 +252,11 @@
       (= 6 (:points (pj/svg-summary v)))
       (= :log (-> panel :x-scale :type))
       (= [2500.0 0.0] (mapv double (:y-domain panel))))))
-   v13_l209)))
+   v13_l212)))
 
 
 (def
- v16_l230
+ v16_l233
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -264,7 +264,7 @@
 
 
 (deftest
- t17_l234
+ t17_l237
  (is
   ((fn
     [v]
@@ -282,11 +282,11 @@
            :color
            {:values ["#E74C3C" "#3498DB" "#2ECC71"]}))))
        "none"))))
-   v16_l230)))
+   v16_l233)))
 
 
 (def
- v19_l268
+ v19_l271
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width)
@@ -294,7 +294,7 @@
 
 
 (deftest
- t20_l272
+ t20_l275
  (is
   ((fn
     [v]
@@ -311,14 +311,14 @@
        (tc/row-count
         (tc/select-rows
          (rdatasets/datasets-iris)
-         (fn* [p1__80074#] (<= 3 (:sepal-width p1__80074#) 3.5)))))
+         (fn* [p1__84039#] (<= 3 (:sepal-width p1__84039#) 3.5)))))
       (= 150 (:points (pj/svg-summary (pj/coord v :flip))))
       (= 150 (:points (pj/svg-summary (pj/coord v :fixed)))))))
-   v19_l268)))
+   v19_l271)))
 
 
 (def
- v22_l310
+ v22_l314
  (->
   (rdatasets/ggplot2-mpg)
   (pj/lay-point :displ :hwy)
@@ -327,7 +327,7 @@
 
 
 (deftest
- t23_l315
+ t23_l319
  (is
   ((fn
     [v]
@@ -362,11 +362,11 @@
          (pj/matrix
           (rdatasets/datasets-iris)
           [:sepal-length :petal-length])))))))
-   v22_l310)))
+   v22_l314)))
 
 
 (def
- v25_l354
+ v25_l358
  (->
   (rdatasets/datasets-iris)
   (pj/lay-point :sepal-length :sepal-width {:color :species})
@@ -378,7 +378,7 @@
 
 
 (deftest
- t26_l361
+ t26_l365
  (is
   ((fn
     [v]
@@ -390,11 +390,11 @@
        "Length (cm)"
        "Width (cm)"
        "Species"])))
-   v25_l354)))
+   v25_l358)))
 
 
 (def
- v28_l381
+ v28_l385
  (try
   (->
    (rdatasets/datasets-iris)
@@ -405,7 +405,7 @@
 
 
 (deftest
- t29_l389
+ t29_l393
  (is
   ((fn
     [m]
@@ -420,4 +420,4 @@
          :quarter
          :revenue
          {:stroke-dash [5 5]}))))))
-   v28_l381)))
+   v28_l385)))

@@ -74,8 +74,9 @@
 ;; wanted -- a boxplot when you wanted individual points, a line
 ;; when you wanted a scatter.
 ;;
-;; **Cause**: `pj/pose` infers the layer type from Plotje column types, and
-;; `(-> pose pj/elaborate :layers)` shows the layer it chose. The
+;; **Cause**: a pose with no `pj/lay-*` call is drawn with a layer type
+;; that Plotje chooses from its Plotje column types when the pose is
+;; drawn, and `(-> pose pj/elaborate :layers)` shows the layer chosen. The
 ;; defaults fit the most common use case for each pair of Plotje column types
 ;; (see [Inference Rules](./plotje_book.inference_rules.html#layer-type)),
 ;; but they can be overridden.
@@ -1159,10 +1160,11 @@
 ;; :measurement has no rows"`, or `"has no values"` where the column
 ;; holds only `nil`.
 ;;
-;; **Cause**: The layer computes from the numbers in a column, and no
-;; row carries one. This is usually a data problem upstream of the
-;; plot -- a filter that matched nothing, or a join that dropped every
-;; row:
+;; **Cause**: The layer computes from the numbers in a column, and the
+;; column holds none -- written as an empty vector, or holding only
+;; `nil`. A dataset filtered to no rows gives a different message,
+;; earlier, from the `pj/lay-*` call: `"got an empty collection"`. A
+;; column written as an empty vector:
 
 (try
   (-> {:group [] :measurement []}

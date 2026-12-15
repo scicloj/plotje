@@ -215,12 +215,13 @@ my-pose
 
 ;; ## Panel's Columns
 ;;
-;; The **panel's column** on an axis is the column the pose names
-;; there, and where the pose names none, the column of the first layer
-;; that names a column there. A layer naming no column reads the
-;; panel's column on both axes. A layer naming one column reads the
-;; panel's column on the other axis where its layer type draws from two
-;; columns. The
+;; The **panel's columns** on an axis are the column the pose names
+;; there, and where the pose names none, every column its layers name
+;; there. A layer naming no column reads the panel's columns on both
+;; axes. A layer naming one column reads the panel's columns on the
+;; other axis where its layer type draws from two columns. Where the
+;; panel has several columns on an axis, such a layer draws each of
+;; them, as a series of those columns does. The
 ;; [Layer Types](./plotje_book.layer_types.html#columns-a-layer-type-draws-from)
 ;; chapter lists how many columns each layer type draws from.
 
@@ -939,11 +940,27 @@ my-pose
 ;; `:data`, and inside a composite each pose in `:poses` can carry
 ;; its own `:data` too.
 
+;; ## Plotje Column Type
+;;
+;; A column's **Plotje column type** is one of `:numerical`,
+;; `:temporal` and `:categorical`. It decides the axis the column is
+;; drawn on, whether a color mapping on it splits the rows into groups,
+;; and which layer types accept it. Plotje reads it from the column's
+;; **tech.ml.dataset column dtype** (`:int64`, `:string`,
+;; `:packed-local-date`, and others), grouped as Tablecloth groups
+;; tech.ml.dataset column dtypes into **Tablecloth column types**.
+;; `:x-type`, `:y-type` and `:color-type` write a Plotje column type in
+;; a mapping. `pj/dtype-column-types` lists the rule, and
+;; `pj/column-type` answers it for one aesthetic -- see
+;; [Column Types](./plotje_book.column_types.html).
+
 ;; ## Pipeline
 ;;
 ;; The **pipeline** is the five-stage flow from user code to
 ;; rendered output: `pose -> draft -> plan -> membrane -> plot`.
-;; A pose is what you compose; `pj/draft` flattens it into a draft
+;; A pose is what you compose; `pj/elaborate` writes into the pose
+;; what it leaves out for Plotje to choose, and the shortcuts run it
+;; first; `pj/draft` flattens the pose into a draft
 ;; (a `LeafDraft` or `CompositeDraft` record); `pj/plan` resolves
 ;; geometry and layout; the membrane stage turns the plan into
 ;; drawable primitives; the plot is the terminal SVG hiccup or PNG
@@ -966,7 +983,8 @@ my-pose
 ;;
 ;; The **resolve tree** is the scope-merge walk that propagates a
 ;; root pose's `:mapping`, `:opts`, and root-attached `:layers`
-;; downward into every descendant leaf during plan construction.
+;; downward into every descendant leaf during drafting
+;; (`pj/pose->draft`).
 ;; Lower (narrower) scopes override higher ones; root-attached
 ;; layers reach every applicable leaf in the tree.
 
@@ -1711,7 +1729,7 @@ my-plot
 ;; | Dataset | Tabular data backing a plot -- a `tech.ml.dataset`, conveniently built and manipulated via the Tablecloth API | `:data` slot, `pj/with-data` |
 ;; | Pipeline | Five-stage flow `pose -> draft -> plan -> membrane -> plot` | Architecture chapter |
 ;; | Sub-plot | The plan of one cell of a composite, or of one column of a facet over columns | `:sub-plots` in plan |
-;; | Resolve tree | Scope-merge walk: root mappings propagate to every leaf | Internal to `pj/plan` |
+;; | Resolve tree | Scope-merge walk: root mappings propagate to every leaf | Internal to `pj/pose->draft` |
 ;; | Draft | `LeafDraft` or `CompositeDraft` record carrying merged layer maps and pose-level options | `pj/draft`, automatic during `pj/plan` |
 ;; | Draft layer | One element of a draft: layer type + merged mappings + data | Element of `pj/draft` output |
 ;; | Layer type | Mark + stat + position bundle | `pj/layer-type-lookup`, `pj/lay-*` |

@@ -196,7 +196,9 @@ two-col-pose
                                  (empty? (:layers pose))))])
 
 ;; The inferred pose is one the reader could have written. Inferring
-;; from it again changes nothing, and it draws what the lean pose draws:
+;; from it again changes nothing, and it draws what the lean pose -- the
+;; pose as written, leaving its layer and default mapping for Plotje to
+;; choose -- draws:
 
 (kind/test-last [(fn [_] (let [inferred (pj/infer-mapping two-col-pose)]
                            (and (= inferred (pj/infer-mapping inferred))
@@ -313,11 +315,13 @@ two-col-pose
 ;;
 ;; The Plotje column type is read from the tech.ml.dataset column dtype
 ;; -- the element type tech.ml.dataset gives the column -- and from no
-;; value of it. A
-;; column of numbers is numerical. A column of `LocalDate`,
-;; `LocalDateTime`, `Instant` or `ZonedDateTime` values is temporal,
-;; which is numerical with calendar-aware ticks. Text, booleans and the
-;; other tech.ml.dataset column dtypes are categorical.
+;; value of it. A column whose tech.ml.dataset column dtype is an
+;; integer, floating-point or `:decimal` dtype is numerical. A column of
+;; `LocalDate`, `LocalDateTime`, `Instant` or `ZonedDateTime` values is
+;; temporal, which is numerical with calendar-aware ticks. Every other
+;; tech.ml.dataset column dtype is categorical, `:object` included -- so
+;; a column of Clojure ratios is categorical although its values are
+;; numbers.
 ;; [Column Types](./plotje_book.column_types.html#how-the-tech.ml.dataset-column-dtype-decides-the-plotje-column-type)
 ;; prints the Plotje column type of every tech.ml.dataset column dtype,
 ;; from `pj/dtype-column-types`.
@@ -403,7 +407,7 @@ temporal-pose
   (-> {:when (mapv #(.toInstant %) [#inst "2015-01-15" #inst "2024-01-15"]) :level [1 2]}
       (pj/lay-point :when :level)
       (pj/options {:title "Nine years"}))]
- {:cols 1})
+ {:cols 1 :height 700})
 
 (kind/test-last
  [(fn [v]
@@ -1000,7 +1004,7 @@ explicit-group-pose
 
 ;; `pj/elaborate` writes these choices into the pose, as the `pj/lay-*`
 ;; functions write them: one histogram layer and one point layer, each
-;; drawn in the cells that chose its type.
+;; drawn in the cells for which Plotje chose that layer type.
 
 (-> (rdatasets/datasets-iris)
     (pj/matrix [:sepal-length :sepal-width])
@@ -1011,17 +1015,18 @@ explicit-group-pose
  [(fn [layers]
     (= [{:layer-type :histogram} {:layer-type :point}] layers))])
 
-;; A layer added to the matrix as written takes the place of the chosen
-;; layers in the panels it reaches. A layer added after `pj/elaborate`
+;; A layer added to the matrix without `pj/elaborate` takes the place of
+;; the chosen layers in the panels it is drawn in. A layer added after `pj/elaborate`
 ;; is drawn on the same panels as the chosen layers ([Core
 ;; Concepts](./plotje_book.core_concepts.html#keeping-the-chosen-layers)
 ;; shows this on a single pose). So a scatter plot matrix of numerical
 ;; columns with regression lines is written as `pj/elaborate` followed
-;; by the smooth, which draws from two columns and so is drawn in the
-;; scatters alone. Writing `pj/lay-point` in place of
-;; `pj/elaborate`, as ggplot2's `geom_point() + geom_smooth()` does,
-;; draws the same plot: the points reach the scatters, and the diagonal
-;; still draws the histograms it chooses.
+;; by the smooth, which draws from two columns and so is drawn only in
+;; the panels off the diagonal. Writing `pj/lay-point` in place of `pj/elaborate` --
+;; the spelling a ggplot2 user knows from `geom_point() + geom_smooth()`
+;; -- draws the same plot: the points are drawn in the panels off the
+;; diagonal, and Plotje still chooses histograms for the panels on the
+;; diagonal.
 
 (-> (rdatasets/datasets-iris)
     (pj/matrix [:sepal-length :sepal-width])

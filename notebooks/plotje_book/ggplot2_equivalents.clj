@@ -90,7 +90,10 @@
 
 ;; Under a facet, ggplot2 and Plotje both divide a layer's own data
 ;; among the panels by the facet column, as they divide the plot's data,
-;; where the layer's data has that column. Here the regression fitted to the setosa rows is
+;; where the layer's data has that column. The panels come from the
+;; pose's data: a row of a layer's own data whose facet value the pose's
+;; data does not hold is removed, with a warning naming the layer, where
+;; ggplot2 4.0.0 adds a panel for that value. Here the regression fitted to the setosa rows is
 ;; drawn in the setosa panel alone, as ggplot2 4.0.0 draws
 ;; `geom_smooth(data = setosa)`:
 
@@ -298,6 +301,7 @@
 ;; | `pivot_longer()` then `facet_wrap(~ name, ncol = 1, scales = "free_y")` | `(pj/facet pose {:y [:hwy :cty]})`, one panel per column, stacked in the order written | [A Panel per Column](./plotje_book.faceting.html#a-panel-per-column) |
 ;; | patchwork's <code>p1 &#124; p2</code> | `(pj/arrange [p1 p2])`; where both map the same column they share one legend, as with `plot_layout(guides = "collect")` | [Arranging Poses](./plotje_book.composition.html#side-by-side-via-pjarrange) |
 ;; | `GGally::ggpairs(df, columns = cols)` | `(pj/matrix df cols)` | [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom) |
+;; | a regression added to every scatter of a matrix | `(-> (pj/matrix df cols) pj/elaborate (pj/lay-smooth {:stat :linear-model}))`; without `pj/elaborate` the smooth takes the place of the points | [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom) |
 ;;
 ;; Faceting's own table covers the faceting options -- free scales,
 ;; strip labels, margins -- in more detail.

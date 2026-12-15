@@ -97,8 +97,8 @@
 ;; A `pj/lay-*` call keeps its columns on its own layer, so a pose built
 ;; by such calls has no mapping of its own. The panel still has columns:
 ;; on each axis, the column the pose names, and where the pose names
-;; none there, the column of the first layer that names one. A layer
-;; that names no columns reads both of the panel's columns:
+;; none there, every column its layers name there. A layer that names
+;; no columns reads the panel's columns on both axes:
 
 (-> measurements
     (pj/lay-point :height :weight)

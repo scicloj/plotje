@@ -223,7 +223,7 @@
 ;; with `(tc/map-columns ds :date [:date] #(.toInstant %))`. The
 ;; examples in this book write dates the first way.
 ;; [Column Types](./plotje_book.column_types.html#how-the-tech.ml.dataset-column-dtype-decides-the-plotje-column-type)
-;; lists the tech.ml.dataset column dtype of each kind of value.
+;; lists the Plotje column type of each tech.ml.dataset column dtype.
 
 (def temp-pose
   (-> {:date (mapv #(.toInstant %) [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"
@@ -429,8 +429,8 @@ temp-pose
                                    #inst "2024-10-01" #inst "2024-11-01" #inst "2024-12-01"])
      :sales [10 14 12 18 22 19 25 28 24 30 27 33]}
     (pj/pose :date :sales)
-    pj/lay-line
-    pj/lay-smooth)
+    (pj/lay-line {:color "#999999"})
+    (pj/lay-smooth {:color "#cc3311"}))
 
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 1 (:panels s))

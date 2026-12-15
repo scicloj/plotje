@@ -23,6 +23,7 @@ Three ways of writing a plot that drew in 0.19.0 report an error: `:infer` as a 
 - **A layer written with `nil` on `:x` or `:y`, added to a composite.** It is drawn only in the cells that draw no column on that axis. Added to an arrangement of a scatter plot and a pose with only an `:x` column, `(pj/lay-histogram {:y nil})` draws in the second cell alone, and the scatter plot keeps its points.
 - **A layer naming one column, added to an arrangement whose cell draws several columns on that axis**, from a series or from one-column layers. The layer is drawn in that cell alone, whichever of the cell's columns it names.
 - **Layers drawing different columns on one panel, with no `:color` written, in the cells of an arrangement or of a facet over columns.** The cells share one legend, and each column keeps one colour in every cell, as a series of those columns does. The legend lists the columns in the order the layers are written.
+- **A layer naming no column, on a panel whose layers name several columns on an axis**, as in `(-> data (pj/lay-line :t :a) (pj/lay-line :t :b) pj/lay-point)`. The layer draws every column the panel's layers name there, each in that column's colour: the same plot as `(-> data (pj/lay-line :t [:a :b]) pj/lay-point)`. Where the layers name several columns on both axes, the layer naming none is drawn for each pair of columns they draw. A column the pose names on the axis is the one the layer draws.
 
 ### Added
 

@@ -17,7 +17,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__80250#] (dissoc p1__80250# :data))))
+    (partial mapv (fn* [p1__83464#] (dissoc p1__83464# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -92,7 +92,7 @@
 
 
 (def
- v15_l206
+ v15_l208
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -102,12 +102,12 @@
 
 
 (deftest
- t16_l212
- (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l206)))
+ t16_l214
+ (is ((fn [v] (some #{"Iris"} (:texts (pj/svg-summary v)))) v15_l208)))
 
 
 (def
- v18_l216
+ v18_l218
  (->
   (rdatasets/datasets-iris)
   (pj/pose :sepal-length :sepal-width)
@@ -118,7 +118,7 @@
 
 
 (deftest
- t19_l223
+ t19_l225
  (is
   ((fn
     [m]
@@ -150,26 +150,26 @@
            pj/arrange
            (pj/options {:x-label "XX", :title "T", :width 900})))))
        (not-any?
-        (fn* [p1__80251#] (reports-error? p1__80251# :log))
+        (fn* [p1__83465#] (reports-error? p1__83465# :log))
         [:x :y :size :alpha :fill :color])
        (every?
-        (fn* [p1__80252#] (reports-error? p1__80252# :categorical))
+        (fn* [p1__83466#] (reports-error? p1__83466# :categorical))
         [:size :alpha :fill :color])
        (not (reports-error? :shape :categorical))
        (every?
-        (fn* [p1__80253#] (reports-error? :shape p1__80253#))
+        (fn* [p1__83467#] (reports-error? :shape p1__83467#))
         [:linear :log])
        (every?
-        (fn* [p1__80254#] (reports-error? :group p1__80254#))
+        (fn* [p1__83468#] (reports-error? :group p1__83468#))
         [:linear :log :categorical])))))
-   v18_l216)))
+   v18_l218)))
 
 
-(def v21_l320 (select-keys (pj/config) [:width :height :margin]))
+(def v21_l322 (select-keys (pj/config) [:width :height :margin]))
 
 
 (deftest
- t22_l322
+ t22_l324
  (is
   ((fn
     [m]
@@ -188,11 +188,11 @@
        (and
         (= 503 (:width (pj/plan wide)))
         (= 502 (:width (pj/config))))))))
-   v21_l320)))
+   v21_l322)))
 
 
 (def
- v24_l370
+ v24_l373
  (def
   demo
   (->
@@ -203,21 +203,21 @@
    (pj/coord :flip))))
 
 
-(def v26_l381 demo)
+(def v26_l384 demo)
 
 
 (deftest
- t27_l383
+ t27_l386
  (is
   ((fn [v] (some #{"Iris measurements"} (:texts (pj/svg-summary v))))
-   v26_l381)))
+   v26_l384)))
 
 
-(def v29_l387 (pose-summary demo))
+(def v29_l390 (pose-summary demo))
 
 
 (deftest
- t30_l389
+ t30_l392
  (is
   ((fn
     [m]
@@ -225,4 +225,4 @@
      (= :species (get-in m [:layers 0 :mapping :color]))
      (= "Iris measurements" (get-in m [:opts :title]))
      (= :flip (get-in m [:opts :coord]))))
-   v29_l387)))
+   v29_l390)))

@@ -174,7 +174,9 @@
 ;;
 ;; `pj/facet` splits the plot into panels. A facet
 ;; by category is a mapping: the column is written into the pose's
-;; `:mapping` under `:col` or `:row`. A facet over columns,
+;; `:mapping` under `:col` or `:row`. Such a facet divides a layer's own
+;; `:data` by that column too, where that data has the column. A facet
+;; over columns,
 ;; `(pj/facet pose {:y [:hwy :cty]})`, is kept under the pose's
 ;; `:facet` key. `pj/facet` takes a map of plot options as a last
 ;; argument and passes that map to `pj/options`. `pj/arrange` takes
@@ -353,7 +355,8 @@
 ;;   cell of `pj/arrange` -- see
 ;;   [Panels](./plotje_book.panels.html#cells-that-filter-the-data). Two
 ;;   `:where` maps combine column by column; a column named in both
-;;   takes the later or inner value.
+;;   takes the later or inner value. A `:where` filters a layer's own
+;;   `:data` as well, where that data has the column.
 ;; - **Plot options**: the later or inner value wins, except `:theme`
 ;;   and `:config`, whose settings combine key by key.
 ;; - **Data**: the nearest dataset wins -- a layer's own `:data`, then

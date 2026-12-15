@@ -653,7 +653,8 @@
 ;;   `scale_x_reverse()` is a `:domain` written high to low, as in
 ;;   `{:domain [100 0]}` -- see
 ;;   [Scales](./plotje_book.scales.html#making-an-axis-reach-a-value) --
-;;   and a date column gives a date axis without a separate scale.
+;;   and a column of `LocalDate`, `LocalDateTime`, `Instant` or
+;;   `ZonedDateTime` values gives a date axis without a separate scale.
 ;;   (`pj/scale :size {:by :sqrt}` is a different setting -- it says
 ;;   how a size spreads across the radii, not how an axis is
 ;;   transformed.)

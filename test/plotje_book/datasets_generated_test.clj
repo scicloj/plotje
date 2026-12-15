@@ -10,7 +10,7 @@
 
 
 (def
- v3_l50
+ v3_l53
  (->
   [{:month "Jan", :temperature 5}
    {:month "Feb", :temperature 7}
@@ -21,69 +21,69 @@
 
 
 (deftest
- t4_l57
- (is ((fn [v] (= 4 (:points (pj/svg-summary v)))) v3_l50)))
+ t4_l60
+ (is ((fn [v] (= 4 (:points (pj/svg-summary v)))) v3_l53)))
 
 
 (def
- v6_l78
+ v6_l81
  (tc/dataset {:height [1 2 3 4 5], :weight [10 20 15 30 25]}))
 
 
-(deftest t7_l81 (is ((fn [ds] (= 5 (tc/row-count ds))) v6_l78)))
+(deftest t7_l84 (is ((fn [ds] (= 5 (tc/row-count ds))) v6_l81)))
 
 
 (def
- v9_l85
+ v9_l88
  (tc/dataset
   [{:name "Alice", :score 92}
    {:name "Bob", :score 85}
    {:name "Carol", :score 97}]))
 
 
-(deftest t10_l89 (is ((fn [ds] (= 3 (tc/row-count ds))) v9_l85)))
+(deftest t10_l92 (is ((fn [ds] (= 3 (tc/row-count ds))) v9_l88)))
 
 
 (def
- v12_l93
+ v12_l96
  (tc/dataset
   [["Alice" 92] ["Bob" 85] ["Carol" 97]]
   {:column-names [:name :score]}))
 
 
-(deftest t13_l98 (is ((fn [ds] (= 3 (tc/row-count ds))) v12_l93)))
+(deftest t13_l101 (is ((fn [ds] (= 3 (tc/row-count ds))) v12_l96)))
 
 
 (def
- v15_l102
+ v15_l105
  (tc/dataset
   "https://vincentarelbundock.github.io/Rdatasets/csv/datasets/iris.csv"
   {:key-fn keyword}))
 
 
-(deftest t16_l105 (is ((fn [ds] (= 150 (tc/row-count ds))) v15_l102)))
+(deftest t16_l108 (is ((fn [ds] (= 150 (tc/row-count ds))) v15_l105)))
 
 
 (def
- v18_l121
+ v18_l124
  (->
   {:sepal-length [5.1 4.9 4.7 5.0], :sepal_width [3.5 3.0 3.2 3.6]}
   (pj/lay-point :sepal-length :sepal_width)))
 
 
 (deftest
- t19_l125
+ t19_l128
  (is
   ((fn
     [v]
     (=
      ["sepal length" "sepal width"]
      ((juxt :x-label :y-label) (pj/plan v))))
-   v18_l121)))
+   v18_l124)))
 
 
 (def
- v21_l132
+ v21_l135
  (->
   {"sepal_length" [5.1 4.9 4.7 5.0],
    "Cost-Benefit Ratio" [3.5 3.0 3.2 3.6]}
@@ -91,44 +91,44 @@
 
 
 (deftest
- t22_l136
+ t22_l139
  (is
   ((fn
     [v]
     (=
      ["sepal_length" "Cost-Benefit Ratio"]
      ((juxt :x-label :y-label) (pj/plan v))))
-   v21_l132)))
+   v21_l135)))
 
 
-(def v24_l145 (tc/dataset [[1 2] [3 4] [5 7]]))
-
-
-(deftest
- t25_l147
- (is ((fn [ds] (= [0 1] (tc/column-names ds))) v24_l145)))
-
-
-(def v27_l152 (-> (tc/dataset [[1 2] [3 4] [5 7]]) pj/pose))
+(def v24_l148 (tc/dataset [[1 2] [3 4] [5 7]]))
 
 
 (deftest
- t28_l155
+ t25_l150
+ (is ((fn [ds] (= [0 1] (tc/column-names ds))) v24_l148)))
+
+
+(def v27_l155 (-> (tc/dataset [[1 2] [3 4] [5 7]]) pj/pose))
+
+
+(deftest
+ t28_l158
  (is
   ((fn [v] (= ["0" "1"] ((juxt :x-label :y-label) (pj/plan v))))
-   v27_l152)))
+   v27_l155)))
 
 
-(def v30_l162 (-> (tc/dataset [[1 2] [3 4] [5 7]]) (pj/lay-point 0 1)))
+(def v30_l165 (-> (tc/dataset [[1 2] [3 4] [5 7]]) (pj/lay-point 0 1)))
 
 
 (deftest
- t31_l165
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v30_l162)))
+ t31_l168
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v30_l165)))
 
 
 (def
- v33_l173
+ v33_l176
  (->
   (tc/dataset [[1 2] [3 4] [5 7]])
   (tc/rename-columns [:height :weight])
@@ -136,22 +136,22 @@
 
 
 (deftest
- t34_l177
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v33_l173)))
+ t34_l180
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v33_l176)))
 
 
-(def v36_l198 (rdatasets/datasets-iris))
+(def v36_l201 (rdatasets/datasets-iris))
 
 
 (deftest
- t37_l200
+ t37_l203
  (is
   ((fn [ds] (and (tc/dataset? ds) (= 150 (tc/row-count ds))))
-   v36_l198)))
+   v36_l201)))
 
 
 (def
- v39_l208
+ v39_l211
  (->
   {:var
    [#'rdatasets/datasets-iris
@@ -164,16 +164,16 @@
   (tc/map-columns
    :function
    :var
-   (fn* [p1__82000#] (-> p1__82000# meta :name)))
-  (tc/map-columns :dataset :var (fn* [p1__82001#] (p1__82001#)))
+   (fn* [p1__83863#] (-> p1__83863# meta :name)))
+  (tc/map-columns :dataset :var (fn* [p1__83864#] (p1__83864#)))
   (tc/map-columns :rows :dataset tc/row-count)
   (tc/map-columns
    :description
    :var
    (fn*
-    [p1__82002#]
+    [p1__83865#]
     (->
-     p1__82002#
+     p1__83865#
      meta
      :doc-link
      slurp
@@ -184,25 +184,25 @@
   (tc/select-columns [:function :rows :description])))
 
 
-(def v41_l242 (tc/head (rdatasets/datasets-iris) 3))
+(def v41_l245 (tc/head (rdatasets/datasets-iris) 3))
 
 
-(deftest t42_l244 (is ((fn [ds] (= 3 (tc/row-count ds))) v41_l242)))
+(deftest t42_l247 (is ((fn [ds] (= 3 (tc/row-count ds))) v41_l245)))
 
 
 (def
- v44_l248
+ v44_l251
  (->
   (rdatasets/datasets-iris)
   (tc/select-rows
-   (fn* [p1__82003#] (= "setosa" (:species p1__82003#))))))
+   (fn* [p1__83866#] (= "setosa" (:species p1__83866#))))))
 
 
-(deftest t45_l251 (is ((fn [ds] (= 50 (tc/row-count ds))) v44_l248)))
+(deftest t45_l254 (is ((fn [ds] (= 50 (tc/row-count ds))) v44_l251)))
 
 
 (def
- v47_l255
+ v47_l258
  (->
   (rdatasets/datasets-iris)
   (tc/group-by [:species])
@@ -211,56 +211,56 @@
     (fn [ds] (/ (reduce + (ds :sepal-length)) (tc/row-count ds)))})))
 
 
-(deftest t48_l260 (is ((fn [ds] (= 3 (tc/row-count ds))) v47_l255)))
+(deftest t48_l263 (is ((fn [ds] (= 3 (tc/row-count ds))) v47_l258)))
 
 
 (def
- v50_l264
+ v50_l267
  (->
   (rdatasets/datasets-mtcars)
   (tc/order-by [:mpg] :desc)
   (tc/head 3)))
 
 
-(deftest t51_l268 (is ((fn [ds] (= 3 (tc/row-count ds))) v50_l264)))
+(deftest t51_l271 (is ((fn [ds] (= 3 (tc/row-count ds))) v50_l267)))
 
 
-(def v53_l272 (tc/column-names (rdatasets/datasets-iris)))
+(def v53_l275 (tc/column-names (rdatasets/datasets-iris)))
 
 
-(deftest t54_l274 (is ((fn [cols] (= 6 (count cols))) v53_l272)))
+(deftest t54_l277 (is ((fn [cols] (= 6 (count cols))) v53_l275)))
 
 
-(def v56_l278 (tc/row-count (rdatasets/ggplot2-diamonds)))
+(def v56_l281 (tc/row-count (rdatasets/ggplot2-diamonds)))
 
 
-(deftest t57_l280 (is ((fn [n] (= 53940 n)) v56_l278)))
+(deftest t57_l283 (is ((fn [n] (= 53940 n)) v56_l281)))
 
 
 (def
- v59_l290
+ v59_l293
  (-> {:height [1 2 3], :weight [4 5 6]} (pj/lay-point :height :weight)))
 
 
 (deftest
- t60_l293
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v59_l290)))
+ t60_l296
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v59_l293)))
 
 
 (def
- v62_l297
+ v62_l300
  (->
   (tc/dataset {:height [1 2 3], :weight [4 5 6]})
   (pj/lay-point :height :weight)))
 
 
 (deftest
- t63_l300
- (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v62_l297)))
+ t63_l303
+ (is ((fn [v] (= 3 (:points (pj/svg-summary v)))) v62_l300)))
 
 
 (def
- v65_l312
+ v65_l315
  (def
   temps-wide
   (tc/dataset
@@ -270,16 +270,16 @@
     :nairobi [22 23 24]})))
 
 
-(def v66_l319 temps-wide)
+(def v66_l322 temps-wide)
 
 
 (deftest
- t67_l321
- (is ((fn [ds] (= 4 (count (tc/column-names ds)))) v66_l319)))
+ t67_l324
+ (is ((fn [ds] (= 4 (count (tc/column-names ds)))) v66_l322)))
 
 
 (def
- v69_l327
+ v69_l330
  (def
   temps-long
   (tc/pivot->longer
@@ -288,41 +288,41 @@
    {:target-columns :city, :value-column-name :temperature})))
 
 
-(def v70_l332 temps-long)
+(def v70_l335 temps-long)
 
 
 (deftest
- t71_l334
+ t71_l337
  (is
   ((fn
     [ds]
     (and (= 3 (count (tc/column-names ds))) (= 9 (tc/row-count ds))))
-   v70_l332)))
+   v70_l335)))
 
 
 (def
- v73_l339
+ v73_l342
  (-> temps-long (pj/lay-line :month :temperature {:color :city})))
 
 
 (deftest
- t74_l343
+ t74_l346
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 3 (:lines s)))))
-   v73_l339)))
+   v73_l342)))
 
 
 (def
- v76_l352
+ v76_l355
  (-> temps-wide (pj/lay-line :month [:tokyo :paris :nairobi])))
 
 
 (deftest
- t77_l355
+ t77_l358
  (is
   ((fn
     [v]
@@ -333,4 +333,4 @@
      (=
       ["tokyo" "paris" "nairobi"]
       (->> v pj/plan :legend :entries (mapv :label)))))
-   v76_l352)))
+   v76_l355)))

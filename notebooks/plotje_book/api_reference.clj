@@ -1289,7 +1289,8 @@ plan1
 
 ;; What a pose leaves out for Plotje to choose, written in as the
 ;; `pj/lay-*` functions write it. The shortcuts run this step after
-;; `pj/->pose`. A pose with no layer is given the layer its columns choose:
+;; `pj/->pose`. A pose with no layer is given the layer Plotje chooses
+;; from its columns:
 
 (-> tiny
     (pj/pose :x :y)
@@ -1483,9 +1484,9 @@ plan1
                                :column-type :categorical :warns true}
                               row))])
 
-;; `pj/column-type` answers the type of one aesthetic of a mapping --
-;; the type written beside it where there is one, and otherwise the
-;; type of its column:
+;; `pj/column-type` answers the Plotje column type of one aesthetic of a
+;; mapping -- the Plotje column type written beside it where there is
+;; one, and otherwise the Plotje column type of its column:
 
 (kind/doc #'pj/column-type)
 

@@ -2480,7 +2480,15 @@
    there. A `lay-*` call keeps its columns on its layer, so a pose built
    by `lay-*` alone names them only there. The layers of a leaf share
    this one panel; separate panels come from a split or from
-   `pj/arrange`."
+   `pj/arrange`.
+
+   Where the layers name several columns on an axis, this is the first
+   of them, one place for what needs one (a cell to match, a facet's
+   base). A layer naming none is given them all, as a series, by
+   `give-panel-series`, which runs before this is read for it, so it
+   reads this only on an axis holding one column. A rule or a band,
+   drawn once from written values, is given no series and reads the
+   first."
   [leaf]
   (let [places (cons (position-mapping-key (:mapping leaf))
                      (keep #(layer-place leaf %) (:layers leaf)))
@@ -3415,56 +3423,136 @@
                (and (some? src)
                     (if cols (contains? cols src) (resolve/column-ref? src))))))))
 
+(declare facet-named-columns)
+
 (defn- give-panel-series
-  "A leaf whose layers naming no column on an axis, where the panel's
-   column on that axis is a series another layer writes, are given that
-   series: `(-> data (pj/lay-line :t [:a :b]) pj/lay-point)` draws the
-   points of both columns, coloured by column, as the lines are. The
-   panel's column on an axis is the leaf's own where its mapping names
-   one -- a series there reaches the layers by scope, and is not copied
-   -- and otherwise that of the first layer naming one there, as
-   `leaf-place` reads it. A layer is given the series on the axes it
-   reads from the panel (`panel-axes-read`) and reads at all
-   (`layer-reads-aesthetic?`), as a plain column would be given.
+  "A leaf whose layers naming no column on an axis are given, as a
+   series, every column the panel draws there, where it draws several:
+   `(-> data (pj/lay-line :t [:a :b]) pj/lay-point)` and
+   `(-> data (pj/lay-line :t :a) (pj/lay-line :t :b) pj/lay-point)` both
+   draw the points of `:a` and `:b`, coloured by column, as the lines
+   are. Where the leaf's own mapping names a column or a series on an
+   axis, that reaches the layers by scope, and nothing is given there.
+
+   The panel's columns are those named by the layers that draw rows of
+   the leaf's data: not a rule or a band, drawn once from written
+   values (`written-place-layer?`), and not a layer with data of its
+   own, whose columns are not in the leaf's. One such layer's series is
+   given as written. Where several layers name columns on both axes,
+   what is given is every pair of columns they draw, as a pair of series
+   -- `(pj/lay-line :a :t)` beside `(pj/lay-line :b :u)` gives `[:a :b]`
+   on `:x` with `[:t :u]` on `:y` -- so the layer naming none is drawn
+   where each of them is, under the same legend entries.
+
+   A layer is given a series on the axes it reads from the panel
+   (`panel-axes-read`) and reads at all (`layer-reads-aesthetic?`), as a
+   plain column would be given: on both axes, the pairs; on one, every
+   column the panel draws there.
+
+   A leaf split into a cell per column (a facet over columns, or the
+   leaf `expand-facet-node` pivots before splitting it, marked
+   `::spans-cells`) holds the layers of several panels, so there the
+   first layer naming a series gives it; each cell gives its own panel's
+   columns when it is elaborated.
 
    Each layer then pivots its own dataset (`pivot-leaf-series`)."
   [leaf]
   (let [m (or (:mapping leaf) {})
         layers (vec (or (:layers leaf) []))
-        panel (into {}
-                    (for [a series-aesthetics
-                          :when (not (or (series-mapping (get m a))
-                                         (some? (mapping-source (get m a)))))
-                          :let [l (first (filter #(own-column-on? leaf % a) layers))
-                                ;; A layer already pivoted from the leaf's
-                                ;; rows -- a cell's own layer, elaborated
-                                ;; once with its composite and drafted
-                                ;; again -- names the value column; its
-                                ;; series is in its record. The leaf's data
-                                ;; is as written then, so the series'
-                                ;; columns are there to pivot.
-                                v (when l
-                                    (or (when (::leaf-pivot l)
-                                          (get-in l [:plotje/series-columns a :columns]))
-                                        (get (:mapping l) a)))]
-                          :when (series-mapping v)]
-                      [a v]))]
+        open (filterv #(not (or (series-mapping (get m %))
+                                (some? (mapping-source (get m %)))))
+                      series-aesthetics)
+        ;; A layer already pivoted from the leaf's rows -- a cell's own
+        ;; layer, elaborated once with its composite and drafted again
+        ;; -- names the value column; its series is in its record. The
+        ;; leaf's data is as written then, so the series' columns are
+        ;; there to pivot.
+        written (fn [l a]
+                  (or (when (::leaf-pivot l)
+                        (get-in l [:plotje/series-columns a :columns]))
+                      (get (:mapping l) a)))
+        cols-of (fn [l a]
+                  (when (own-column-on? leaf l a)
+                    (let [w (written l a)]
+                      (or (resolve/series-columns w)
+                          (some-> (mapping-source w) vector)))))
+        spans-cells? (or (::spans-cells leaf)
+                         (seq (facet-named-columns (:facet leaf))))
+        drawers (filterv (fn [l]
+                           (and (not (written-place-layer? l))
+                                (or (nil? (:data l)) (::leaf-pivot l))
+                                (some #(own-column-on? leaf l %) open)))
+                         layers)
+        first-series (fn [ls]
+                       (into {}
+                             (for [a open
+                                   :let [l (first (filter #(own-column-on? leaf % a) ls))
+                                         v (when l (written l a))]
+                                   :when (series-mapping v)]
+                               [a v])))
+        axis-cols (into {}
+                        (for [a open]
+                          [a (vec (distinct (mapcat #(cols-of % a) drawers)))]))
+        varying (filterv #(next (axis-cols %)) open)
+        reads-from-panel? (fn [l a]
+                            (and (contains? (set (panel-axes-read leaf l)) a)
+                                 (layer-reads-aesthetic? leaf l a)))
+        ;; Each layer's pairs: its own columns zipped where it names a
+        ;; series on both axes, and otherwise each of its columns on one
+        ;; axis with each of the panel's on the other, where it reads
+        ;; that axis. A layer computing what it draws on an axis -- a
+        ;; histogram's count -- draws no pair.
+        pairs (when (= 2 (count varying))
+                (vec (distinct
+                      (mapcat (fn [l]
+                                (let [ox (cols-of l :x)
+                                      oy (cols-of l :y)
+                                      xs (or ox (when (reads-from-panel? l :x) (axis-cols :x)))
+                                      ys (or oy (when (reads-from-panel? l :y) (axis-cols :y)))]
+                                  (if (and ox oy (= (count ox) (count oy)))
+                                    (map vector ox oy)
+                                    (for [x xs y ys] [x y]))))
+                              drawers))))
+        panel (cond
+                spans-cells? (first-series layers)
+                (< (count drawers) 2) (first-series drawers)
+                :else (into {} (for [a varying] [a (axis-cols a)])))
+        paired (when (and (not spans-cells?) (>= (count drawers) 2) (seq pairs))
+                 {:x (mapv first pairs) :y (mapv second pairs)})]
     (if (empty? panel)
       leaf
       (assoc leaf :layers
              (mapv (fn [l]
                      (let [own (or (:mapping l) {})
-                           reads (set (panel-axes-read leaf l))
-                           add (into {}
-                                     (for [[a v] panel
-                                           :when (and (not (contains? own a))
-                                                      (contains? reads a)
-                                                      (layer-reads-aesthetic? leaf l a))]
-                                       [a v]))]
+                           ;; A rule or a band is drawn once, from
+                           ;; written values, so it is given no series:
+                           ;; pivoted, it was drawn once per column.
+                           axes (filterv #(and (not (written-place-layer? l))
+                                               (contains? panel %)
+                                               (not (contains? own %))
+                                               (reads-from-panel? l %))
+                                         series-aesthetics)
+                           add (if (and paired (= [:x :y] axes))
+                                 paired
+                                 (select-keys panel axes))]
+                       ;; Marked, so that a Note words its advice for
+                       ;; a series only where the writer wrote one
+                       ;; (`written-series?`).
                        (if (seq add)
-                         (assoc l :mapping (merge own add))
+                         (vary-meta (assoc l :mapping (merge own add))
+                                    assoc ::given-series true)
                          l)))
                    layers)))))
+
+(defn- written-series?
+  "Whether a layer of a leaf, or the leaf's own mapping, draws a series
+   the writer wrote, rather than one `give-panel-series` gave a layer
+   naming no column."
+  [leaf-mapping layers]
+  (boolean (or (seq (series-in (or leaf-mapping {})))
+               (some #(and (seq (series-in (or (:mapping %) {})))
+                           (not (::given-series (meta %))))
+                     layers))))
 
 (defn- check-invented-columns!
   "Throw where a layer drawing no series names a column that another
@@ -3734,7 +3822,7 @@
                  k
                  (zipmap (distinct (concat cols (beside-of k))) (repeat wide))
                  (cons leaf-mapping (map :mapping layers))
-                 true))))
+                 (written-series? leaf-mapping layers)))))
         ;; One pivot per dataset and series.
         pivots (atom {})
         pivot (fn [caller ds m]
@@ -4971,7 +5059,7 @@
             ;; there is fitted column by column (`series-parts`), so it
             ;; is split before the pivot: its columns are the cells'.
             column-axes (set (for [part (if (and (map? node) (or (contains? node :col)
-                                                                (contains? node :row)))
+                                                                 (contains? node :row)))
                                           [(:col node) (:row node)]
                                           [node])
                                    :when (and (map? part) (not (facet-part-categories? part)))
@@ -4990,7 +5078,13 @@
                      ;; it: `nil` stops them from reaching the cells, as
                      ;; `(pj/facet cell nil)` stops a facet from above.
                      (update :mapping #(reduce (fn [m d] (assoc m d nil)) (or % {}) (keys cats)))
-                     (cond-> (:data pose) pivot-leaf-series)
+                     ;; Split over columns, its layers are those of every
+                     ;; cell, so no one panel's columns are given here
+                     ;; (`give-panel-series`); each cell gives its own
+                     ;; when it is elaborated.
+                     (cond-> (:data pose) (-> (cond-> (seq column-axes) (assoc ::spans-cells true))
+                                              pivot-leaf-series
+                                              (dissoc ::spans-cells)))
                      write-panel-columns)
             ds (coerce-dataset (:data base))
             grid? (or (contains? node :col) (contains? node :row))

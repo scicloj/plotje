@@ -466,10 +466,10 @@
 ;; On a single pose, writing `pj/lay-point` before the smooth draws the
 ;; same plot. `pj/elaborate` matters most where a plot is made of
 ;; several panels -- several sets of axes, each with its own marks, as
-;; [Panels](#panels) below describes -- and the panels choose different
-;; layers. In a scatter plot matrix, the panels on the diagonal choose
-;; histograms and the other panels choose points; Plotje chooses layers
-;; for each panel that no layer reaches. See
+;; [Panels](#panels) below describes -- and Plotje chooses a different
+;; layer for each panel. In a scatter plot matrix it chooses a histogram
+;; for each panel on the diagonal and points for every other panel --
+;; for every panel in which no layer is drawn. See
 ;; [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom).
 
 ;; ## Incremental Building
@@ -868,8 +868,8 @@ scatter-with-regression
                                               count)
                                          (:panels (pj/plan v)))))))])
 
-;; A layer whose data lacks the facet's column is read as holding every
-;; value of it, and is drawn whole in every panel. Here the regression is
+;; A layer whose data lacks the facet's column is not divided: it is
+;; drawn whole in every panel. Here the regression is
 ;; fitted to all the flowers, from data with no `:species` column, and
 ;; drawn in each of the three panels:
 
@@ -884,6 +884,10 @@ scatter-with-regression
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 3 (:panels s))
                                 (= 3 (:lines s)))))])
+
+;; The panels come from the pose's data. A row of a layer's own data
+;; whose facet value the pose's data does not hold is removed, with a
+;; warning naming the layer.
 
 ;; `pj/arrange` places whole poses side by side. Each pose is a **cell**
 ;; of the arrangement -- a part of the pose, as a panel is a part of

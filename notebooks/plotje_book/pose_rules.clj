@@ -631,7 +631,7 @@ composite-pose
 ;;
 ;; - On each axis where the layer names a column, that column is one of
 ;;   the cell's columns, or the cell has none there. On an axis where
-;;   the layer is written with `nil`, the cell has no column.
+;;   the layer is written with `nil`, the cell must draw no column there.
 ;; - Counting the cell's columns and the layer's together, one per axis,
 ;;   gives a number the layer type draws: one for a histogram, density
 ;;   or rug, two for a scatter, line or smooth, and either for a bar.
@@ -690,7 +690,7 @@ composite-pose
 ;; A layer written with `nil` on an axis is kept out of the cells that
 ;; draw a column on that axis. Here the bar written with `{:y nil}` is
 ;; drawn in the cell of `:drv` alone, and the cell of `:drv` and
-;; `:hwy` draws the boxplot its columns choose. Written without `:y`,
+;; `:hwy` draws the boxplot Plotje chooses for its columns. Written without `:y`,
 ;; the bar would fit both cells, since a bar draws one column or two:
 
 (-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :drv})
@@ -1165,14 +1165,22 @@ composite-pose
                         (re-find #"pj/facet" m)
                         (re-find #"pj/arrange" m)))))])
 
-;; ### Rule LP6: a layer reads the panel's column where it needs one
+;; ### Rule LP6: a layer reads the panel's columns where it needs them
 ;;
-;; The panel's column on an axis is the column the pose names there,
-;; and where the pose names none, the column of the first layer that
-;; names one there. A layer reads the panel's column on an axis where
-;; it names none and its layer type needs one: both columns for a layer
-;; naming none, and the other column for a layer naming one whose layer
-;; type draws from two.
+;; The panel's columns on an axis are the column the pose names there,
+;; and where the pose names none, every column its layers name there. A
+;; layer reads the panel's columns on an axis where it names none and
+;; its layer type needs one: both axes for a layer naming no column, and
+;; the other axis for a layer naming one column whose layer type draws
+;; from two. Where the panel has several columns on an axis, the layer
+;; draws each of them, as a [series](./plotje_book.series.html) of those
+;; columns does, in the colour of that column's legend entry. Where the
+;; layers name several columns on both axes, a layer naming none is
+;; drawn for each pair of columns they draw.
+;;
+;; Below, the panel has `:sepal-width` and `:petal-width` on `:y`, so
+;; the smooth is fitted to each, the same plot as writing the series
+;; on the smooth:
 
 (-> iris
     (pj/lay-point :sepal-length :sepal-width)
@@ -1180,10 +1188,27 @@ composite-pose
     pj/lay-smooth)
 
 (kind/test-last
- [(fn [v] (= [[:sepal-length :sepal-width]
-              [:sepal-length :petal-width]
-              [:sepal-length :sepal-width]]
-             (mapv (juxt :x :y) (:layers (pj/draft v)))))])
+ [(fn [v] (and (= [[:sepal-length :sepal-width]
+                   [:sepal-length :petal-width]]
+                  (->> v
+                       pj/draft
+                       :layers
+                       (take 2)
+                       (mapv (juxt :x :y))))
+               ;; one fit per column of the panel's :y
+               (= 2 (-> v
+                        pj/plan
+                        :panels
+                        first
+                        :layers
+                        (nth 2)
+                        :groups
+                        count))
+               (= (pj/plot v)
+                  (pj/plot (-> iris
+                               (pj/lay-point :sepal-length :sepal-width)
+                               (pj/lay-line {:y :petal-width})
+                               (pj/lay-smooth :sepal-length [:sepal-width :petal-width]))))))])
 
 ;; The columns stay on the layers. The pose's own mapping is not
 ;; written, so a layer type that can draw from one column reads no
@@ -1486,11 +1511,15 @@ s2-tree
 
 ;; A series reaches a layer only on an aesthetic the layer reads. A
 ;; histogram computes its own `:y`, so beside a series on `:y` it counts
-;; each row once, as it does beside a one-column layer:
+;; each row once, as it does beside a one-column layer. The two layers
+;; draw different units on `:y` -- a count and centimetres -- and Plotje
+;; prints a Note saying so; to read both, give each layer a pose of its
+;; own and arrange the poses. The histogram is written first here, so
+;; the points are drawn over its bars:
 
 (-> iris
-    (pj/lay-point :sepal-length [:sepal-width :petal-width])
-    pj/lay-histogram)
+    pj/lay-histogram
+    (pj/lay-point :sepal-length [:sepal-width :petal-width]))
 
 (kind/test-last
  [(fn [v]
@@ -1518,7 +1547,9 @@ s2-tree
 ;; named in both takes the later or inner value, and columns named in
 ;; one of them are kept as they are. A composite's filter reaches every
 ;; cell below it, a cell carrying data of its own included, as the
-;; composite's mapping does.
+;; composite's mapping does. A layer that carries its own `:data` is
+;; filtered by the pose's `:where` too, where that data has the
+;; filter's column, and is drawn whole where it does not.
 
 ;; Under a composite that keeps setosa, a cell naming versicolor draws
 ;; versicolor; a cell naming a petal width of 0.2 keeps setosa too. The

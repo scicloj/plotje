@@ -7,11 +7,16 @@
 ;;
 ;; There are three Plotje column types, and a column has exactly one:
 ;;
-;; | The column holds | Its Plotje column type |
+;; | The column usually holds | Its Plotje column type |
 ;; |:-----------------|:---------|
 ;; | numbers | numerical |
 ;; | anything else that is not a date -- strings, keywords, booleans | categorical |
 ;; | dates and timestamps | temporal |
+;;
+;; These are the usual cases. The exact rule follows the column's
+;; tech.ml.dataset column dtype, as the next paragraphs show, and some
+;; numbers and dates -- ratios, Clojure `BigInt` values, `#inst` dates --
+;; are given a tech.ml.dataset column dtype that draws as categories.
 ;;
 ;; Plotje does not work the Plotje column type out from scratch. Every
 ;; column of a dataset already carries a tech.ml.dataset column dtype --
@@ -87,7 +92,7 @@
 ;; Tablecloth column type gives the Plotje column type: numerical stays
 ;; numerical, datetime becomes temporal, and textual and logical become
 ;; categorical. Plotje adds rows of its own. A time of day and a length
-;; of time are datetimes with no place on a calendar, so their Plotje
+;; of time are datetimes that name no day on a calendar, so their Plotje
 ;; column type is categorical, with a warning. `:decimal`, which belongs to no Tablecloth column type, is
 ;; numerical. `:object`, the tech.ml.dataset column dtype of values
 ;; tech.ml.dataset has no other dtype for, is categorical, with a
@@ -114,8 +119,8 @@
 ;; column type written beside the aesthetic, as
 ;; [Overriding the inferred Plotje column type](./plotje_book.column_types.html#overriding-the-inferred-plotje-column-type)
 ;; describes. Since no value is read, a column has the same Plotje
-;; column type in every subset of the dataset, one with no rows
-;; included.
+;; column type in every subset of the dataset, including a subset with
+;; no rows.
 
 ;; Ratios are numbers, but their tech.ml.dataset column dtype is
 ;; `:object`, which says nothing about the values it holds. The column is drawn as
@@ -270,7 +275,7 @@
                        (:labels ticks)))))])
 
 ;; A `LocalTime` -- a time of day with no date -- and a `Duration` have
-;; no place on a calendar, so a column of either is drawn as
+;; name no day on a calendar, so a column of either is drawn as
 ;; categories, after a warning that says what the values are and how
 ;; to convert them:
 
@@ -371,29 +376,27 @@
 ;; the three types is settled by the same rules, and the three datasets
 ;; above cover them:
 
-(defn inferred-mark
-  "The mark a pose is drawn with when no layer type is named."
+(defn inferred-layer-type
+  "The layer type Plotje chooses for a pose with no layer."
   [pose]
   (-> pose
-      pj/plan
-      :panels
-      first
+      pj/elaborate
       :layers
       first
-      :mark))
+      :layer-type))
 
 (tc/dataset
- [{:x-column "numerical"   :y-column "none"        :mark (inferred-mark (pj/pose numerical :k))}
-  {:x-column "temporal"    :y-column "none"        :mark (inferred-mark (pj/pose temporal :k))}
-  {:x-column "categorical" :y-column "none"        :mark (inferred-mark (pj/pose categorical :k))}
-  {:x-column "temporal"    :y-column "numerical"   :mark (inferred-mark (pj/pose temporal :k :v))}
-  {:x-column "categorical" :y-column "numerical"   :mark (inferred-mark (pj/pose categorical :k :v))}
-  {:x-column "numerical"   :y-column "categorical" :mark (inferred-mark (pj/pose categorical :v :k))}
-  {:x-column "numerical"   :y-column "numerical"   :mark (inferred-mark (pj/pose numerical :k :v))}])
+ [{:x-column "numerical"   :y-column "none"        :layer-type (inferred-layer-type (pj/pose numerical :k))}
+  {:x-column "temporal"    :y-column "none"        :layer-type (inferred-layer-type (pj/pose temporal :k))}
+  {:x-column "categorical" :y-column "none"        :layer-type (inferred-layer-type (pj/pose categorical :k))}
+  {:x-column "temporal"    :y-column "numerical"   :layer-type (inferred-layer-type (pj/pose temporal :k :v))}
+  {:x-column "categorical" :y-column "numerical"   :layer-type (inferred-layer-type (pj/pose categorical :k :v))}
+  {:x-column "numerical"   :y-column "categorical" :layer-type (inferred-layer-type (pj/pose categorical :v :k))}
+  {:x-column "numerical"   :y-column "numerical"   :layer-type (inferred-layer-type (pj/pose numerical :k :v))}])
 
 (kind/test-last
- [(fn [ds] (= [:bar :bar :rect :line :boxplot :boxplot :point]
-              (vec (:mark ds))))])
+ [(fn [ds] (= [:histogram :histogram :bar :line :boxplot :boxplot :point]
+              (vec (:layer-type ds))))])
 
 (kind/test-last
  [(fn [_]
@@ -431,7 +434,7 @@
 (pj/pose readings :batch :reading)
 
 (kind/test-last
- [(fn [v] (= :boxplot (inferred-mark v)))])
+ [(fn [v] (= :boxplot (inferred-layer-type v)))])
 
 ;; The same column alone is counted instead, one bar per batch, as tall
 ;; as the number of rows that batch holds -- four, three and two:
@@ -439,7 +442,7 @@
 (pj/pose readings :batch)
 
 (kind/test-last
- [(fn [v] (and (= :rect (inferred-mark v))
+ [(fn [v] (and (= :bar (inferred-layer-type v))
                (= 3 (:polygons (pj/svg-summary v)))
                (= [4 3 2] (->> (pj/plan v)
                                :panels
@@ -464,10 +467,10 @@
                  :d ["p" "p" "q" "q"]
                  :t (:k temporal)
                  :u (reverse (:k temporal))}
-          mark (fn [x y] (inferred-mark (pj/pose table x y)))]
-      (and (= [:boxplot :boxplot] [(mark :c :t) (mark :t :c)])
+          layer-type (fn [x y] (inferred-layer-type (pj/pose table x y)))]
+      (and (= [:boxplot :boxplot] [(layer-type :c :t) (layer-type :t :c)])
            (= [:point :point :point :point]
-              [(mark :n :m) (mark :c :d) (mark :t :u) (mark :n :t)]))))])
+              [(layer-type :n :m) (layer-type :c :d) (layer-type :t :u) (layer-type :n :t)]))))])
 
 ;; Naming a layer type with `pj/lay-*` settles the question instead, and
 ;; the Plotje column types then decide only what that layer type does
@@ -580,8 +583,20 @@
 
 ;; The override changes the Plotje column type, and so changes
 ;; everything the Plotje column type decides -- the axis becomes bands, a color mapping on the same
-;; column splits rather than shades, and the layer types that need a
-;; categorical axis start accepting it.
+;; column splits rather than shades, the layer types that need a
+;; categorical axis start accepting it, and a pose with no layer is
+;; given its layer from the new Plotje column type. Read as numbers,
+;; `:cylinders` against `:mileage` is a scatter; written categorical,
+;; it is boxplots:
+
+(pj/pose {:cylinders [4 4 6 6 8 8] :mileage [30 28 22 21 16 15]}
+         {:x :cylinders :y :mileage :x-type :categorical})
+
+(kind/test-last
+ [(fn [v] (and (= :boxplot (inferred-layer-type v))
+               (= :point (inferred-layer-type
+                          (pj/pose {:cylinders [4 4 6 6 8 8] :mileage [30 28 22 21 16 15]}
+                                   :cylinders :mileage)))))])
 
 ;; ### Only :categorical can be asked of a column holding something else
 ;;
