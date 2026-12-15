@@ -668,12 +668,12 @@ composite-pose
                   (:sub-plots (pj/plan pose))))))])
 
 ;; A cell whose layers draw several columns on an axis fits a layer
-;; naming any one of them. Here the first cell's line draws `:sepal-width`
+;; naming any one of them. Here the first cell's smooth draws `:sepal-width`
 ;; and `:petal-width` as a series, so the points naming `:petal-width`
 ;; are drawn in that cell only:
 
-(-> (pj/arrange [(pj/lay-line iris :sepal-length [:sepal-width :petal-width])
-                 (pj/lay-line iris :sepal-length :petal-length)])
+(-> (pj/arrange [(pj/lay-smooth iris :sepal-length [:sepal-width :petal-width])
+                 (pj/lay-smooth iris :sepal-length :petal-length)])
     (pj/lay-point :sepal-length :petal-width))
 
 (kind/test-last
@@ -689,13 +689,13 @@ composite-pose
 
 ;; A layer written with `nil` on an axis is kept out of the cells that
 ;; draw a column on that axis. Here the bar written with `{:y nil}` is
-;; drawn in the cell of `:class` alone, and the cell of `:class` and
+;; drawn in the cell of `:drv` alone, and the cell of `:drv` and
 ;; `:hwy` draws the boxplot its columns choose. Written without `:y`,
 ;; the bar would fit both cells, since a bar draws one column or two:
 
-(-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
-                 (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
-    (pj/lay-bar {:x :class :y nil}))
+(-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :drv})
+                 (pj/pose (rdatasets/ggplot2-mpg) :drv :hwy)])
+    (pj/lay-bar {:x :drv :y nil}))
 
 (kind/test-last
  [(fn [pose]
@@ -707,9 +707,9 @@ composite-pose
                               (:sub-plots (pj/plan p))))]
       (and (= [[:rect] [:boxplot]] (marks pose))
            (= [[:rect] [:rect]]
-              (marks (-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :class})
-                                      (pj/pose (rdatasets/ggplot2-mpg) :class :hwy)])
-                         (pj/lay-bar {:x :class})))))))])
+              (marks (-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :drv})
+                                      (pj/pose (rdatasets/ggplot2-mpg) :drv :hwy)])
+                         (pj/lay-bar {:x :drv})))))))])
 
 ;; Cells that split the data with `:where` all draw the pose's columns,
 ;; so a layer naming those columns is drawn in every cell, as it is

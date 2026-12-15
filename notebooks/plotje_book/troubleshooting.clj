@@ -1489,10 +1489,9 @@
 ;; A column's Plotje column type is read from its tech.ml.dataset column
 ;; dtype. A column of `#inst` dates has the tech.ml.dataset column dtype
 ;; `:object`, which tech.ml.dataset gives values it has no other dtype
-;; for, so
-;; a plot written for 0.19.0 draws such dates as categories where 0.19.0
-;; drew a date axis, and a warning names the conversion. Converted to
-;; `Instant`, the dates are drawn on a date axis:
+;; for, so a plot written for 0.19.0 draws such dates as categories
+;; where 0.19.0 drew a date axis, and a warning names the conversion.
+;; Converted to `Instant`, the dates are drawn on a date axis:
 
 (-> {:day [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]
      :sales [3 5 4]}
@@ -1555,10 +1554,9 @@
 ;; [CHANGELOG](https://github.com/scicloj/plotje/blob/main/CHANGELOG.md)
 ;; describes each one:
 ;;
-;; - A Plotje column type written with `:x-type`, `:y-type` or
-;;   `:color-type` is the Plotje column type of its aesthetic wherever
-;;   Plotje reads one, so a pose with no
-;;   layer chooses its layer type from it.
+;; - `:x-type`, `:y-type` and `:color-type` set the Plotje column type
+;;   of their aesthetic wherever Plotje reads one, and so also decide the
+;;   layer type of a pose with no layer.
 ;; - A layer with data of its own, beside a series, takes a colour and a
 ;;   legend entry, as it does beside one-column layers.
 ;; - An axis title naming several columns lists them in the order of the

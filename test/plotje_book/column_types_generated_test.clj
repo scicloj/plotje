@@ -265,7 +265,7 @@
         (pj/lay-point
          {:wait
           (map
-           (fn* [p1__81702#] (java.time.Duration/ofMinutes p1__81702#))
+           (fn* [p1__11199#] (java.time.Duration/ofMinutes p1__11199#))
            [5 10 20]),
           :visitors [12 30 25]}
          :wait
@@ -499,28 +499,28 @@
      (and
       (every?
        (fn*
-        [p1__81703#]
-        (re-find #"requires a categorical" (message p1__81703# :n :m)))
+        [p1__11200#]
+        (re-find #"requires a categorical" (message p1__11200# :n :m)))
        [pj/lay-violin pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (nil? (message pj/lay-violin :m :c))
       (every?
        (fn*
-        [p1__81704#]
+        [p1__11201#]
         (re-find
          #"requires a categorical :x"
-         (message p1__81704# :m :c)))
+         (message p1__11201# :m :c)))
        [pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (every?
        (fn*
-        [p1__81705#]
-        (re-find #"requires a numeric column" (message p1__81705# :c)))
+        [p1__11202#]
+        (re-find #"requires a numeric column" (message p1__11202# :c)))
        [pj/lay-histogram pj/lay-density])
       (every?
        (fn*
-        [p1__81706#]
+        [p1__11203#]
         (re-find
          #"requires a numeric column"
-         (message p1__81706# :c :m)))
+         (message p1__11203# :c :m)))
        [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))
    v71_l495)))
 
@@ -605,7 +605,7 @@
   (tc/map-columns
    :time
    [:time]
-   (fn* [p1__81707#] (java.time.Instant/ofEpochMilli p1__81707#)))
+   (fn* [p1__11204#] (java.time.Instant/ofEpochMilli p1__11204#)))
   (pj/lay-line :time :level)))
 
 
@@ -619,7 +619,7 @@
      (and
       (false? (:categorical? ticks))
       (every?
-       (fn* [p1__81708#] (re-matches #"\d\d:\d\d" p1__81708#))
+       (fn* [p1__11205#] (re-matches #"\d\d:\d\d" p1__11205#))
        (:labels ticks))
       (try
        (->

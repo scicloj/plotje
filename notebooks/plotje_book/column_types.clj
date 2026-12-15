@@ -83,12 +83,12 @@
 ;; ## How the tech.ml.dataset column dtype decides the Plotje column type
 ;;
 ;; Tablecloth sorts tech.ml.dataset column dtypes into Tablecloth column
-;; types -- numerical, datetime, textual and logical -- and a column's
-;; Tablecloth column type decides its Plotje column type wherever the
-;; Tablecloth column type gives a plotting answer. Plotje adds rows of
-;; its own. A time of day and a length of time are datetimes with no
-;; place on a calendar, so their Plotje column type is categorical, with
-;; a warning. `:decimal`, which belongs to no Tablecloth column type, is
+;; types -- numerical, datetime, textual and logical -- and the
+;; Tablecloth column type gives the Plotje column type: numerical stays
+;; numerical, datetime becomes temporal, and textual and logical become
+;; categorical. Plotje adds rows of its own. A time of day and a length
+;; of time are datetimes with no place on a calendar, so their Plotje
+;; column type is categorical, with a warning. `:decimal`, which belongs to no Tablecloth column type, is
 ;; numerical. `:object`, the tech.ml.dataset column dtype of values
 ;; tech.ml.dataset has no other dtype for, is categorical, with a
 ;; warning. Every other tech.ml.dataset column dtype is categorical.
@@ -365,8 +365,8 @@
 ;; ## What the Plotje column type decides about the layer type
 ;;
 ;; A pose with no `pj/lay-*` call still draws something, once its
-;; mapping names a column or its data has at most three columns. The column
-;; types choose the layer type, which is a mark together with the
+;; mapping names a column or its data has at most three columns. The
+;; Plotje column types choose the layer type, which is a mark together with the
 ;; statistic computed before that mark is drawn. Every combination of
 ;; the three types is settled by the same rules, and the three datasets
 ;; above cover them:
@@ -589,7 +589,7 @@
 ;; `:categorical` is always available. The other direction has nothing
 ;; to read: there is no number in "setosa" and no instant either.
 ;; `:numerical` and `:temporal` are accepted where they name the
-;; column's own Plotje column type, and reported where they do not:
+;; column's own Plotje column type, and report an error where they do not:
 
 (try
   (-> {:species ["setosa" "versicolor"] :count [50 50]}

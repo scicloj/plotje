@@ -257,7 +257,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__85712#] (= :text (:mark p1__85712#))))
+      (filter (fn* [p1__77488#] (= :text (:mark p1__77488#))))
       first
       :style
       :align-x)))
@@ -740,8 +740,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__85713#]
-         (mapv :mark (-> p1__85713# :plan :panels first :layers)))
+         [p1__77489#]
+         (mapv :mark (-> p1__77489# :plan :panels first :layers)))
         (-> pose pj/plan :sub-plots)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -857,7 +857,7 @@
     [fr]
     (let
      [radii
-      (fn* [p1__85714#] (sort (:sizes (pj/svg-summary p1__85714#))))
+      (fn* [p1__77490#] (sort (:sizes (pj/svg-summary p1__77490#))))
       now
       (radii fr)
       before
@@ -1316,7 +1316,7 @@
      svg
      (tree-seq coll? seq)
      (filter map?)
-     (some (fn* [p1__85715#] (= "rgb(26,26,46)" (:fill p1__85715#))))))
+     (some (fn* [p1__77491#] (= "rgb(26,26,46)" (:fill p1__77491#))))))
    v201_l1386)))
 
 
@@ -1349,8 +1349,8 @@
       [[:line :point] [:line :point]]
       (mapv
        (fn*
-        [p1__85716#]
-        (mapv :mark (-> p1__85716# :plan :panels first :layers)))
+        [p1__77492#]
+        (mapv :mark (-> p1__77492# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))))
    v204_l1409)))
 
@@ -1374,8 +1374,8 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__85717#]
-        (mapv :mark (-> p1__85717# :plan :panels first :layers)))
+        [p1__77493#]
+        (mapv :mark (-> p1__77493# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -1393,8 +1393,8 @@
       [[:bar :point] [:bar :point]]
       (mapv
        (fn*
-        [p1__85718#]
-        (mapv :mark (-> p1__85718# :plan :panels first :layers)))
+        [p1__77494#]
+        (mapv :mark (-> p1__77494# :plan :panels first :layers)))
        (->
         (pj/arrange
          [(pj/lay-point (rdatasets/ggplot2-mpg) :displ :hwy)
@@ -1406,7 +1406,7 @@
 
 
 (def
- v210_l1497
+ v210_l1496
  (->
   {:day
    [#inst "2024-01-01T00:00:00.000-00:00"
@@ -1417,12 +1417,12 @@
   (tc/map-columns
    :day
    [:day]
-   (fn* [p1__85719#] (.toInstant p1__85719#)))
+   (fn* [p1__77495#] (.toInstant p1__77495#)))
   (pj/lay-line :day :sales)))
 
 
 (deftest
- t211_l1503
+ t211_l1502
  (is
   ((fn
     [v]
@@ -1441,11 +1441,11 @@
           :sales [3 5 4]}
          :day
          :sales))))))
-   v210_l1497)))
+   v210_l1496)))
 
 
 (def
- v213_l1534
+ v213_l1533
  (->
   {:quarter ["Q1" "Q2" "Q3" "Q4"],
    :revenue [120 150 140 190],
@@ -1455,7 +1455,7 @@
 
 
 (deftest
- t214_l1540
+ t214_l1539
  (is
   ((fn
     [v]
@@ -1475,4 +1475,4 @@
         pj/plan)
        ""
        (catch clojure.lang.ExceptionInfo e (ex-message e))))))
-   v213_l1534)))
+   v213_l1533)))

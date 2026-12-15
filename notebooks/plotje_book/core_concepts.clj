@@ -422,9 +422,9 @@
 
 ;; ### Keeping the chosen layers
 ;;
-;; Plotje chooses the layers of a pose when it draws the pose, and only
-;; for a panel that holds no layer. So a layer added to a pose whose plot
-;; Plotje chose is drawn alone: the regression line below is drawn
+;; Plotje chooses layers for a pose when it draws the pose, and only for
+;; a pose that has no layer. So a layer added to a pose whose plot Plotje
+;; chose is drawn alone: the regression line below is drawn
 ;; without the points that Plotje chose for the same two columns.
 
 (-> (rdatasets/datasets-iris)
@@ -446,8 +446,8 @@
 
 (kind/test-last [(fn [v] (= [{:layer-type :point}] (:layers v)))])
 
-;; A layer added after `pj/elaborate` is drawn on the same panel as the
-;; chosen layers, so the points and the regression line are both drawn:
+;; A layer added after `pj/elaborate` is drawn with the chosen layers,
+;; so the points and the regression line are both drawn:
 
 (-> (rdatasets/datasets-iris)
     (pj/pose :sepal-length :sepal-width)
@@ -464,9 +464,12 @@
                                                 (pj/lay-smooth {:stat :linear-model})))))))])
 
 ;; On a single pose, writing `pj/lay-point` before the smooth draws the
-;; same plot. `pj/elaborate` matters most where different panels choose
-;; different layers, as in a scatter plot matrix, whose diagonal panels
-;; choose histograms and whose other panels choose points -- see
+;; same plot. `pj/elaborate` matters most where a plot is made of
+;; several panels -- several sets of axes, each with its own marks, as
+;; [Panels](#panels) below describes -- and the panels choose different
+;; layers. In a scatter plot matrix, the panels on the diagonal choose
+;; histograms and the other panels choose points; Plotje chooses layers
+;; for each panel that no layer reaches. See
 ;; [Relationships](./plotje_book.relationships.html#scatter-plot-matrix-splom).
 
 ;; ## Incremental Building
