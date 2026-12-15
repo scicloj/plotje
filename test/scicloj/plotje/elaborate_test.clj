@@ -292,4 +292,4 @@
                  #(pj/plot (pj/pose d :day :sales))
                  #(pj/elaborate (pj/pose d :day :sales))
                  #(pj/pose->draft (pj/pose d :day :sales))]]
-        (is (re-find #"names the column :day, whose dtype is :object" (str (message f))))))))
+        (is (re-find #"names the column :day, whose tech.ml.dataset column dtype is :object" (str (message f))))))))

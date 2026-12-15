@@ -257,7 +257,7 @@ temp-pose
                              first
                              :x-ticks
                              :categorical?))
-                  (re-find #"whose dtype is :object" (str out))
+                  (re-find #"whose tech.ml.dataset column dtype is :object" (str out))
                   (re-find #"tc/map-columns ds :date \[:date\] #\(\.toInstant %\)" (str out)))))))])
 
 ;; ## Multiple Series Over Time

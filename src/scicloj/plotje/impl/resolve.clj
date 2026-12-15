@@ -454,11 +454,12 @@
       (or (unread-temporal-message aesthetic col v)
           (when (= [:object] (:dtypes row))
             (str aesthetic " names the column " (pr-str col)
-                 ", whose dtype is :object -- the dtype tech.ml.dataset"
-                 " gives values it has no type for"
+                 ", whose tech.ml.dataset column dtype is :object -- the dtype"
+                 " tech.ml.dataset gives values it has no other dtype for"
                  (when (some? v) (str ", such as " (.getName (class v))))
-                 ". A column's type is read from its dtype, and an"
-                 " :object column is drawn as categories."
+                 ". Plotje reads a column's type from its tech.ml.dataset"
+                 " column dtype, not from its values, so it draws an :object"
+                 " column as categories."
                  (when (some? v) (str " " (conversion-hint col v)))))))))
 
 (defn- report-type-warning!
@@ -517,21 +518,21 @@
           (first types)
           (let [empty (filterv #(no-values? ds %) cols)]
             (throw (ex-info (str "The series " (pr-str (vec cols)) " on " aesthetic
-                                 " reads columns of different column types: "
+                                 " reads columns of different Plotje column types: "
                                  (str/join ", " (map (fn [c t] (str (pr-str c) " is " (name t)))
                                                      cols types))
                                  ". A series draws its columns on one axis, so they"
-                                 " share one column type, as layers drawing each column"
+                                 " share one Plotje column type, as layers drawing each column"
                                  " on one axis would."
                                  (if (seq empty)
                                    (str " " (str/join ", " (map pr-str empty))
                                         (if (next empty) " hold" " holds")
                                         " no values, and tech.ml.dataset gives a column"
-                                        " of missing values the dtype :boolean, which is"
-                                        " categorical; convert it to the type of the"
-                                        " others -- (tc/convert-types ds {"
+                                        " of missing values the column dtype :boolean,"
+                                        " which Plotje reads as categorical;"
+                                        " convert it -- (tc/convert-types ds {"
                                         (pr-str (first empty)) " :float64}) for numbers.")
-                                   (str " Convert them to one type with tc/convert-types,"
+                                   (str " Convert them with tc/convert-types,"
                                         " or draw each on a panel of its own with pj/facet.")))
                             {:aesthetic aesthetic
                              :columns (vec cols)
@@ -597,7 +598,7 @@
   [option-key written ds col]
   (when (some? written)
     (when-not (type-override-values written)
-      (throw (ex-info (str option-key " " (pr-str written) " is not a column type. "
+      (throw (ex-info (str option-key " " (pr-str written) " is not a Plotje column type. "
                            "Accepted: " (vec (sort type-override-values)) ".")
                       {:option option-key :written written
                        :accepted (vec (sort type-override-values))})))
@@ -610,15 +611,14 @@
               v (first (remove nil? c))
               object? (= :object (dtype/elemwise-datatype c))]
           (throw (ex-info (str option-key " " written " names column " (pr-str col)
-                               ", which holds " (name actual) " values. Only"
-                               " :categorical can be asked of a column holding"
-                               " something else, because every value can name a"
-                               " group; a column is otherwise read as what it"
-                               " holds. Write :categorical, or map " aesthetic
+                               ", whose Plotje column type is " (name actual) "."
+                               " Only :categorical can be asked of a column of"
+                               " another Plotje column type, because every value"
+                               " can name a group. Write :categorical, or map " aesthetic
                                " to a " (name written) " column."
                                (when (and object? (some? v))
-                                 (str " " (pr-str col) " has the dtype :object,"
-                                      " which is read as categories. "
+                                 (str " " (pr-str col) " has the tech.ml.dataset column"
+                                      " dtype :object, which Plotje draws as categories. "
                                       (conversion-hint col v))))
                           {:option option-key :written written
                            :aesthetic aesthetic
@@ -905,8 +905,9 @@
                           ;; is wrong with it is that it holds nothing.
                           (str "Aesthetic " k " needs a numeric column, but "
                                (pr-str col) " has no values, and tech.ml.dataset"
-                               " gives a column of missing values the dtype"
-                               " :boolean, which is categorical. Convert it --"
+                               " gives a column of missing values the column dtype"
+                               " :boolean, which Plotje reads as categorical."
+                               " Convert it --"
                                " (tc/convert-types ds {" (pr-str col) " :float64})"
                                " -- or leave " k " out.")
                           (str "Aesthetic " k " needs a numeric column, but "

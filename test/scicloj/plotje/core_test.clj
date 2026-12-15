@@ -2763,7 +2763,7 @@
                    (pj/lay-point :x :y))
           out (with-out-str (pj/plan pose))]
       (is (true? (-> pose pj/plan :panels first :y-ticks :categorical?)))
-      (is (re-find #":y names the column :y, whose dtype is :object" out))
+      (is (re-find #":y names the column :y, whose tech.ml.dataset column dtype is :object" out))
       (is (re-find #"convert-types ds \{:y :string\}" out))))
 
   (testing "all-string column is fine (categorical)"

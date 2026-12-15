@@ -216,17 +216,18 @@
   defaults/aesthetic-scales)
 
 (def dtype-column-types
-  "How a column's type is read from its dtype -- the element type
-   tech.ml.dataset gives a column when a dataset is made -- as a vector
-   of rows in display order. A column's type is `:numerical`,
-   `:temporal` or `:categorical`.
+  "How a column's Plotje column type is read from its tech.ml.dataset
+   column dtype -- the element type tech.ml.dataset gives a column when
+   a dataset is made -- as a vector of rows in display order. A Plotje
+   column type is `:numerical`, `:temporal` or `:categorical`.
 
    Each row carries `:general-type`, the Tablecloth general type its
-   dtypes belong to (nil for dtypes in none); `:dtypes`, a vector of
-   dtypes, or `:other` in the last row, which answers every dtype no
-   row above names; `:column-type`; and `:warns`, whether reading the
-   type of such a column prints a warning naming a conversion -- an
-   error under `:strict`.
+   tech.ml.dataset column dtypes belong to (nil for those in none);
+   `:dtypes`, a vector of tech.ml.dataset column dtypes, or `:other` in
+   the last row, which answers every dtype no row above names;
+   `:column-type`, the Plotje column type; and `:warns`, whether reading
+   the Plotje column type of such a column prints a warning naming a
+   conversion -- an error under `:strict`.
 
    Tablecloth's general types decide wherever they give a plotting
    answer. Plotje's own rules split `:datetime`, where a time of day and
@@ -242,7 +243,7 @@
   resolve/dtype-column-types)
 
 (defn column-type
-  "The column type `aesthetic` reads under `mapping`, from `data`:
+  "The Plotje column type `aesthetic` reads under `mapping`, from `data`:
    `:numerical`, `:temporal` or `:categorical`, or nil where the
    aesthetic names no column of the data and no type is written beside
    it.

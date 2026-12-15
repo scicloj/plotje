@@ -620,7 +620,7 @@
     (let [pose (pj/pose [:svg {:width 100} [:g]])
           out (with-out-str (pj/plot pose))]
       (is (= [:value] (tc/column-names (:data pose))))
-      (is (re-find #"whose dtype is :object" out))
+      (is (re-find #"whose tech.ml.dataset column dtype is :object" out))
       (is (re-find #"convert-types ds \{:value :string\}" out)))))
 
 (deftest empty-collection-data-throws
@@ -1221,7 +1221,7 @@
 
   (testing "a value that is not a column type is reported too"
     (let [m (msg (pj/lay-point numbers :s :n {:x-type :nonsense}))]
-      (is (re-find #"is not a column type" m))
+      (is (re-find #"is not a Plotje column type" m))
       (is (re-find #":categorical :numerical :temporal" m)))))
 
 (def ^:private banded

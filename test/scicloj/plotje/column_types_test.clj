@@ -57,7 +57,7 @@
     (testing "a series has the type its columns share"
       (is (= :numerical (pj/column-type mpg {:y [:hwy :cty]} :y))))
     (testing "a series of columns of different types is an error"
-      (is (re-find #"The series \[:hwy :class\] on :y reads columns of different column types: :hwy is numerical, :class is categorical"
+      (is (re-find #"The series \[:hwy :class\] on :y reads columns of different Plotje column types: :hwy is numerical, :class is categorical"
                    (message #(pj/column-type mpg {:y [:hwy :class]} :y)))))))
 
 (deftest no-value-is-read-test
@@ -125,7 +125,7 @@
       (is (true? (-> dates (pj/lay-point :d :v) pj/plan :panels first :x-ticks :categorical?))))
     (testing "the warning names the conversion to Instant, once per drawing"
       (let [out (with-out-str (pj/svg-summary (pj/lay-point dates :d :v)))]
-        (is (= 1 (count (re-seq #"Warning: :x names the column :d, whose dtype is :object" out))))
+        (is (= 1 (count (re-seq #"Warning: :x names the column :d, whose tech.ml.dataset column dtype is :object" out))))
         (is (str/includes? out "(tc/map-columns ds :d [:d] #(.toInstant %))"))))
     (testing "the conversion draws a temporal axis"
       (is (false? (-> {:d (apply instants (:d dates)) :v [1 2 3]}
@@ -136,7 +136,7 @@
                       :x-ticks
                       :categorical?))))
     (testing "under :strict it is an error"
-      (is (re-find #"whose dtype is :object"
+      (is (re-find #"whose tech.ml.dataset column dtype is :object"
                    (message #(pj/with-config {:strict true}
                                (pj/plan (pj/lay-point dates :d :v)))))))
     (testing "a column read only for its tooltip warns nothing"

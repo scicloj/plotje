@@ -614,7 +614,7 @@
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #"which holds categorical values" m))])
+ [(fn [m] (re-find #"whose Plotje column type is categorical" m))])
 
 ;; ### Numbers that stand for instants
 ;;
@@ -645,7 +645,7 @@
                     pj/plan)
                 false
                 (catch clojure.lang.ExceptionInfo e
-                  (boolean (re-find #"which holds numerical values" (ex-message e))))))))])
+                  (boolean (re-find #"whose Plotje column type is numerical" (ex-message e))))))))])
 
 ;; ## The Plotje column type and the scale's type
 ;;

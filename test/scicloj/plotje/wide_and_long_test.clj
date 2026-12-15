@@ -550,7 +550,7 @@
                             (pj/plan (pj/lay-line w [:t1 :t2] [:v1])))))
     (testing "mixed column types name the columns written, not the pivot's :x-value"
       (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                            #"The series \[:t1 :t2\] on :x reads columns of different column types: :t1 is numerical, :t2 is categorical"
+                            #"The series \[:t1 :t2\] on :x reads columns of different Plotje column types: :t1 is numerical, :t2 is categorical"
                             (pj/plan (pj/lay-line w [:t1 :t2] [:v1 :v2])))))))
 
 (deftest a-series-keeps-the-written-column-order-test

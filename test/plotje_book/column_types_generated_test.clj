@@ -265,7 +265,7 @@
         (pj/lay-point
          {:wait
           (map
-           (fn* [p1__11193#] (java.time.Duration/ofMinutes p1__11193#))
+           (fn* [p1__77500#] (java.time.Duration/ofMinutes p1__77500#))
            [5 10 20]),
           :visitors [12 30 25]}
          :wait
@@ -502,28 +502,28 @@
      (and
       (every?
        (fn*
-        [p1__11194#]
-        (re-find #"requires a categorical" (message p1__11194# :n :m)))
+        [p1__77501#]
+        (re-find #"requires a categorical" (message p1__77501# :n :m)))
        [pj/lay-violin pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (nil? (message pj/lay-violin :m :c))
       (every?
        (fn*
-        [p1__11195#]
+        [p1__77502#]
         (re-find
          #"requires a categorical :x"
-         (message p1__11195# :m :c)))
+         (message p1__77502# :m :c)))
        [pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (every?
        (fn*
-        [p1__11196#]
-        (re-find #"requires a numeric column" (message p1__11196# :c)))
+        [p1__77503#]
+        (re-find #"requires a numeric column" (message p1__77503# :c)))
        [pj/lay-histogram pj/lay-density])
       (every?
        (fn*
-        [p1__11197#]
+        [p1__77504#]
         (re-find
          #"requires a numeric column"
-         (message p1__11197# :c :m)))
+         (message p1__77504# :c :m)))
        [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))
    v71_l498)))
 
@@ -620,7 +620,9 @@
 
 (deftest
  t86_l616
- (is ((fn [m] (re-find #"which holds categorical values" m)) v85_l609)))
+ (is
+  ((fn [m] (re-find #"whose Plotje column type is categorical" m))
+   v85_l609)))
 
 
 (def
@@ -632,7 +634,7 @@
   (tc/map-columns
    :time
    [:time]
-   (fn* [p1__11198#] (java.time.Instant/ofEpochMilli p1__11198#)))
+   (fn* [p1__77505#] (java.time.Instant/ofEpochMilli p1__77505#)))
   (pj/lay-line :time :level)))
 
 
@@ -646,7 +648,7 @@
      (and
       (false? (:categorical? ticks))
       (every?
-       (fn* [p1__11199#] (re-matches #"\d\d:\d\d" p1__11199#))
+       (fn* [p1__77506#] (re-matches #"\d\d:\d\d" p1__77506#))
        (:labels ticks))
       (try
        (->
@@ -658,7 +660,9 @@
         clojure.lang.ExceptionInfo
         e
         (boolean
-         (re-find #"which holds numerical values" (ex-message e))))))))
+         (re-find
+          #"whose Plotje column type is numerical"
+          (ex-message e))))))))
    v88_l627)))
 
 
