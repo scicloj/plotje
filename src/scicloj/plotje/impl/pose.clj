@@ -278,7 +278,17 @@
                           (merge {} (:opts parent-ctx)
                                  (when (and (leaf? pose) (contains? pose :share-scales))
                                    {:share-scales (:share-scales pose)}))
-                          (:opts pose))})]
+                          (:opts pose))})
+         ;; The record of a series pivoted out of the data
+         ;; (`pivot-leaf-series`) goes down with that data: a facet over
+         ;; columns pivots its pose once, and the cells it splits read
+         ;; the series by the columns written (`series-columns`).
+         series-record (when-not (:plotje/empty-cell pose)
+                         (if (some? (:data pose))
+                           (:plotje/series-columns pose)
+                           (:plotje/series-columns parent-ctx)))
+         ctx (cond-> ctx
+               series-record (assoc :plotje/series-columns series-record))]
      (if (leaf? pose)
        (let [structural-keys #{:data :mapping :layers :poses :layout
                                :opts :share-scales}
@@ -4364,14 +4374,30 @@
   [pose]
   (set (keys (share-spec pose))))
 
+(defn- axis-column
+  "The column a cell draws along `axis` of the page (`data-axis`), as
+   `leaf-columns` gives it, with a series read as the columns written: a
+   cell pivoted on its own names the value column the pivot invented,
+   read through its record (`series-columns`), and a cell beside it
+   names the series as written, and the two draw the same columns. Nil
+   where the cell draws none."
+  [leaf axis]
+  (let [a (data-axis leaf axis)
+        c (get (leaf-columns leaf) a)]
+    (cond
+      (sequential? c) (vec c)
+      (some? c) (let [cs (series-columns leaf nil a c)]
+                  (if (= cs [c]) c (vec cs))))))
+
 (defn unanimous-column
   "The column every cell of `leaves` draws along `axis` of the page, or
-   nil where they do not all draw the same one. Cells left empty do not
-   vote. Read along the page (`data-axis`), as the sharing is, because
-   the title it decides is drawn there: under a flip the column on a
-   cell's `:y` is titled along the bottom."
+   nil where they do not all draw the same one -- a series counting as
+   its columns (`axis-column`). Cells left empty do not vote. Read along
+   the page (`data-axis`), as the sharing is, because the title it
+   decides is drawn there: under a flip the column on a cell's `:y` is
+   titled along the bottom."
   [leaves axis]
-  (let [cols (map #(get (leaf-columns %) (data-axis % axis))
+  (let [cols (map #(axis-column % axis)
                   (remove :plotje/empty-cell leaves))]
     (when (and (seq cols) (every? some? cols) (apply = cols))
       (first cols))))
@@ -4443,7 +4469,7 @@
                    (and (> y2 y) (same? x x2) (same? w w2)))
           left? (fn [[x y _ h] [x2 y2 _ h2]]
                   (and (< x2 x) (same? y y2) (same? h h2)))
-          column-of (fn [leaf axis] (get (leaf-columns leaf) (data-axis leaf axis)))
+          column-of axis-column
           by-path (into {} (map (juxt :path identity)) live-leaves)
           ;; A cell drops its title where the cell that keeps its tick
           ;; labels -- below it (x) or at its left (y), sharing the axis
@@ -5362,12 +5388,20 @@
   [own-mapping layer]
   (let [lm (:mapping layer)]
     (boolean (some (fn [k] (let [varied (mapping-source (get own-mapping k))
-                                 mine (mapping-source (get lm k))]
-                             (or (and (contains? own-mapping k) mine (not= varied mine)
-                                      ;; A cell whose series reads the
-                                      ;; layer's column draws it.
-                                      (not (some #{mine} (resolve/series-columns
-                                                          (get own-mapping k)))))
+                                 mine (mapping-source (get lm k))
+                                 ;; A cell whose series reads the layer's
+                                 ;; column draws it.
+                                 drawn (set (or (resolve/series-columns (get own-mapping k))
+                                                [varied]))]
+                             (or (and (contains? own-mapping k) mine
+                                      ;; A layer pivoted before it is fitted
+                                      ;; -- a facet over columns pivots its
+                                      ;; pose first -- names the value column
+                                      ;; the pivot invented, and is read by
+                                      ;; the columns of its series
+                                      ;; (`series-columns`), every one of
+                                      ;; which the cell draws.
+                                      (not (every? drawn (series-columns nil layer k mine))))
                                  ;; A written `nil`, not a value or a
                                  ;; series written out, which name no
                                  ;; column either.

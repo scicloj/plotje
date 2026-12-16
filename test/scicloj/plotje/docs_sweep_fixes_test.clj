@@ -2,7 +2,8 @@
   "Defects the documentation sweep of 2026-12-16 found, each held to the
    behaviour it has now: a `:decimal` column on a log scale, a written
    type read by `pj/marginal`, a rule beside a series, a facet over
-   columns drawing every column the layers name, the order of a shared
+   columns drawing every column the layers name, a series on a pose
+   faceted over columns, the order of a shared
    legend, the order of the Note about columns of different size, the
    columns an error lists, and `pj/column-type` with no data."
   (:require [clojure.string :as str]
@@ -136,6 +137,32 @@
                                               (pj/lay-point :sepal-width :sepal-length)
                                               (pj/lay-point :petal-width :sepal-length)
                                               (pj/facet {:y [:sepal-length :petal-length]})))))))))
+
+(deftest a-series-on-a-pose-faceted-over-columns-test
+  ;; Both drew as 0.19.0 did until a series was titled by its record
+  ;; and a layer added to a composite was fitted column by column: the
+  ;; cells then lost the record, and a layer pivoted before it was
+  ;; fitted named only the value column the pivot invented.
+  (let [iris (rdatasets/datasets-iris)
+        on-pose (-> iris
+                    (pj/pose {:x :sepal-length :y [:sepal-width :petal-width]})
+                    pj/lay-point
+                    (pj/facet {:x [:sepal-length :petal-length]}))
+        beside-layers (-> iris
+                          (pj/pose {:y [:sepal-width :petal-width]})
+                          (pj/lay-point :sepal-length :sepal-width)
+                          (pj/lay-point :sepal-length :petal-width)
+                          (pj/facet {:x [:sepal-length :petal-length]}))]
+    (testing "the shared :y axis is titled by the series' columns"
+      (let [texts (:texts (pj/svg-summary on-pose))]
+        (is (some #{"sepal width, petal width"} texts))
+        (is (not (some #{"value"} texts)))))
+    (testing "the layer chosen for the second panel is drawn there alone"
+      (is (= "" (printed #(pj/svg-summary beside-layers))))
+      (is (= 600 (:points (pj/svg-summary beside-layers)))))
+    (testing "the two spellings draw one picture"
+      (is (= (pj/svg-summary on-pose) (pj/svg-summary beside-layers)))
+      (is (= (cell-colours on-pose) (cell-colours beside-layers))))))
 
 (deftest a-shared-legend-lists-the-cells-layers-first-test
   (let [d {:t [1 2 3] :a [1 2 3] :b [2 3 4] :c [3 4 5]}
