@@ -487,6 +487,11 @@
    `CompositeDraft`'s chrome-spec for composites. Set them on the pose
    via `pj/options` before drafting.
 
+   Each draft layer holds a `:mark`: this step chooses no layer type,
+   and reports an error for a draft layer with none. `pj/elaborate` and
+   `pj/pose->draft` choose a layer's type; on a draft written or edited
+   by hand, write the `:mark`.
+
    - `(draft->plan (draft pose))`"
   [draft]
   (expect-type draft draft? "draft (from pj/draft)" "pj/draft->plan")
@@ -2216,10 +2221,13 @@
 (declare check-one-column-layer! identity-columns)
 
 (defn lay
-  "Add a root-scope layer. The layer attaches to `:layers` and is drawn
-   on the single panel (leaf), or in every cell it fits (composite) --
-   and in every cell where it fits none -- as a `pj/lay-*` call's layer
-   is.
+  "Add a layer at the root of a pose. On a leaf the layer is drawn on
+   its one panel. On a composite it is drawn in every cell that fits it
+   -- on each axis where the layer names a column, that column is one
+   of the cell's columns, or the cell has none there -- and where no
+   cell fits it, in every cell. Rules LP2 and LP3 in Pose Rules give
+   the rule in full, with its condition on the number of columns a
+   layer type draws. A `pj/lay-*` call's layer is placed the same way.
 
    The layer type is named either by its keyword or by the entry
    `pj/layer-type-lookup` answers with; both behave the same. An entry
@@ -4086,6 +4094,12 @@
    where it names the other direction -- `{:x xs}` and then `{:row {:y
    ys}}` is `{:col {:x xs} :row {:y ys}}`; any other second map of
    columns, or one on a composite pose, reports an error.
+
+   A layer with data of its own is split by the facet's column too,
+   where its data has that column, and is drawn whole in every panel
+   where it does not. The panels are made from the pose's data, so a
+   row of the layer's data whose value is in no panel is removed with a
+   warning.
 
    `nil` in place of the column cancels the facet a pose above writes:
    `(pj/facet cell nil)` on one cell of a faceted arrangement draws that

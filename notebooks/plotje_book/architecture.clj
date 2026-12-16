@@ -809,7 +809,7 @@ composite-pose
 ;; The draft layers of a cell include the composite's own layers. A
 ;; `pj/lay-*` call on a composite keeps its layer at the root, and
 ;; `pj/pose->draft` draws that layer in each cell it fits, under the
-;; cell's own layers, or in every cell where it fits none. The function
+;; cell's own layers, and where it fits no cell, in every cell. The function
 ;; that does this is `pose/fit-layers`; the rule is stated in [Rule
 ;; LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
 ;; and Rule LP3 of Pose Rules. The

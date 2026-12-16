@@ -76,6 +76,15 @@
                                             (pj/lay-line {:x :a})
                                             (pj/lay-line {:data {:c [7 8] :t [1 2]} :x :c})
                                             pj/lay-point))))))
+    (testing "a layer with data of its own is given only the columns its data holds"
+      ;; With one of them, it reads the panel's column, as in 0.19.0;
+      ;; given both, its data lacked one and the lay-* call failed.
+      (let [sales {:quarter ["Q1" "Q2" "Q3" "Q4"] :revenue [100 120 140 130] :cost [80 90 95 100]}
+            beside (-> sales (pj/lay-line :quarter :revenue) (pj/lay-line :quarter :cost))]
+        (is (= 1 (:points (pj/svg-summary
+                           (pj/lay-point beside {:data {:quarter ["Q1"] :revenue [99]}})))))
+        (is (= 2 (:points (pj/svg-summary
+                           (pj/lay-point beside {:data {:quarter ["Q1"] :revenue [99] :cost [50]}})))))))
     (testing "the pose's own column reaches the layer by scope, and is not widened"
       (is (= 3 (:points (pj/svg-summary (-> data
                                             (pj/pose {:x :a :y :t})

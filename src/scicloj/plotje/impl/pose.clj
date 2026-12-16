@@ -3425,6 +3425,38 @@
 
 (declare facet-named-columns)
 
+(defn- within-own-data
+  "What a layer with data of its own is given of `add`, the series
+   `give-panel-series` gives it: the columns its data holds. A series
+   keeps the columns there, and is left out where fewer than two
+   remain -- the layer then reads the panel's column, as a layer naming
+   none does. A pair of series keeps the pairs whose two columns are
+   there. In 0.19.0 such a layer read the panel's first column, and
+   given a column its data lacks, the `lay-*` call reported an error."
+  [layer add]
+  (let [names (try (set (tc/column-names (coerce-dataset (:data layer))))
+                   (catch Exception _ nil))
+        cols-of resolve/series-columns]
+    (cond
+      (nil? names) add
+
+      (and (cols-of (:x add)) (cols-of (:y add)))
+      (let [kept (filterv (fn [[x y]] (and (names x) (names y)))
+                          (map vector (cols-of (:x add)) (cols-of (:y add))))]
+        (cond (= (count kept) (count (cols-of (:x add)))) add
+              (next kept) {:x (mapv first kept) :y (mapv second kept)}
+              :else {}))
+
+      :else
+      (into {}
+            (keep (fn [[a v]]
+                    (let [cs (cols-of v)
+                          kept (when cs (filterv names cs))]
+                      (cond (nil? cs) [a v]
+                            (= kept cs) [a v]
+                            (next kept) [a kept]))))
+            add))))
+
 (defn- give-panel-series
   "A leaf whose layers naming no column on an axis are given, as a
    series, every column the panel draws there, where it draws several:
@@ -3532,9 +3564,11 @@
                                                (not (contains? own %))
                                                (reads-from-panel? l %))
                                          series-aesthetics)
-                           add (if (and paired (= [:x :y] axes))
-                                 paired
-                                 (select-keys panel axes))]
+                           add (cond-> (if (and paired (= [:x :y] axes))
+                                         paired
+                                         (select-keys panel axes))
+                                 (and (some? (:data l)) (not (::leaf-pivot l)))
+                                 (->> (within-own-data l)))]
                        ;; Marked, so that a Note words its advice for
                        ;; a series only where the writer wrote one
                        ;; (`written-series?`).

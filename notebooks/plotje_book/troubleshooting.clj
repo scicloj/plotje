@@ -756,7 +756,7 @@
 ;; over columns and an arrangement of separate poses.
 
 ;; On an arrangement, a `pj/lay-*` call adds no cell. The layer is drawn
-;; in each cell it fits, and in every cell where it fits none -- see
+;; in each cell it fits, and where it fits no cell, in every cell -- see
 ;; Rules LP2 and LP3 in [Pose Rules](./plotje_book.pose_rules.html). So
 ;; a second bar layer added to an arrangement of one cell is drawn in
 ;; that cell, beside the first, and nothing is printed. To draw the layer
