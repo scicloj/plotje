@@ -574,7 +574,7 @@
 (deftest cells-that-cannot-share-an-axis-say-how-they-differ-test
   (let [cell (fn [y] (pj/lay-point cars {:x :size :y y}))
         msg (fn [pose] (try (pj/plan pose) nil (catch clojure.lang.ExceptionInfo e (ex-message e))))]
-    (is (re-find #"cannot share :y.*columns :fast, :kind.*differ in column type: (numerical and categorical|categorical and numerical)"
+    (is (re-find #"cannot share :y.*columns :fast, :kind.*differ in Plotje column type: (numerical and categorical|categorical and numerical)"
                  (msg (pj/arrange [(cell :fast) (cell :kind)] {:share-scales {:y [[:fast :kind]]}}))))
     (is (re-find #"differ in scale type: (log and linear|linear and log)"
                  (msg (pj/arrange [(cell :fast) (pj/scale (cell :slow) :y :log)]
@@ -644,7 +644,7 @@
     (testing "columns of two types: the warning names no group, and says why"
       (let [out (printed (pj/arrange [(cell :fast) (cell :kind)] {:share-scales #{:y}}))]
         (is (re-find #"no two cells share :y" out))
-        (is (re-find #"cannot share :y as a group either: they differ in column type" out))
+        (is (re-find #"cannot share :y as a group either: they differ in Plotje column type" out))
         (is (not (re-find #"name them as a group|:all\} shares" out)))))
     (testing "cells specifying different domains: each way out the message names draws"
       (let [dom (fn [d] (pj/lay-point cars {:x :size :y {:column :fast :scale {:domain d}}}))

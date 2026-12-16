@@ -1116,7 +1116,7 @@
                               :fill  (pj/lay-tile mixed :num :num2 {:fill :cat})}]
       (is (thrown-with-msg?
            clojure.lang.ExceptionInfo
-           #"needs a numeric column, but :cat holds categories"
+           #"needs a numerical column, but the Plotje column type of :cat is categorical"
            (pj/plan pose))
           (str aesthetic " reports the categorical column"))))
 

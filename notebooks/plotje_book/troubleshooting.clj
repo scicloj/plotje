@@ -392,8 +392,9 @@
 
 ;; ## Categorical Column with Log Scale
 ;;
-;; **Symptom**: an error such as `"Log scale on :x requires numeric
-;; data, but column :species is non-numeric."`
+;; **Symptom**: an error such as `"Log scale on :x requires a
+;; numerical column, but the Plotje column type of :species is
+;; categorical."`
 ;;
 ;; **Cause**: Log scales only work with numerical columns. Categorical
 ;; columns (strings, keywords) have no meaningful log transform.
@@ -405,7 +406,7 @@
       pj/plot)
   (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
-(kind/test-last [(fn [msg] (re-find #"Log scale on :x requires numeric data, but column :species is non-numeric" msg))])
+(kind/test-last [(fn [msg] (re-find #"Log scale on :x requires a numerical column, but the Plotje column type of :species is categorical" msg))])
 
 ;; **Fix**: Use a numerical column for the log-scaled axis, or drop
 ;; the log scale on the categorical axis.

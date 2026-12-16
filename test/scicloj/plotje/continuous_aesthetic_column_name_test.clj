@@ -10,7 +10,7 @@
 (deftest a-number-named-category-column-on-size-reports
   (testing "bare and {:column} spellings"
     (doseq [m [{:size 2} {:size {:column 2}} {:alpha {:column 2}}]]
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"needs a numeric column"
+      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"needs a numerical column"
                             (pj/plot (pj/lay-point data :a :b m)))
           (pr-str m)))))
 

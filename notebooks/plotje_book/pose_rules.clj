@@ -6,7 +6,7 @@
 ;; The rules are organized into seven sections (Construction, Layer
 ;; Placement, Inferred Columns, Scope, Options, Assembly, Layout) and
 ;; cover the call shapes of `pj/pose`, `pj/lay-*`, `pj/arrange`,
-;; `pj/options`, `pj/scale`, `pj/coord`, and `pj/facet`.
+;; `pj/options`, `pj/scale`, `pj/coord`, `pj/facet`, and `pj/elaborate`.
 ;;
 ;; Read [Poses](./plotje_book.pose_model.html) first. On a first read
 ;; through the book you can skim or skip this chapter, and return when
@@ -1995,6 +1995,54 @@ s2-tree
                   (= :species (:color d))
                   (= :point (:mark d))
                   (= 150 (tc/row-count (:data d))))))))])
+
+;; ### Rule A3: `pj/elaborate` writes the inferred layers into the pose
+;;
+;; A layer added to a pose that has none takes the place of the layer
+;; Rule A1 would infer, since the pose then has a layer of its own.
+;; Below, the smooth is drawn and the scatter that the two numerical
+;; columns would choose is not:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :displ :hwy)
+    pj/lay-smooth)
+
+(kind/test-last
+ [(fn [pose]
+    (= {:points 0 :lines 1}
+       (-> pose
+           pj/svg-summary
+           (select-keys [:points :lines]))))])
+
+;; To keep the inferred layer and draw another beside it, write the
+;; inferred layer into the pose first. `pj/elaborate` writes into a pose
+;; the default mapping and, in each leaf that Rule A1 gives an inferred
+;; layer, that layer, as the `pj/lay-*` function of its type writes it.
+;; The pose it returns draws the same plot as the pose it was given:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :displ :hwy)
+    pj/elaborate
+    pose-summary)
+
+(kind/test-last
+ [(fn [pose]
+    (= [:point] (mapv :layer-type (:layers pose))))])
+
+;; A layer added after `pj/elaborate` is a layer like any other, so it is
+;; drawn beside the inferred layer:
+
+(-> (rdatasets/ggplot2-mpg)
+    (pj/pose :displ :hwy)
+    pj/elaborate
+    pj/lay-smooth)
+
+(kind/test-last
+ [(fn [pose]
+    (= {:points 234 :lines 1}
+       (-> pose
+           pj/svg-summary
+           (select-keys [:points :lines]))))])
 
 ;; ---
 ;; ## Layout

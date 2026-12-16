@@ -2409,7 +2409,7 @@
 
     (testing "and is reported once the panels are asked to share that axis"
       (is (thrown-with-msg? clojure.lang.ExceptionInfo
-                            #"cannot share :y between these cells.*differ in column type"
+                            #"cannot share :y between these cells.*differ in Plotje column type"
                             (pj/plan (pj/options mixed {:share-scales {:y :all}})))))
 
     (testing "slices of one column holding both read as one column type"

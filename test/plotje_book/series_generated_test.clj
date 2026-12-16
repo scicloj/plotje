@@ -1169,9 +1169,9 @@
   ((fn
     [msg]
     (and
-     (re-find #":size needs a numeric column" msg)
+     (re-find #":size needs a numerical column" msg)
      (re-find
-      #":alpha needs a numeric column"
+      #":alpha needs a numerical column"
       (try
        (do
         (pj/plot

@@ -971,10 +971,10 @@ sales-by-region
     (ex-message e)))
 
 (kind/test-last
- [(fn [msg] (and (re-find #":size needs a numeric column" msg)
+ [(fn [msg] (and (re-find #":size needs a numerical column" msg)
                  ;; :alpha is the other half of the claim above, and
                  ;; reports the same way.
-                 (re-find #":alpha needs a numeric column"
+                 (re-find #":alpha needs a numerical column"
                           (try (do (pj/plot
                                     (-> sales
                                         (pj/lay-point :quarter

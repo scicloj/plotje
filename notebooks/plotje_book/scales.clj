@@ -708,7 +708,7 @@ gapminder-2007
                 (try (pj/plan (pj/scale fr :x :log))
                      false
                      (catch clojure.lang.ExceptionInfo e
-                       (re-find #"requires numeric data" (ex-message e))))))])
+                       (re-find #"requires a numerical column" (ex-message e))))))])
 
 ;; Where the Plotje column type is not what the values mean, `:x-type`,
 ;; `:y-type` and `:color-type` say so in the mapping. `:cyl` counts
@@ -1572,7 +1572,7 @@ gapminder-2007
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #":fill needs a numeric column" m))])
+ [(fn [m] (re-find #":fill needs a numerical column" m))])
 
 ;; On a tile, a numeric column on `:color` is read as `:fill` is,
 ;; through the same gradient and the same legend:

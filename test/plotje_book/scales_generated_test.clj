@@ -17,7 +17,7 @@
   gapminder-2007
   (->
    (rdatasets/gapminder-gapminder)
-   (tc/select-rows (fn* [p1__84816#] (= 2007 (:year p1__84816#)))))))
+   (tc/select-rows (fn* [p1__11193#] (= 2007 (:year p1__11193#)))))))
 
 
 (def v4_l41 gapminder-2007)
@@ -101,8 +101,8 @@
       :sub-plots
       (mapv
        (fn*
-        [p1__84817#]
-        (-> p1__84817# :plan :panels first :x-scale :type))))))
+        [p1__11194#]
+        (-> p1__11194# :plan :panels first :x-scale :type))))))
    v16_l147)))
 
 
@@ -556,14 +556,14 @@
       (-> fr pj/plan :panels first :layers first :groups first :bars)
       ratios
       (map
-       (fn* [p1__84818#] (/ (:hi p1__84818#) (:lo p1__84818#)))
+       (fn* [p1__11195#] (/ (:hi p1__11195#) (:lo p1__11195#)))
        bars)]
      (and
       (= 8 (count bars))
       (every?
        (fn*
-        [p1__84819#]
-        (< (Math/abs (- p1__84819# (first ratios))) 1.0E-9))
+        [p1__11196#]
+        (< (Math/abs (- p1__11196# (first ratios))) 1.0E-9))
        ratios))))
    v82_l593)))
 
@@ -613,7 +613,7 @@
       first
       :groups
       (mapcat :ys)
-      (mapv (fn* [p1__84820#] (Math/round (double p1__84820#)))))))
+      (mapv (fn* [p1__11197#] (Math/round (double p1__11197#)))))))
    v88_l640)))
 
 
@@ -658,7 +658,7 @@
       (catch
        clojure.lang.ExceptionInfo
        e
-       (re-find #"requires numeric data" (ex-message e))))))
+       (re-find #"requires a numerical column" (ex-message e))))))
    v94_l692)))
 
 
@@ -912,7 +912,7 @@
 (def
  v133_l987
  (->
-  {:bin (map (fn* [p1__84821#] (str "bin-" p1__84821#)) (range 40)),
+  {:bin (map (fn* [p1__11198#] (str "bin-" p1__11198#)) (range 40)),
    :count (range 40)}
   (pj/lay-bar :bin :count)
   (pj/scale :x {:n-ticks 8})))
@@ -926,7 +926,7 @@
     (let
      [labels
       (filter
-       (fn* [p1__84822#] (.startsWith p1__84822# "bin-"))
+       (fn* [p1__11199#] (.startsWith p1__11199# "bin-"))
        (:texts (pj/svg-summary v)))]
      (= 8 (count labels))))
    v133_l987)))
@@ -1353,7 +1353,7 @@
         (update
          squares
          :n
-         (fn [ns] (mapv (fn* [p1__84823#] (* 100 p1__84823#)) ns)))
+         (fn [ns] (mapv (fn* [p1__11200#] (* 100 p1__11200#)) ns)))
         (pj/lay-point :step :row {:size :n})
         pj/plan
         :size-legend
@@ -1458,7 +1458,8 @@
 
 (deftest
  t196_l1574
- (is ((fn [m] (re-find #":fill needs a numeric column" m)) v195_l1567)))
+ (is
+  ((fn [m] (re-find #":fill needs a numerical column" m)) v195_l1567)))
 
 
 (def
@@ -1619,7 +1620,7 @@
    :row (range 40),
    :n
    (map
-    (fn* [p1__84824#] (Math/pow 10 (/ p1__84824# 10.0)))
+    (fn* [p1__11201#] (Math/pow 10 (/ p1__11201# 10.0)))
     (range 40))}
   (pj/lay-point :step :row {:color :n})
   (pj/scale :color {:type :log, :range :viridis})))

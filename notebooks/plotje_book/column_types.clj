@@ -94,9 +94,9 @@
 ;; categorical. Plotje adds rows of its own. A time of day and a length
 ;; of time are datetimes that name no day on a calendar, so their Plotje
 ;; column type is categorical, with a warning. `:decimal`, which belongs to no Tablecloth column type, is
-;; numerical. `:object`, the tech.ml.dataset column dtype of values
-;; tech.ml.dataset has no other dtype for, is categorical, with a
-;; warning. Every other tech.ml.dataset column dtype is categorical.
+;; numerical. `:object`, the tech.ml.dataset column dtype of a column
+;; whose values share no other tech.ml.dataset column dtype, is
+;; categorical, with a warning. Every other tech.ml.dataset column dtype is categorical.
 ;; `pj/dtype-column-types` publishes the table, and the rows below are
 ;; printed from it -- the `:general-type` column is the Tablecloth
 ;; column type:
@@ -155,6 +155,75 @@
 ;; Dates written with Clojure's `#inst` literal are `:object` too, and
 ;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
 ;; converts them to `Instant`.
+
+;; ### Columns read without a Plotje column type
+;;
+;; The warning about an `:object` column is printed where Plotje reads
+;; the column's Plotje column type (`pj/column-type`). Some readers of a
+;; column never read the Plotje column type:
+;; `:shape` gives each value its own symbol, `:group` splits the rows by
+;; value, `:text` writes each value as a label, and a facet draws a
+;; panel per value. Each of them uses the values as names, whatever the
+;; column's Plotje column type, so an `:object` column mapped to one of
+;; them draws with no warning:
+
+(-> {:x [1 2 3 4] :v [10 20 30 40] :k [1 "b" 2 "d"]}
+    (pj/lay-point :x :v {:shape :k}))
+
+(kind/test-last
+ [(fn [v] (and (= 4 (-> v
+                        pj/plan
+                        :shape-legend
+                        :entries
+                        count))
+               (= "" (with-out-str (pj/plan v)))
+               ;; A facet, a group and a label on the same column print
+               ;; nothing either, and none is an error under :strict.
+               (= "" (with-out-str (pj/plan (pj/facet v :k))))
+               (= "" (with-out-str (pj/plan (pj/lay-text v :x :v {:text :k}))))
+               (= 4 (-> (pj/with-config {:strict true}
+                          (pj/plan (pj/lay-point {:x [1 2 3 4] :v [10 20 30 40] :k [1 "b" 2 "d"]}
+                                                 :x :v {:group :k})))
+                        :panels
+                        first
+                        :layers
+                        first
+                        :groups
+                        count))))])
+
+;; ### Columns with no values
+;;
+;; A column can hold no values: the dataset has no rows, or every row of
+;; the column is missing -- `nil`, or `##NaN` among numbers.
+;; tech.ml.dataset gives such a column the tech.ml.dataset column dtype
+;; `:boolean`, whatever it was meant to hold, so its Plotje column type is
+;; categorical:
+
+(tc/dataset
+ (for [[label values] [["every value nil" [nil nil nil]]
+                       ["every value NaN" [##NaN ##NaN ##NaN]]
+                       ["no rows" []]]]
+   {:column label
+    :datatype (tcc/typeof (:a (tc/dataset {:a values})))
+    :column-type (pj/column-type {:a values} {:x :a} :x)}))
+
+(kind/test-last
+ [(fn [ds] (and (= [:boolean :boolean :boolean] (vec (:datatype ds)))
+                (= [:categorical :categorical :categorical] (vec (:column-type ds)))))])
+
+;; Beside a column of numbers, as in a series, such a column reports an
+;; error
+;; ([The Plotje column type of a series](./plotje_book.column_types.html#the-plotje-column-type-of-a-series)).
+;; Converting the column to the tech.ml.dataset column dtype it was
+;; meant to hold gives it that Plotje column type:
+
+(-> {:a [nil nil nil]}
+    tc/dataset
+    (tc/convert-types {:a :float64})
+    (pj/column-type {:x :a} :x))
+
+(kind/test-last
+ [(fn [t] (= :numerical t))])
 
 ;; ## What the Plotje column type decides about the axis
 
@@ -529,6 +598,57 @@
            (every? #(re-find #"requires a numeric column" (message % :c :m))
                    [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))])
 
+;; ## The Plotje column type of a series
+;;
+;; A series names several columns on one aesthetic -- `{:y [:north
+;; :south]}` -- and draws them on one axis. The columns therefore share
+;; one Plotje column type, which is the Plotje column type of the
+;; series. Columns of different Plotje column types report an error, as
+;; two layers drawing those columns on one axis would. A column with no
+;; values is categorical, so beside a column of numbers it reports the
+;; same error, which names the conversion:
+
+(try
+  (-> {:month [1 2 3] :north [4 6 5] :south [nil nil nil]}
+      (pj/lay-line :month [:north :south])
+      pj/plan)
+  (catch clojure.lang.ExceptionInfo e
+    (ex-message e)))
+
+(kind/test-last
+ [(fn [m] (and (re-find #"reads columns of different Plotje column types" m)
+               (re-find #"\(tc/convert-types ds \{:south :float64\}\)" m)))])
+
+;; Columns of different tech.ml.dataset column dtypes draw as one series
+;; where the dtypes give one Plotje column type. A column of `LocalDate`
+;; values and a column of `Instant` values are both temporal, so the
+;; planned and the shipping dates of three orders draw as one series of
+;; dates:
+
+(-> {:order [1 2 3]
+     :planned [(java.time.LocalDate/parse "2024-01-01")
+               (java.time.LocalDate/parse "2024-02-01")
+               (java.time.LocalDate/parse "2024-03-01")]
+     :shipped [(java.time.Instant/parse "2024-01-15T00:00:00Z")
+               (java.time.Instant/parse "2024-02-15T00:00:00Z")
+               (java.time.Instant/parse "2024-03-15T00:00:00Z")]}
+    (pj/lay-point :order [:planned :shipped]))
+
+(kind/test-last
+ [(fn [v] (let [plan (pj/plan v)]
+            (and (= [:packed-local-date :packed-instant]
+                    (mapv #(tcc/typeof (% (tc/dataset (:data v))))
+                          [:planned :shipped]))
+                 (false? (-> plan
+                             :panels
+                             first
+                             :y-ticks
+                             :categorical?))
+                 (= 2 (-> plan
+                          :legend
+                          :entries
+                          count)))))])
+
 ;; ## Overriding the inferred Plotje column type
 
 ;; The Plotje column type is read from the tech.ml.dataset column dtype,
@@ -647,6 +767,33 @@
                 (catch clojure.lang.ExceptionInfo e
                   (boolean (re-find #"whose Plotje column type is numerical" (ex-message e))))))))])
 
+;; ### A written :categorical turns the warning off
+;;
+;; A column whose tech.ml.dataset column dtype warns -- `:object`, a time
+;; of day, a length of time -- is drawn as categories, and the warning
+;; names a conversion for the case where the values were meant as
+;; something else. Where categories are what the values are meant to be,
+;; `:categorical` written beside the aesthetic says so, and no warning is
+;; printed. The ratios from the start of the chapter draw as four
+;; categories:
+
+(-> ratios
+    (pj/lay-point :k :v {:x-type :categorical}))
+
+(kind/test-last
+ [(fn [v] (and (= ["1/3" "2/3" "4/3" "5/3"]
+                  (-> v
+                      pj/plan
+                      :panels
+                      first
+                      :x-ticks
+                      :labels
+                      vec))
+               (= "" (with-out-str (pj/plan v)))
+               ;; Under :strict, which makes the warning an error, the
+               ;; written type draws too.
+               (some? (pj/with-config {:strict true} (pj/plan v)))))])
+
 ;; ## The Plotje column type and the scale's type
 ;;
 ;; Two settings are written with the word `:categorical`, and they are
@@ -709,7 +856,7 @@
     (ex-message e)))
 
 (kind/test-last
- [(fn [m] (re-find #"requires numeric data" m))])
+ [(fn [m] (re-find #"requires a numerical column" m))])
 
 ;; A `:linear` written on a categorical column is not read at all. The
 ;; scale places categories because the domain holds categories, so the

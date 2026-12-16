@@ -224,17 +224,20 @@
    Each row carries `:general-type`, the Tablecloth general type its
    tech.ml.dataset column dtypes belong to (nil for those in none);
    `:dtypes`, a vector of tech.ml.dataset column dtypes, or `:other` in
-   the last row, which answers every dtype no row above names;
+   the last row, which answers every tech.ml.dataset column dtype no row
+   above names;
    `:column-type`, the Plotje column type; and `:warns`, whether reading
    the Plotje column type of such a column prints a warning naming a
    conversion -- an error under `:strict`.
 
    Tablecloth's general types decide wherever they give a plotting
    answer. Plotje's own rules split `:datetime`, where a time of day and
-   a length of time have no place on a calendar, and read the dtypes in
-   no general type: `:decimal` is numerical, and `:object` -- the dtype
-   of values the dataset has no type for, such as `#inst` dates and
-   ratios -- is categorical with a warning. No value of the column is
+   a length of time have no place on a calendar, and read the
+   tech.ml.dataset column dtypes in no general type: `:decimal` is
+   numerical, and `:object` -- the dtype tech.ml.dataset gives a column
+   whose values share no other tech.ml.dataset column dtype, such as a
+   column of `#inst` dates or of ratios -- is categorical with a
+   warning. No value of the column is
    read, so a column has one type in every subset of its dataset.
 
    The table `pj/column-type` reads, so a reference table built from it
@@ -250,10 +253,10 @@
 
    The type written beside the aesthetic -- `:x-type`, `:y-type` or
    `:color-type` -- where there is one; otherwise the type of the
-   column the aesthetic names, read from the column's dtype through
-   `pj/dtype-column-types`. A series is read as the column type its
-   columns share, and its columns reading as different types is an
-   error.
+   column the aesthetic names, read from the column's tech.ml.dataset
+   column dtype through `pj/dtype-column-types`. A series is read as the
+   Plotje column type its columns share, and its columns reading as
+   different Plotje column types is an error.
 
    Every part of Plotje that reads a column's type calls this: the
    axes, the colours, the choice of layer type and the checks. A column
@@ -893,8 +896,10 @@
    the one the draft writes after it pivots the series:
    `(pj/lay-line data {:y [:a :b]})` on data of `:t`, `:a` and `:b` is
    given `{:x :t}`.
-   `pj/elaborate` writes the same default on every leaf, cells of a
-   composite included, along with the layers the data chooses; the
+   `pj/elaborate` writes the same default on each leaf, cells of a
+   composite included, except a cell whose default would change which
+   cells a layer above it is drawn in; there the draft writes the
+   default. `pj/elaborate` writes the layers the data chooses too. The
    shortcuts `pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot` and
    `pj/save` run `pj/elaborate`, not this step. `pj/pose` and
    `pj/->pose` write no mapping.
@@ -1025,7 +1030,9 @@
    The shortcuts (`pj/draft`, `pj/plan`, `pj/membrane`, `pj/plot`,
    `pj/save`) run `pj/elaborate` before this step. A pose given to it
    directly that leaves out a mapping or a layer is drafted with the
-   choices `pj/elaborate` would write.
+   choices `pj/elaborate` would write. Such a pose is drafted with no
+   warning about a mapping the chosen layer does not read; the
+   shortcuts give that warning, since they run `pj/elaborate` first.
 
    - `(pose->draft (pj/lay-point data :x :y))`"
   [pose]
@@ -1251,7 +1258,7 @@
   "Recursively coerce :data to a Tablecloth dataset at every depth,
    apply empty-map elision to the pose and its layers, and reorder
    keys for readable printing. Validation (warnings on unknown keys,
-   throws on bad position mappings) lives upstream in pose-kind /
+   throws on a bad `:x` or `:y` mapping) lives upstream in pose-kind /
    prepare-pose so a single literal map flowing through both paths
    is only validated once."
   [fr]
@@ -1296,8 +1303,9 @@
 
 (defn- validate-pose-shape
   "Walk a pose-shaped map and validate it: warn on unknown top-level
-   keys at every depth, warn on unknown :mapping keys, throw on
-   non-column-ref position mappings. Returns fr unchanged. Used by
+   keys at every depth, warn on unknown :mapping keys, throw on an `:x`
+   or `:y` mapping that names no column and places no mark
+   (`check-position-mapping`). Returns fr unchanged. Used by
    pose-kind to surface typos at the literal-map entry point with
    the same safety net the typed pj/pose arities provide."
   [fr context]
@@ -1471,9 +1479,11 @@
    **On raw data (first argument is not itself a pose):**
 
    - `(pj/pose)` -- empty leaf.
-   - `(pj/pose data)` -- leaf with data and no mapping. On 1-3 column
-     datasets the draft infers one (`:x`, then `:y`, then `:color`), so
-     the pose renders without an explicit mapping call.
+   - `(pj/pose data)` -- leaf with data and no mapping. On data of one
+     to three columns, `pj/elaborate`, which the drawing functions run,
+     writes the mapping (`:x`, then `:y`, then `:color`) and the layer
+     the data chooses, so the pose draws with no mapping or layer
+     written.
    - `(pj/pose data {:color :species})` -- leaf with aesthetic mapping.
    - `(pj/pose data :x-col)` -- leaf with `{:x :x-col}`.
    - `(pj/pose data :x-col {:color :c})` -- `:x` and a mapping.
@@ -1733,9 +1743,14 @@
    (`pose/fit-layers`): a cell excludes it where the cell's panel draws
    another column on an axis the layer names, or where the cell's
    columns together with the layer's are not a number of columns the
-   layer type draws from. A layer that fits no cell is drawn in every
-   cell, as written (Rule LP3), as on a facet over columns. The
-   column-existence check runs first."
+   layer type draws from. A layer written with `nil` on an axis is kept
+   out of cells that draw a column there, and a layer whose stat
+   computes from numbers out of cells where it would read a categorical
+   column, where another cell can draw it. A layer that fits no cell is
+   drawn in every cell, as written (Rule LP3), as on a facet over
+   columns, except where a cell would draw it alone and it names a
+   column no cell draws: that reports an error. The column-existence
+   check runs first."
   [fr position-mapping layer]
   ;; The layer keeps the columns it names on its own mapping -- a cell's
   ;; mapping is what `pj/pose` writes, and `lay-*` never writes it.
@@ -1770,8 +1785,9 @@
    -- and any `lay-*` positional argument that is not the last one:
    `(pj/lay-point data {:column 0} :b)` and
    `(pj/lay-point data :a {:column :b} {:color :sp})` both read the map
-   as a position. The **last** positional argument is the mapping
-   whichever axis it stands in, so the form cannot be spelled there;
+   as the column of the axis it stands in. The **last** positional
+   argument is the mapping whichever axis it stands in, so the form
+   cannot be spelled there;
    the arity decides before this check is reached, and
    `check-mapping-in-map-slot` is what says so."
   [context opts]
@@ -1947,9 +1963,9 @@
    carrying `:x` alone, warned about but drawn: a one-dimensional plot
    from a call that reads as a two-dimensional one.
 
-   The middle argument of a longer `lay-*` call is a position and does
-   take the form, which is why the trap is about the slot rather than
-   the axis: `(pj/lay-point data :a {:column :b} {:color :sp})` works."
+   The middle argument of a longer `lay-*` call names the `:y` column
+   and does take the form, which is why the trap is about the slot
+   rather than the axis: `(pj/lay-point data :a {:column :b} {:color :sp})` works."
   [caller opts what]
   (when (and (map? opts) (pose/explicit-mapping? opts))
     (throw (ex-info (str caller " was given " (pr-str opts) " where " what
@@ -2359,7 +2375,9 @@
    aesthetic layer to :layers; it reads each panel's columns, and on a
    composite it is drawn in every cell whose number of columns the
    layer type draws from, or in every cell where none has such a number
-   (see add-leaf-layer-to-composite)."
+   (see add-leaf-layer-to-composite); a layer whose stat computes from
+   numbers is left out of a cell where it would read a categorical
+   column, where another cell can draw it (`pose/fit-layers`)."
   [fr layer-type-key position-mapping opts]
   ;; The positional x/y of a lay-* call reach the pose's :mapping without
   ;; passing through build-layer, so they need the same column-reference
@@ -2467,7 +2485,9 @@
    follows the Layer Placement rules in pose_rules.clj.
 
    1-arity: append a bare layer. Its columns are the panel's, or the
-            first one to three columns of the data, read at draft time.
+            first one to three columns of the data, read when the pose
+            is drawn (by `pj/elaborate`, or by `pj/pose->draft` given
+            the pose directly).
    2-arity: a column -> a layer naming it on `:x`;
             a vector of columns -> a series on `:x`;
             a vector of pairs -> an error;
@@ -2593,7 +2613,10 @@
    draws no other column on an axis the layer names, and whose columns,
    together with the layer's, are a number of columns the layer type
    draws from. Where no cell fits, the layer is drawn in every cell, as
-   written; a `lay-*` call adds no cell -- `pj/arrange` adds cells.
+   written; where a cell would then draw that layer alone, and the layer
+   names a column no cell draws, or two columns no cell draws together,
+   drawing the pose reports an error naming the columns. A `lay-*` call
+   adds no cell -- `pj/arrange` adds cells.
 
    - `(lay-point pose)` -- a layer reading the panel's columns.
    - `(lay-point pose {:color :species})` -- the same, with a mapping.
@@ -2655,7 +2678,7 @@
                       {:caller (str "pj/lay-" (name layer-type-key)) :value c})))))
 
 (def ^:private rule-position-key
-  "Per-layer-type required position key for pj/lay-rule-*."
+  "Per-layer-type required intercept key for pj/lay-rule-*."
   {:rule-h :y-intercept :rule-v :x-intercept})
 
 (def ^:private band-position-keys
@@ -3263,7 +3286,9 @@
    - In a facet over columns, such as `pj/matrix` writes, the cells no
      layer reaches get one layer per layer type they choose; where one
      layer naming no column would also be drawn in other cells, a layer
-     per cell names that cell's columns.
+     per cell names the fewest of the cell's columns that keep that
+     layer to that cell: `{:x :displ}` and `{:x :class}` for a pose
+     naming `{:y :hwy}` faceted over `{:x [:displ :class]}`.
    - In an arrangement, a layer type chosen in several cells, the cells
      of a facet over columns among them, is written once at the root
      where one layer there is drawn in exactly those cells, as
@@ -4090,7 +4115,10 @@
    on a composite pose (Rules LP2 and LP3 in Pose Rules): a layer naming
    one of the facet's columns is drawn in the panels of that column
    where the panel's other column agrees with the layer's, and a layer
-   that fits no panel is drawn in every panel. A second map of columns crosses the first
+   that fits no panel is drawn in every panel. Where a panel would then
+   draw that layer alone, and the layer names a column no panel draws,
+   drawing the pose reports an error naming the column. A second map of
+   columns crosses the first
    where it names the other direction -- `{:x xs}` and then `{:row {:y
    ys}}` is `{:col {:x xs} :row {:y ys}}`; any other second map of
    columns, or one on a composite pose, reports an error.
@@ -4593,9 +4621,10 @@
   [root]
   (doseq [p (tree-seq :poses :poses root)
           :when (seq (:mapping p))
-          ;; Skip when no explicit layer exists in the subtree -- the
-          ;; :infer path may pick a layer at draft time, and we have
-          ;; no way to know what it'll accept until then.
+          ;; Skip a pose holding no layer: the shortcuts run
+          ;; `pj/elaborate` first, so only a pose given to
+          ;; `pj/pose->draft` directly reaches here without its chosen
+          ;; layers.
           :when (seq (layers-in-subtree p))]
     (let [accepted (accepted-keys-in-subtree p)
           ;; A panel aesthetic is consumed at the draft stage rather
@@ -4753,7 +4782,8 @@
 
    This is the same computation the renderer draws with. Use it to place
    your own annotations beside a plot, to compose a Plotje membrane with
-   hand-built Membrane views, or to read a pointer position back as data.
+   hand-built Membrane views, or to read the canvas coordinates of a
+   pointer back as data values.
 
    - `(frames my-pose)`
    - `(-> my-plan frames :panels first :frames :drawing-area)`"
@@ -4811,8 +4841,8 @@
    under the pointer, which range a selection covers.
 
    Throws under a coordinate system with no inverse. `:polar` maps x and
-   y together to an angle and a radius, so a canvas position there does
-   not name one pair of data values. A panel entry reports which case it
+   y together to an angle and a radius, so a point on the canvas there
+   does not name one pair of data values. A panel entry reports which case it
    is in `:invertible?`.
 
    - `(to-data panel 412.0 88.5)` returns `[x y]` in data values
@@ -5575,11 +5605,15 @@
 (defn marginal
   "Add a marginal panel beside a leaf pose: a distribution of one of
    the pose's columns, drawn in a thin panel that shares the main
-   panel's axis for that column and carries its own value scale.
+   panel's axis for that column and carries its own value scale. The
+   column is the first one on the axis the marginal sits against: the
+   column the pose's mapping names there, or, where the mapping names
+   none, the first column a layer of the pose names there.
 
-   - `(marginal pose :top)` -- a density of the `:x` column, above.
-   - `(marginal pose :right)` -- a density of the `:y` column, to the
-     right, drawn on its side.
+   - `(marginal pose :top)` -- a density of the first column on `:x`,
+     above.
+   - `(marginal pose :right)` -- a density of the first column on `:y`,
+     to the right, drawn on its side.
    - `(marginal pose :top :histogram)` -- a histogram instead.
    - `(marginal pose :right :density {:size 0.3})` -- a thicker panel.
 
@@ -5664,11 +5698,29 @@
          ;; writes for the writer and which they cannot drop. A temporal
          ;; column needs no check: an axis holds dates as numbers, so a
          ;; distribution reads them and a shared axis pools them.
-         {col-type :x-type} (resolve/infer-column-types (:data pose) {:x col})
+         ;; The type is read under the mapping the column is drawn
+         ;; with -- the pose's, and the first layer naming the column
+         ;; on this axis over it -- so a written `:x-type` or `:y-type`
+         ;; is read here as the plan reads it.
+         col-mapping (merge (:mapping pose)
+                            (some (fn [layer]
+                                    (let [m (:mapping layer)]
+                                      (when (= col (resolve/mapping-source (get m axis)))
+                                        m)))
+                                  (:layers pose)))
+         col-type (resolve/column-type (:data pose)
+                                       (cond-> col-mapping
+                                         (not= col (resolve/mapping-source (get col-mapping axis)))
+                                         (assoc axis col))
+                                       axis)
          _ (when (= :categorical col-type)
              (throw (ex-info (str "pj/marginal draws a density or a histogram"
                                   " of " (pr-str col) ", and both read"
-                                  " numbers; " (pr-str col) " is categorical."
+                                  " numbers; " (pr-str col) " is categorical"
+                                  (when-let [written (get col-mapping (resolve/written-type-keys axis))]
+                                    (str ", as " (resolve/written-type-keys axis) " "
+                                         (pr-str written) " writes"))
+                                  "."
                                   " To count the rows in each category"
                                   " instead, use pj/lay-bar.")
                              {:caller "pj/marginal"

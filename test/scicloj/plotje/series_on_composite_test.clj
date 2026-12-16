@@ -170,7 +170,9 @@
     (let [cells (pj/arrange [(pj/lay-point temps :month :north) (pj/lay-point temps :month :south)])
           texts (:texts (binding [*out* (java.io.StringWriter.)]
                           (pj/svg-summary (pj/lay-line cells :month [:east :west]))))]
-      (is (= ["east" "west" "north" "south"]
+      ;; The cells' own layers first, cell by cell, then the layers
+      ;; added to the arrangement, in the order written.
+      (is (= ["north" "south" "east" "west"]
              (filterv #{"north" "south" "east" "west"} texts)))))
   (testing "a cell that writes its own colour scale keeps its own legend"
     (let [cells (pj/arrange [(pj/scale (pj/lay-point temps :month :north) :color {:values ["black" "grey"]})

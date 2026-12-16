@@ -219,29 +219,65 @@
    threw `Long cannot be cast to clojure.lang.Named` on those -- a cast
    exception in place of the clear error this function exists to give.
 
-   Dates written as text are the common way to arrive here, so the
-   message names the conversion, and names the datatype this column's
-   own text converts to. A `:bin` stat also names the layer that counts
-   categories instead, which is what a categorical column usually
-   wants."
+   A column arrives here categorical in one of four ways, and the
+   message differs for each: it holds no values (`resolve/column-phrase`);
+   a `:categorical` type is written beside a numerical or temporal
+   column, which dropping the type undoes; its tech.ml.dataset column
+   dtype is `:object`, and the message names the conversion; or it holds
+   text. For text, dates written as text name the conversion and the
+   datatype this column's own text converts to. A `:bin` stat also
+   names the layer that counts categories instead, which is what a
+   categorical column usually wants."
   [draft-layer col-key stat-name]
   (let [type-key (keyword (str (name col-key) "-type"))
         col-type (get draft-layer type-key)
         col (get draft-layer col-key)]
     (when (= col-type :categorical)
       (let [data (:data draft-layer)
-            dt (temporal-datatype-for (get data col))]
-        (throw (ex-info (if (and (tc/dataset? data) (resolve/no-values? data col))
+            dt (temporal-datatype-for (get data col))
+            ds? (tc/dataset? data)
+            ;; The column as its tech.ml.dataset column dtype reads it,
+            ;; with no type written beside it -- the phrase the checks
+            ;; in `impl.resolve` describe a column with. Where that is
+            ;; not categorical, a written type made the column so.
+            own (when ds? (resolve/column-phrase data col))
+            head (str "Stat :" (name stat-name) " requires a numeric column for :"
+                      (name col-key) ", but ")
+            count-instead (when (= stat-name :bin)
+                            " To count the rows in each category instead of binning them, use pj/lay-bar.")]
+        (throw (ex-info (cond
+                          (and ds? (resolve/no-values? data col))
                           ;; A column of missing values has the dtype
                           ;; `:boolean`, so it reads as categories; what is
                           ;; wrong with it is that it holds nothing
                           ;; (`resolve/column-phrase`).
-                          (str "Stat :" (name stat-name) " requires a numeric column for :"
-                               (name col-key) ", but " (pr-str col) " "
-                               (resolve/column-phrase data col) ". The stat computes from"
+                          (str head (pr-str col) " " own ". The stat computes from"
                                " numbers, and needs at least one row carrying one.")
-                          (str "Stat :" (name stat-name) " requires a numeric column for :"
-                               (name col-key) ", but " (pr-str col) " is categorical. "
+
+                          (and own (not= "is categorical" own))
+                          (let [what (if (= "is temporal" own) "dates" "numbers")]
+                            (str head type-key " :categorical is written beside "
+                                 (pr-str col) "."
+                                 (if (= stat-name :bin)
+                                   (str " Drop the " type-key " to bin the " what
+                                        ", or use pj/lay-bar to count the rows in each category.")
+                                   (str " Drop the " type-key " for the stat to read the "
+                                        what "."))))
+
+                          ;; The conversion is named here, not left to the
+                          ;; warning: a `:categorical` written beside the
+                          ;; column turns the warning off, and the draft
+                          ;; writes the type either way, so the two cannot
+                          ;; be told apart here.
+                          (and ds? (= :object (dtype/elemwise-datatype (get data col))))
+                          (str head "the Plotje column type of " (pr-str col) " is categorical:"
+                               " its tech.ml.dataset column dtype is :object, which Plotje"
+                               " draws as categories."
+                               (some->> (resolve/conversion-hint col (get data col)) (str " "))
+                               count-instead)
+
+                          :else
+                          (str head (pr-str col) " is categorical. "
                                (if dt
                                  (str "Dates written as text stay categorical until they are "
                                       "parsed: (tc/convert-types ds " (pr-str col) " " dt
@@ -250,8 +286,7 @@
                                       "text names groups instead. Dates written as text stay "
                                       "categorical until they are parsed with "
                                       "tc/convert-types."))
-                               (when (= stat-name :bin)
-                                 " To count the rows in each category instead of binning them, use pj/lay-bar.")))
+                               count-instead))
                         (cond-> {:stat stat-name :column col :column-type col-type}
                           dt (assoc :convert-to dt))))))))
 
@@ -1058,10 +1093,13 @@
           ;; Named as the writer called it: a line given `{:stat :count}`
           ;; is not a bar.
           lay (if (keyword? layer-type) (str "pj/lay-" (name layer-type)) "pj/lay")]
-      ;; An empty column and an all-missing one are typed numerical for
-      ;; want of anything to read, so the type is not what is wrong with
-      ;; them. Described as the other layers that group by category
-      ;; describe them (`resolve/column-phrase`).
+      ;; An empty column and an all-missing one have the tech.ml.dataset
+      ;; column dtype :boolean, so they read as categorical whatever
+      ;; they were meant to hold, and pass this check. Data filtered to
+      ;; no rows keeps its columns' tech.ml.dataset column dtypes, so a
+      ;; numerical column of no rows arrives here, and the type is not
+      ;; what is wrong with it. Described as the other layers that group
+      ;; by category describe it (`resolve/column-phrase`).
       (throw (ex-info (if (and (tc/dataset? data) (resolve/no-values? data x))
                         (str lay " (counting) requires a categorical column, "
                              "but " (pr-str x) " " (resolve/column-phrase data x) ". "

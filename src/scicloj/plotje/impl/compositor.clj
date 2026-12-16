@@ -452,12 +452,28 @@
                     (not (and (contains? v :value) (not (true? (:scale v)))))
                     (contains? cols v)))
         v (get-in leaf [:mapping a])
-        layer-vs (keep #(get-in % [:mapping a]) (:layers leaf))]
+        layer-vs (keep #(get-in % [:mapping a]) (:layers leaf))
+        ;; The key column of a series pivot left unnamed: a series is
+        ;; one layer per column, and its colours are the colours those
+        ;; one-column layers take by default, with the same labels and
+        ;; the same untitled legend. A key named with `:as` titles its
+        ;; legend, and stays a source of its own.
+        series-key? (fn [v]
+                      (let [c (if (map? v) (or (:from v) (:column v)) v)]
+                        (and (= :color a)
+                             (= pose/default-series-label c)
+                             (some (fn [ds]
+                                     (when-let [col (get ds c)]
+                                       (= c (:plotje/series-key (meta col)))))
+                                   (distinct (keep identity (cons (:data leaf) (map :data (:layers leaf)))))))))
+        vs (filter legend? (cond-> layer-vs v (conj v)))]
     ;; The colours layers take by default are one source, whichever
     ;; labels a cell holds, as a column is one source whichever of its
     ;; values a cell holds.
-    (cond-> (set (filter legend? (cond-> layer-vs v (conj v))))
-      (seq (layer-color-labels leaf a)) (conj ::layer-colors))))
+    (cond-> (set (remove series-key? vs))
+      (or (seq (layer-color-labels leaf a))
+          (some series-key? vs))
+      (conj ::layer-colors))))
 
 (defn- shared-aesthetics-by-leaves
   "The subset of legend-bearing aesthetics that produce the same
@@ -638,14 +654,34 @@
                         (vec (sort-by #(get rank (label %) (count rank)) union)))
                       union)
               ;; The colours layers take by default are listed in the
-              ;; order the layers are written: a label ranks by the
-              ;; earliest place it takes among a cell's layers, so the
-              ;; layers added to an arrangement, each drawn in the cells
-              ;; it fits, keep their order.
-              label-rank (reduce (fn [m labels]
+              ;; order the layers are written: first the layers written
+              ;; on the cells, cell by cell, then the layers added to
+              ;; the composite above them (`pose/added-layer?`). An
+              ;; added layer is drawn in each cell it fits, so its label
+              ;; ranks by the earliest place it takes among the added
+              ;; layers of a cell, which keeps the order they were
+              ;; written in.
+              by-layer (if (= :color a)
+                         (mapv pose/default-color-labels-by-layer leaves)
+                         [])
+              own-labels (distinct (for [pairs by-layer
+                                         [layer labels] pairs
+                                         :when (not (pose/added-layer? layer))
+                                         l labels]
+                                     l))
+              added-rank (reduce (fn [m labels]
                                    (reduce-kv (fn [m i l] (update m l #(min (or % i) i))) m labels))
                                  {}
-                                 (map #(layer-color-labels % a) leaves))
+                                 (map (fn [pairs]
+                                        (vec (distinct (for [[layer labels] pairs
+                                                             :when (pose/added-layer? layer)
+                                                             l labels]
+                                                         l))))
+                                      by-layer))
+              n-own (count own-labels)
+              label-rank (reduce (fn [m [l i]] (if (contains? m l) m (assoc m l (+ n-own i))))
+                                 (zipmap own-labels (range))
+                                 added-rank)
               union (if (seq label-rank)
                       (vec (sort-by #(get label-rank % Long/MAX_VALUE) union))
                       union)

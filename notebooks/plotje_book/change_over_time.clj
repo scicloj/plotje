@@ -215,9 +215,9 @@
 ;;
 ;; Clojure's `#inst` reader literal gives `java.util.Date` values
 ;; instead. tech.ml.dataset stores them with the tech.ml.dataset column
-;; dtype `:object`, which it gives values it has no other dtype for, and
-;; Plotje draws an
-;; `:object` column as categories, with a warning that names the
+;; dtype `:object`, which it gives a column whose values share no other
+;; tech.ml.dataset column dtype, and Plotje draws an `:object` column as
+;; categories, with a warning that names the
 ;; conversion. Convert `#inst` dates to `Instant` as you write them,
 ;; with `(mapv #(.toInstant %) ...)`, or convert a column of a dataset
 ;; with `(tc/map-columns ds :date [:date] #(.toInstant %))`. The

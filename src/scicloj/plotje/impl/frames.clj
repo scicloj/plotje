@@ -192,7 +192,7 @@
                      (ex-info
                       (str caller " got " (pr-str bad) " for " axis ", which is not a category "
                            "on this axis. Categories: " (vec domain) ". A categorical axis is a "
-                           "band scale: it has a position for each category, and for a number too "
+                           "band scale: it has a place for each category, and for a number too "
                            "-- read as a place counted from one, so a number between two whole "
                            "ones sits between the categories they name.")
                       {:caller caller :axis axis :value bad
@@ -273,7 +273,7 @@
         inverse-fn (coord/make-inverse (:coord panel) sx sy pw ph m)]
     (when-not inverse-fn
       (throw (ex-info (str "Coordinate system " (:coord panel) " has no inverse: "
-                           "it folds x and y together, so a canvas position "
+                           "it folds x and y together, so a point on the canvas "
                            "does not name one pair of data values. Check "
                            ":invertible? on the panel before asking.")
                       {:coord (:coord panel)})))
@@ -321,7 +321,7 @@
                           (axis-answer-type panel :y))]
      (when-not inverse-columns
        (throw (ex-info (str "Coordinate system " (:coord panel) " has no inverse: "
-                            "it folds x and y together, so a canvas position "
+                            "it folds x and y together, so a point on the canvas "
                             "does not name one pair of data values. Check "
                             ":invertible? on the panel before asking.")
                        {:coord (:coord panel)})))

@@ -173,65 +173,6 @@
     (is (= [:poses 2 :poses 1 :poses 0]
            (pose/path->update-in-path [2 1 0])))))
 
-(deftest last-matching-leaf-path-test
-  (testing "two leaves with identical :x/:y match -- picks the last (Rule 6)"
-    (is (= [1]
-           (pose/last-matching-leaf-path
-            {:poses [{:layers [] :mapping {:x :a :y :b}}
-                     {:layers [] :mapping {:x :a :y :b}}]}
-            {:x :a :y :b}))))
-
-  (testing "no matching leaf returns nil"
-    (is (nil? (pose/last-matching-leaf-path
-               {:poses [{:layers [] :mapping {:x :c :y :d}}]}
-               {:x :a :y :b}))))
-
-  (testing "strict matching -- :x and \"x\" are distinct column references"
-    (is (nil? (pose/last-matching-leaf-path
-               {:poses [{:layers [] :mapping {:x "a" :y "b"}}]}
-               {:x :a :y :b})))
-    (is (nil? (pose/last-matching-leaf-path
-               {:poses [{:layers [] :mapping {:x :a :y :b}}]}
-               {:x "a" :y "b"}))))
-
-  (testing "ancestor :mapping inherits into a bare leaf (resolve-tree merge)"
-    (is (= [0] (pose/last-matching-leaf-path
-                {:mapping {:x :a :y :b}
-                 :poses  [{:layers []}]}
-                {:x :a :y :b}))))
-
-  (testing "DFS order across different depths"
-    (is (= [1 0] (pose/last-matching-leaf-path
-                  {:poses [{:layers [] :mapping {:x :a :y :b}}
-                           {:poses [{:layers [] :mapping {:x :a :y :b}}]}]}
-                  {:x :a :y :b}))))
-
-  (testing "nil position components match bare leaves (no :x/:y mapping)"
-    (is (= [0] (pose/last-matching-leaf-path
-                {:poses [{:layers []}]}
-                {:x nil :y nil}))))
-
-  (testing "one column: the last leaf drawing it on that axis, whatever the other (Rule LP6)"
-    (is (= [1] (pose/last-matching-leaf-path
-                {:poses [{:layers [] :mapping {:x :a :y :b}}
-                         {:layers [] :mapping {:x :a :y :c}}]}
-                {:x :a})))
-    (is (= [0] (pose/last-matching-leaf-path
-                {:poses [{:layers [] :mapping {:x :a :y :b}}
-                         {:layers [] :mapping {:x :a :y :c}}]}
-                {:y :b}))))
-
-  (testing "one column: a leaf drawing that column alone is preferred"
-    (is (= [0] (pose/last-matching-leaf-path
-                {:poses [{:layers [] :mapping {:x :a}}
-                         {:layers [] :mapping {:x :a :y :c}}]}
-                {:x :a}))))
-
-  (testing "one column no leaf draws on that axis: no match"
-    (is (nil? (pose/last-matching-leaf-path
-               {:poses [{:layers [] :mapping {:x :a :y :b}}]}
-               {:y :a})))))
-
 ;; ============================================================
 ;; shared-axis-groups
 ;; ============================================================
@@ -437,7 +378,7 @@
                          :layers [{:layer-type :point :mapping {:x :x :y :y}}]}]}]
       (is (thrown-with-msg?
            clojure.lang.ExceptionInfo
-           #"cannot share :x between these cells.*differ in column type"
+           #"cannot share :x between these cells.*differ in Plotje column type"
            (pose/shared-axis-groups tree))))))
 
 (deftest shared-axis-groups-rejects-mixed-scale-type-test

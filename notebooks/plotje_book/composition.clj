@@ -576,7 +576,7 @@ weighted
   (catch clojure.lang.ExceptionInfo e (ex-message e)))
 
 (kind/test-last
- [(fn [msg] (re-find #"cannot share :y between these cells: columns :hwy, :drv.*differ in column type" msg))])
+ [(fn [msg] (re-find #"cannot share :y between these cells: columns :hwy, :drv.*differ in Plotje column type" msg))])
 
 ;; ### A Shared Categorical Axis
 ;;

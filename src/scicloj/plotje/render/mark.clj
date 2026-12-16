@@ -355,7 +355,7 @@
 (defmethod layer->membrane [:boxplot :doc] [_ _] "Box + whiskers + median line + outlier points")
 (defmethod layer->membrane [:violin :doc] [_ _] "Mirrored filled density polygon")
 (defmethod layer->membrane [:errorbar :doc] [_ _] "Vertical lines with caps")
-(defmethod layer->membrane [:lollipop :doc] [_ _] "Stems with dots at category positions")
+(defmethod layer->membrane [:lollipop :doc] [_ _] "Stems with dots at their tips")
 (defmethod layer->membrane [:tile :doc] [_ _] "Translated colored rectangles (heatmap cells)")
 (defmethod layer->membrane [:ridgeline :doc] [_ _] "Overlapping filled density curves")
 (defmethod layer->membrane [:rug :doc] [_ _] "Short stroked tick marks at axis margins")

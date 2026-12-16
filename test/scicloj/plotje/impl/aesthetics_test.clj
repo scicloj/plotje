@@ -448,9 +448,15 @@
   (doseq [k [:x :y]]
     (is (thrown-with-msg?
          clojure.lang.ExceptionInfo
-         #"was given :scale false.*holds categorical values"
+         #"was given :scale false.*but :variety is categorical\. Drop the :scale"
          (pj/plan (-> measured (pj/lay-point :when :level
                                              {k {:column :variety :scale false}}))))))
+  (testing "a column with no values is said to hold none"
+    (is (thrown-with-msg?
+         clojure.lang.ExceptionInfo
+         #"was given :scale false.*but :empty has no values\."
+         (pj/plan (-> {:empty [nil nil] :level [1 2] :t [1 2]}
+                      (pj/lay-point :t :level {:y {:column :empty :scale false}}))))))
   (testing "a numeric column is placed in drawing units as asked"
     (is (pj/plan (-> measured (pj/lay-point :when :level
                                             {:y {:column :level :scale false}})))))

@@ -1049,23 +1049,38 @@
   "Filter rows with non-positive values on log-scaled channels.
    When any of :x-scale / :y-scale / :size-scale / :alpha-scale /
    :fill-scale / :color-scale is {:type :log}, removes rows where the
-   corresponding column has values <= 0 and prints a warning. Throws a
-   clear error if log scale is applied to non-numeric data.
+   corresponding column has values <= 0 and prints a warning. Reports
+   an error where the column's Plotje column type is not numerical
+   (`resolve/column-type`, so a `:decimal` column is read as numbers
+   here as everywhere else, and a written `:x-type :categorical` is
+   read as categories).
    Returns the resolved draft layer with filtered :data."
   [rv]
   (let [ds (:data rv)]
     (if-not (tc/dataset? ds)
       rv
       (let [pairs (filter (fn [[_ col]] (ds col)) (log-scaled-cols rv))
-            _ (doseq [[ch col] pairs]
-                (when-not (casting/numeric-type? (dtype/elemwise-datatype (ds col)))
-                  (throw (ex-info (str "Log scale on " ch " requires numeric data, but column "
-                                       col " is non-numeric.")
-                                  {:channel ch :column col
+            _ (doseq [[ch col] pairs
+                      :let [t (resolve/column-type ds rv ch)]]
+                (when-not (= :numerical t)
+                  (throw (ex-info (str "Log scale on " ch " requires a numerical column, but "
+                                       (if (resolve/no-values? ds col)
+                                         (str col " " (resolve/column-phrase ds col))
+                                         (str "the Plotje column type of " col " is "
+                                              (some-> t name)))
+                                       ".")
+                                  {:channel ch :column col :column-type t
                                    :type (dtype/elemwise-datatype (ds col))}))))
+            ;; A `:decimal` column holds BigDecimal values, which `dfn/>`
+            ;; does not compare; read it through a `:float64` view.
+            positive? (fn [c]
+                        (dfn/> (if (casting/numeric-type? (dtype/elemwise-datatype c))
+                                 c
+                                 (dtype/elemwise-cast c :float64))
+                               0))
             n-before (tc/row-count ds)
             ds (reduce (fn [ds [_ col]]
-                         (tc/select-rows ds (dfn/> (ds col) 0)))
+                         (tc/select-rows ds (positive? (ds col))))
                        ds
                        pairs)
             n-after (tc/row-count ds)
@@ -1186,6 +1201,7 @@
   [layer rank]
   (if (and rank (seq (:groups layer)))
     (update layer :groups
+
             #(vec (sort-by (fn [g] (get rank (:label g) Long/MAX_VALUE)) %)))
     layer))
 
@@ -1200,7 +1216,6 @@
                                     (:group layer))
                           :when (resolve/column-ref? v)]
                       [v []]))))
-
 
 (defn- fit-diagonal
   "The stat result `sr` of a layer on the diagonal of a scatter plot
@@ -1754,9 +1769,8 @@
                   (or (some :color (:tiles layer))
                       (some (fn [g] (or (:colors g) (some :color (:bars g))))
                             (:groups layer))))]
-    ;; A layer of no rows has a colour column typed numerical for want
-    ;; of anything to read (`resolve/column-phrase`), and draws nothing
-    ;; the warning could be about.
+    ;; A layer of no rows keeps its columns' Plotje column types, and
+    ;; draws nothing the warning could be about.
     (when-let [numeric (seq (filter #(and (= :numerical (:color-type %))
                                           (let [d (:data %)]
                                             (and (tc/dataset? d) (pos? (tc/row-count d)))))

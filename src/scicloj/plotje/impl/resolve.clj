@@ -372,14 +372,28 @@
     (binding [*type-warnings* (atom #{})]
       (f))))
 
-(defn- conversion-hint
+(defn conversion-hint
   "The sentence naming a Tablecloth conversion for column `col`, whose
-   values are like `v`, or nil where there is none to name. One value
-   chooses the wording; it cannot change the column's type."
-  [col v]
-  (let [convert-each (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
+   values are `c`, or nil where there is none to name. The first value
+   chooses the wording, and the column's values cannot change its type.
+   One mix is named by its classes: `LocalDate` beside `Instant`, each
+   of which has a tech.ml.dataset column dtype of its own, draws dates
+   once every value is an `Instant`."
+  [col c]
+  (let [v (first (remove nil? c))
+        convert-each (fn [f] (str "(tc/map-columns ds " (pr-str col) " [" (pr-str col) "] " f ")"))
         convert-to (fn [dt] (str "(tc/convert-types ds {" (pr-str col) " " dt "})"))]
     (cond
+      ;; Converted at the start of the day in UTC, as an axis reads a
+      ;; LocalDate (`temporal->epoch-ms`), so the dates draw where they
+      ;; would in a column of LocalDate values alone.
+      (= #{java.time.LocalDate java.time.Instant}
+         (into #{} (comp (remove nil?) (map class)) c))
+      (str "To draw these as dates, convert each LocalDate to an Instant: "
+           (convert-each (str "#(if (instance? java.time.LocalDate %)"
+                              " (.toInstant (.atStartOfDay % java.time.ZoneOffset/UTC)) %)"))
+           "; otherwise convert them to text: " (convert-to :string) ".")
+
       (instance? java.sql.Date v)
       (str "To draw these as dates, convert them to LocalDate: "
            (convert-each "#(.toLocalDate %)") ".")
@@ -455,12 +469,14 @@
           (when (= [:object] (:dtypes row))
             (str aesthetic " names the column " (pr-str col)
                  ", whose tech.ml.dataset column dtype is :object -- the dtype"
-                 " tech.ml.dataset gives values it has no other dtype for"
-                 (when (some? v) (str ", such as " (.getName (class v))))
-                 ". Plotje reads a column's type from its tech.ml.dataset"
+                 " tech.ml.dataset gives a column whose values share no other"
+                 " tech.ml.dataset column dtype."
+                 (when (some? v) (str " The first value of " (pr-str col) " is a "
+                                      (.getName (class v)) "."))
+                 " Plotje reads a column's Plotje column type from its tech.ml.dataset"
                  " column dtype, not from its values, so it draws an :object"
                  " column as categories."
-                 (when (some? v) (str " " (conversion-hint col v)))))))))
+                 (when (some? v) (str " " (conversion-hint col c)))))))))
 
 (defn- report-type-warning!
   "Print `msg` as a warning, once while a pose is drawn
@@ -528,10 +544,12 @@
                                    (str " " (str/join ", " (map pr-str empty))
                                         (if (next empty) " hold" " holds")
                                         " no values, and tech.ml.dataset gives a column"
-                                        " of missing values the column dtype :boolean,"
+                                        " of missing values the tech.ml.dataset column dtype :boolean,"
                                         " which Plotje reads as categorical;"
-                                        " convert it -- (tc/convert-types ds {"
-                                        (pr-str (first empty)) " :float64}) for numbers.")
+                                        (if (next empty) " convert them" " convert it")
+                                        " -- (tc/convert-types ds {"
+                                        (str/join " " (map #(str (pr-str %) " :float64") empty))
+                                        "}) for numbers.")
                                    (str " Convert them with tc/convert-types,"
                                         " or draw each on a panel of its own with pj/facet.")))
                             {:aesthetic aesthetic
@@ -567,7 +585,10 @@
   (let [ds (if (or (nil? data) (tc/dataset? data)) data (tc/dataset data))
         v (get mapping aesthetic)
         written (some->> (written-type-keys aesthetic) (get mapping))]
-    (when ds
+    ;; With no data there is no column to read, and a written type is
+    ;; still the type the aesthetic reads.
+    (if-not ds
+      written
       (if-let [cols (series-columns v)]
         (let [shared (series-type ds aesthetic cols)]
           (or written shared))
@@ -616,10 +637,27 @@
                                " another Plotje column type, because every value"
                                " can name a group. Write :categorical, or map " aesthetic
                                " to a " (name written) " column."
-                               (when (and object? (some? v))
+                               (cond
+                                 (and object? (some? v))
                                  (str " " (pr-str col) " has the tech.ml.dataset column"
                                       " dtype :object, which Plotje draws as categories. "
-                                      (conversion-hint col v))))
+                                      (conversion-hint col c))
+
+                                 ;; Categorical for holding nothing, not for
+                                 ;; what it holds (`column-phrase`). A
+                                 ;; column of missing values converts to
+                                 ;; :float64 with tc/convert-types; to
+                                 ;; :instant or :local-date it reports
+                                 ;; "Cast fn must be provided", so the
+                                 ;; :temporal case names no conversion.
+                                 (no-values? ds col)
+                                 (str " " (pr-str col) " has no values, and tech.ml.dataset"
+                                      " gives a column of missing values the tech.ml.dataset"
+                                      " column dtype :boolean, which Plotje reads as categorical"
+                                      (if (= :numerical written)
+                                        (str "; convert it -- (tc/convert-types ds {"
+                                             (pr-str col) " :float64}).")
+                                        "."))))
                           {:option option-key :written written
                            :aesthetic aesthetic
                            :column col :column-type actual}))))))
@@ -670,7 +708,10 @@
 (defn- temporalize-column
   "Replace a temporal column in a dataset with its epoch-ms numeric equivalent.
    Uses vectorized dt-dt/datetime->epoch for typed temporal columns;
-   falls back to scalar map-columns for java.util.Date (:object dtype).
+   falls back to scalar map-columns for a temporal column whose
+   tech.ml.dataset column dtype is not a datetime one: the :object
+   value column of a series pivoted from temporal columns of different
+   tech.ml.dataset column dtypes, such as LocalDate beside Instant.
    Casts to :float64 so NaN from nil temporal values is recognized as missing."
   [ds col]
   (if (dt-dt/datetime-datatype? (dtype/elemwise-datatype (ds col)))
@@ -828,7 +869,7 @@
                      (= :temporal c-type))
             (throw (ex-info (str ":color names the date column " (pr-str color-val)
                                  ", and a colour does not read dates yet. For one colour"
-                                 " per date, convert the column to strings; for a"
+                                 " per date, write :color-type :categorical; for a"
                                  " gradient, map a numeric column derived from it,"
                                  " such as the year.")
                             {:aesthetic :color :column color-val :column-type :temporal})))
@@ -903,15 +944,15 @@
                           ;; A column of missing values has the dtype
                           ;; `:boolean`, so it reads as categories; what
                           ;; is wrong with it is that it holds nothing.
-                          (str "Aesthetic " k " needs a numeric column, but "
+                          (str "Aesthetic " k " needs a numerical column, but "
                                (pr-str col) " has no values, and tech.ml.dataset"
-                               " gives a column of missing values the column dtype"
+                               " gives a column of missing values the tech.ml.dataset column dtype"
                                " :boolean, which Plotje reads as categorical."
                                " Convert it --"
                                " (tc/convert-types ds {" (pr-str col) " :float64})"
                                " -- or leave " k " out.")
-                          (str "Aesthetic " k " needs a numeric column, but "
-                               (pr-str col) " holds categories. " k
+                          (str "Aesthetic " k " needs a numerical column, but the"
+                               " Plotje column type of " (pr-str col) " is categorical. " k
                                " draws a magnitude, so there is nothing for a"
                                " category to be. To tell categories apart, map"
                                " the column to :color (a palette) or to :group"
@@ -1121,9 +1162,9 @@
           x-only-cat-marks {:lollipop :identity :summary :summary
                             :ridgeline :violin :pointrange :summary}
           ;; A panel of a facet that holds no rows -- a combination of a
-          ;; grid the data does not hold -- has columns typed
-          ;; for want of anything to read, and the type says nothing
-          ;; about the column. Its stat draws "no data", as every other
+          ;; grid the data does not hold -- keeps its columns' Plotje
+          ;; column types, but holds no row to compute from. Its stat
+          ;; draws "no data", as every other
           ;; layer type draws in that panel. Data of no rows as a whole
           ;; is still reported: a filter upstream matched nothing.
           no-rows?         (empty-facet-panel? v resolved-ds)

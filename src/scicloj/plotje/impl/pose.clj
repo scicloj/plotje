@@ -33,8 +33,9 @@
    map-valued :mapping. Permissive by design -- schema-level
    validation lives in impl.pose-schema.
 
-   A pose carrying only a mapping draws, a layer being inferred for
-   it, and is completed later by `api/with-data`. Read as data instead
+   A pose carrying only a mapping is a template: given data by
+   `api/with-data`, it draws the layer its data chooses, and drawn
+   without data it reports an error. Read as data instead
    -- which is what a map with none of these keys is -- it became a
    dataset whose columns were :mapping and :data, and drew that.
 
@@ -215,6 +216,21 @@
                                            {:from existing :scale spec})
       :else (assoc mapping aesthetic {:scale spec}))))
 
+(defn added-layer
+  "`layer` marked as one added to a composite pose, above the cell it is
+   drawn in, rather than written on the cell: by `pj/lay-*` on an
+   arrangement, or on the pose a facet splits. Metadata, so it changes
+   no equality. The compositor reads it to order a shared legend
+   (`added-layer?`)."
+  [layer]
+  (vary-meta layer assoc ::added true))
+
+(defn added-layer?
+  "Whether `layer` was added to a composite pose above its cell
+   (`added-layer`)."
+  [layer]
+  (boolean (::added (meta layer))))
+
 (defn resolve-tree
   "Walk the pose tree top-down, merging parent context into each
    descendant. Returns a vector of resolved leaves; each leaf carries
@@ -251,8 +267,11 @@
                 :opts (defaults/combine-options (:opts parent-ctx) (:opts pose))}
                {:data    (or (:data pose) (:data parent-ctx))
                 :mapping (merge-mappings (:mapping parent-ctx) (:mapping pose))
+                ;; A composite's layers reach its cells marked as
+                ;; added above them (`added-layer`).
                 :layers  (into (vec (:layers parent-ctx))
-                               (:layers pose))
+                               (cond->> (:layers pose)
+                                 (not (leaf? pose)) (map added-layer)))
                 ;; `:share-scales` at the top of a hand-written single
                 ;; pose is read as it is at the top of a composite.
                 :opts    (defaults/combine-options
@@ -582,45 +601,6 @@
   [path]
   (into [] (mapcat (fn [i] [:poses i])) path))
 
-(declare leaf-place)
-
-(defn last-matching-leaf-path
-  "Walk `pose` in left-to-right DFS order. Return the `:path` of the
-   last leaf whose panel's columns (`leaf-place`, read after the
-   ancestors' `:mapping` is merged in) match `position-mapping`.
-   Matching is strict equality: `:x` and `\"x\"` are different column
-   references. Returns `nil` if no leaf matches.
-
-   `position-mapping` may carry either or both of `:x` and `:y`; a
-   `nil` value matches a leaf whose panel has no column on that axis.
-   Where it names one column only, and no leaf matches exactly, the last
-   leaf drawing that column on that axis matches, whatever it draws on
-   the other: the layer reads that panel's other column, as a layer
-   naming one column on a leaf does (Rule LP6).
-
-   The panel's columns are the leaf's own, and on an axis its mapping
-   names none, those of its first layer naming one: a `lay-*` call
-   keeps its columns on its layer, so a cell built by `lay-*` alone
-   names them only there.
-
-   What a mapping names decides the match, not how it is written: a
-   column carrying a scale names the same column as the plain form, and
-   a mapping that names only a scale names no column at all."
-  [pose position-mapping]
-  (let [px (mapping-source (:x position-mapping))
-        py (mapping-source (:y position-mapping))
-        places (map (fn [leaf]
-                      (let [[x y] (leaf-place leaf)]
-                        [x y (:path leaf)]))
-                    (resolve-tree pose))
-        last-path (fn [pred] (->> places
-                                  (keep (fn [[x y path]] (when (pred x y) path)))
-                                  last))]
-    (or (last-path (fn [x y] (and (= x px) (= y py))))
-        (cond
-          (and px (nil? py)) (last-path (fn [x _] (= x px)))
-          (and py (nil? px)) (last-path (fn [_ y] (= y py)))))))
-
 ;; ---- Shared scales: who shares with whom ----
 ;;
 ;; A composite's `:share-scales` says which cells share an axis. This
@@ -809,8 +789,9 @@
 (defn- layer-stat
   "The stat the plan assigns this layer. `elaborate` has written a layer
    type in wherever one was left to inference, so this reads the layer
-   type; a layer still `:infer` -- one an ancestor carries to several
-   leaves -- takes the type the data chooses here, by the same rule.
+   type; a layer still `:infer` -- the one `elaborate-leaf` puts on a
+   leaf with a place and no layer, read before that step writes its
+   type in -- takes the type the data chooses here, by the same rule.
    The stat a fixed mark defaults to is `resolve/infer-layer-type`'s, so
    a `:rect` with no `:y` counts. Nil where no mark can be known."
   [layer leaf-mapping leaf-data]
@@ -965,7 +946,7 @@
                 [:scale-type "scale type" name]
                 ;; `[type temporal?]`: a temporal column is typed
                 ;; numerical, so the flag names it.
-                [:type-temporal "column type"
+                [:type-temporal "Plotje column type"
                  (fn [[t temporal?]] (cond temporal? "temporal"
                                            t (name t)
                                            :else "unknown"))]]]
@@ -1026,7 +1007,7 @@
                  " no one axis to be drawn on. The cells differ in "
                  (describe-share-conflict keys-set)
                  ". Cells sharing an axis must agree on the coordinate"
-                 " system, the column type (numerical, categorical or"
+                 " system, the Plotje column type (numerical, categorical or"
                  " temporal) and the scale type (linear or log). Leave "
                  axis " out of :share-scales, or name only the columns"
                  " that go together.")
@@ -1542,7 +1523,8 @@
    strict: a keyword reference does not match a string column name
    and vice versa. The optional `ctx` map carries source-of-mapping
    information so the error can name whether the failing reference
-   came from the pose or from the layer.
+   came from the pose or from the layer, and the columns of the data
+   as given (`:available`), which the error lists.
 
    The data decides which values are column references, for every
    aesthetic alike. What used to stand here was a type test plus a
@@ -1573,17 +1555,23 @@
      ;; appears in the list of what they could have written instead.
      (let [col-names (rowid/visible-names d)
            col-lookup #(get d %)
-           {:keys [layer-mapping layer-type-info layer-type-key layer-own-data?]} ctx
+           {:keys [layer-mapping layer-type-info layer-type-key layer-own-data? available]} ctx
+           ;; The columns a message lists are those of the data as
+           ;; given (`:available`), not `d`: a value written for an
+           ;; aesthetic has been made a column of `d` by then
+           ;; (`resolve-positional-values`), under the aesthetic's
+           ;; name, and it is no column the writer could name.
+           listed (or available col-names)
            not-found! (fn [k col explicit-column?]
                         (let [source (mapping-origin k (or layer-mapping {}) (or layer-type-info {}))]
                           (throw (ex-info
                                   (column-not-found-message
-                                   k col col-names
+                                   k col listed
                                    {:layer-type-key layer-type-key
                                     :layer-own-data? layer-own-data?
                                     :source source
                                     :explicit-column? explicit-column?})
-                                  {:key k :column col :available (sort-by str col-names)
+                                  {:key k :column col :available (sort-by str listed)
                                    :source source}))))]
        (doseq [k defaults/column-keys
                :let [col (get resolved k)
@@ -1635,8 +1623,14 @@
                      (throw (ex-info (str k " " (pr-str col) " was given :scale false,"
                                           " so its values are drawing units measured"
                                           " from the top left of the panel background,"
-                                          " but " (pr-str col) " holds " (name ctype)
-                                          " values. Drop the :scale to place the column"
+                                          " but " (pr-str col) " "
+                                          ;; A column with no values has the
+                                          ;; dtype of missing values, not a type
+                                          ;; of its own (`resolve/column-phrase`).
+                                          (if (resolve/no-values? d col)
+                                            (resolve/column-phrase d col)
+                                            (str "is " (name ctype)))
+                                          ". Drop the :scale to place the column"
                                           " through the axis instead.")
                                      {:key k :column col :column-type ctype}))))
 
@@ -2509,10 +2503,13 @@
       y (assoc :y y))))
 
 (defn- panel-columns
-  "The panel's columns as a mapping, `{:x v :y v}`, leaving out an axis
-   nothing names. Each axis keeps the value it was specified with --
-   the leaf's, or that of the first layer naming the column -- so a
-   scale specified beside the column comes too."
+  "The panel's first column on each axis as a mapping, `{:x v :y v}`,
+   leaving out an axis nothing names: the leaf's own, or where it names
+   none, the first column a layer names there (`leaf-place`); where the
+   layers name several, the others are given by `give-panel-series`.
+   Each axis keeps the value it was specified with -- the leaf's, or
+   that of the first layer naming the column -- so a scale specified
+   beside the column comes too."
   [leaf]
   (let [k (leaf-place leaf)
         mappings (cons (or (:mapping leaf) {}) (map :mapping (:layers leaf)))]
@@ -2631,13 +2628,23 @@
 
 (defn- write-panel-columns
   "A leaf whose own mapping names the panel's columns: on each axis
-   where it names none, the column of the first layer naming one there.
-   For the pose a facet over columns expands: its cells are made from
-   the panel's columns, and the facet replaces the axis it names."
+   where it names none, every column its layers name there
+   (`panel-axis-cols`, Rule LP6). One column is written as the first
+   layer naming it wrote it, so a scale written beside it comes too;
+   several are written as a series, as `cell-panel-mapping` reads the
+   columns of an arrangement's cell. For the pose a facet over columns
+   expands: its cells are made from the panel's columns, and the facet
+   replaces the axis it names, so a cell no layer reaches draws every
+   column the layers name on the other axis."
   [leaf]
   (let [m (or (:mapping leaf) {})
-        add (into {} (remove (fn [[axis _]] (mapping-source (get m axis))))
-                  (panel-columns leaf))]
+        firsts (panel-columns leaf)
+        add (into {}
+                  (for [axis [:x :y]
+                        :when (not (mapping-source (get m axis)))
+                        :let [cols (panel-axis-cols leaf axis)]
+                        :when (seq cols)]
+                    [axis (if (next cols) cols (get firsts axis (first cols)))]))]
     (if (seq add)
       (assoc leaf :mapping (merge-mappings add m))
       leaf)))
@@ -2672,10 +2679,21 @@
                              (= :drawing-area (:in (:mapping %))))
                         layers)]
     (when (seq drawers)
-      (let [places (cons (position-mapping-key (:mapping leaf))
-                         (keep #(layer-place leaf %) drawers))
-            drawn {:x (set (keep first places))
-                   :y (set (keep second places))}]
+      (let [;; Each place with the layer it came from, nil for the
+            ;; leaf's own. A series is counted as the columns it was
+            ;; pivoted from (`series-columns`, as `panel-axis-cols`
+            ;; reads them), not as the value column the pivot invented,
+            ;; so a rule beside a series and one beside one-column
+            ;; layers of the same columns are read alike.
+            places (cons [nil (position-mapping-key (:mapping leaf))]
+                         (keep #(when-let [p (layer-place leaf %)] [% p]) drawers))
+            drawn-on (fn [axis i]
+                       (set (mapcat (fn [[layer p]]
+                                      (when-let [src (nth p i nil)]
+                                        (series-columns leaf layer axis src)))
+                                    places)))
+            drawn {:x (drawn-on :x 0)
+                   :y (drawn-on :y 1)}]
         (mapv (fn [layer]
                 (when (written-place-layer? layer)
                   (let [own (or (:mapping layer) {})
@@ -2840,6 +2858,26 @@
 
 (declare series-parts)
 
+(defn default-color-labels-by-layer
+  "The colour categories the layers of `leaf` take by default, layer by
+   layer: `[layer labels]` for each layer that takes one, in the order
+   the layers are written, a series as its parts (`series-parts`). See
+   `default-color-labels`."
+  [leaf]
+  (let [leaf-mapping (or (:mapping leaf) {})
+        expanded (update leaf :layers #(vec (mapcat series-parts %)))
+        defaults (default-color-layers expanded)
+        labels (overlay-labels expanded)
+        leaf-series (fn [layer]
+                      (let [m (merge-mappings leaf-mapping (:mapping layer))]
+                        (some #(resolve/series-columns (get m %)) [:x :y])))]
+    (vec (keep (fn [[i layer]]
+                 (when (nth defaults i nil)
+                   (when-let [ls (or (leaf-series layer)
+                                     (some-> labels (nth i nil) vector))]
+                     [layer ls])))
+               (map-indexed vector (:layers expanded))))))
+
 (defn default-color-labels
   "The colour categories the layers of `leaf` take by default, in the
    order the layers are written: the labels of the layers that disagree
@@ -2851,20 +2889,7 @@
    cells of a composite one colour per label and one legend, as it does
    for a column mapped to `:color` (`compositor/unify-one`)."
   [leaf]
-  (let [leaf-mapping (or (:mapping leaf) {})
-        expanded (update leaf :layers #(vec (mapcat series-parts %)))
-        defaults (default-color-layers expanded)
-        labels (overlay-labels expanded)
-        leaf-series (fn [layer]
-                      (let [m (merge-mappings leaf-mapping (:mapping layer))]
-                        (some #(resolve/series-columns (get m %)) [:x :y])))]
-    (vec (distinct
-          (mapcat (fn [i layer]
-                    (when (nth defaults i nil)
-                      (or (leaf-series layer)
-                          (some-> labels (nth i nil) vector))))
-                  (range)
-                  (:layers expanded))))))
+  (vec (distinct (mapcat second (default-color-labels-by-layer leaf)))))
 
 (defn- default-color
   "The default colour of a layer labelled `label`, in the form a pose
@@ -3744,8 +3769,9 @@
    dataset: its own `:data`, else the leaf's. A series on the leaf's
    mapping reaches every layer below it that writes no value of its own
    there and reads that aesthetic (`effective-series`, rule 2); a
-   series on a layer is that layer's; a layer naming no column beside
-   another layer's series is given it (`give-panel-series`). A layer
+   series on a layer is that layer's; a layer naming no column is
+   given, as a series, every column the panel's layers draw on an axis
+   it reads, where they draw several (`give-panel-series`). A layer
    drawing no series reads its dataset as written.
 
    Layers reading the same dataset with the same series share one
@@ -3837,6 +3863,9 @@
                        (for [i reads-leaf
                              :let [l (layers i)]
                              :when (not= :drawing-area (:in (:mapping l)))
+                             ;; A rule or a band reads no row of the
+                             ;; column it names (`rule-columns-not-drawn`).
+                             :when (not (written-place-layer? l))
                              :let [c (mapping-source (get (:mapping l) k))]
                              :when (and c (not (vector? c)) (wide-cols c))]
                          c))))
@@ -3851,10 +3880,26 @@
                                                        (map #(series-spec (effs %)) noted))))]
               (doseq [k [:x :y]
                       :let [cols (distinct (mapcat #(get-in % [k :cols]) specs))]
-                      :when (seq cols)]
+                      :when (seq cols)
+                      ;; Listed in the order the layers are written --
+                      ;; each layer's series, or the column it names
+                      ;; beside one -- which is the order the axis title
+                      ;; and the legend list them in, so the Note names
+                      ;; the columns as the plot does.
+                      :let [held (set (concat cols (beside-of k)))
+                            written (distinct
+                                     (concat (when (empty? reads-leaf) (get-in pose-spec [k :cols]))
+                                             (mapcat (fn [i]
+                                                       (or (seq (get-in (series-spec (effs i)) [k :cols]))
+                                                           (let [c (mapping-source (get (:mapping (layers i)) k))]
+                                                             (when (and c (not (vector? c))
+                                                                        (not (written-place-layer? (layers i))))
+                                                               [c]))))
+                                                     reads-leaf)))
+                            ordered (distinct (concat (filter held written) (concat cols (beside-of k))))]]
                 (note-columns-of-different-size!
                  k
-                 (zipmap (distinct (concat cols (beside-of k))) (repeat wide))
+                 (mapv #(vector % wide) ordered)
                  (cons leaf-mapping (map :mapping layers))
                  (written-series? leaf-mapping layers)))))
         ;; One pivot per dataset and series.
@@ -3986,11 +4031,12 @@
    (`mappings` are every mapping that could carry either). It reads the
    data and the scale specified for the axis, nothing else.
 
-   `col->data` maps each column to the dataset it is read from.
-   `series?` says the columns are named together as a series: a facet
-   over those columns added to such a pose reports an error (a series
-   draws its columns on one panel), so the Note says the facet is
-   written in place of the series."
+   `col->data` holds each column with the dataset it is read from, as
+   `[column dataset]` pairs in the order the Note lists them: the order
+   the layers are written, which the axis title and the legend follow.
+   `series?` says the columns are named together as a series, so the
+   Note suggests a facet over those columns written in place of the
+   series."
   [axis col->data mappings series?]
   (let [scale-of (fn [m] (let [v (get m axis)] (when (map? v) (:scale v))))
         settled? (some (fn [m] (let [sc (scale-of m)]
@@ -4124,11 +4170,16 @@
                (not-any? #{series-value-column} (map :column columns)))
           (note-columns-of-different-size!
            axis
-           (into {} (for [l layers
-                          :when (not= :drawing-area (:in (:mapping l)))
-                          :let [d (layer-axis-draws leaf l axis)]
-                          :when (:column d)]
-                      [(:column d) (or (:data l) (:data leaf))]))
+           ;; In the order the layers are written, as the Note
+           ;; `pivot-leaf-series` prints for a series lists them.
+           (reduce (fn [acc [c _ :as pair]]
+                     (if (some #(= c (first %)) acc) acc (conj acc pair)))
+                   []
+                   (for [l layers
+                         :when (not= :drawing-area (:in (:mapping l)))
+                         :let [d (layer-axis-draws leaf l axis)]
+                         :when (:column d)]
+                     [(:column d) (or (:data l) (:data leaf))]))
            (cons (:mapping leaf) (map :mapping layers))
            false))))))
 
@@ -5100,10 +5151,14 @@
                                    k [:x :y]
                                    :when (sequential? (get part k))]
                                k))
+            ;; A series on the other axis is split too: its columns
+            ;; are the panel's columns there, which every cell draws
+            ;; (`write-panel-columns`), so its parts and one-column
+            ;; layers of the same columns are placed alike.
             on-column-axis? (fn [layer]
-                              (some #(and (column-axes %)
-                                          (resolve/series-columns (get-in layer [:mapping %])))
-                                    [:x :y]))
+                              (and (seq column-axes)
+                                   (some #(resolve/series-columns (get-in layer [:mapping %]))
+                                         [:x :y])))
             base (-> pose
                      (dissoc :facet)
                      (cond-> (some on-column-axis? (:layers pose))
@@ -5458,7 +5513,7 @@
                 " and leave " (str/join " and " (map (comp str :axis) told))
                 " off the layer, or draw the layer on a pose of its own and put the"
                 " two side by side with pj/arrange."))
-         " A layer naming no column is drawn in every panel.")))
+         " A layer naming no column reads each panel's own columns.")))
 
 (defn- layers-columns
   "The columns the layers of `leaf` name on axis `k`, in the order
@@ -5685,7 +5740,7 @@
                              (update-in p (vec (interleave (repeat :poses) (:path e)))
                                         (fn [leaf]
                                           (cond
-                                            (seq ls) (update leaf :layers #(into (join-series-parts ls) %))
+                                            (seq ls) (update leaf :layers #(into (mapv added-layer (join-series-parts ls)) %))
                                             ;; Nothing to draw, and nothing to infer
                                             ;; from: an empty cell, as `pj/arrange`
                                             ;; marks a nil one -- and marked as not
@@ -5710,9 +5765,11 @@
   "The panel mappings of the cells of the composite `pose` that `layer`
    fits, by the rule `fit-layers` draws a layer at a composite's root
    with: on each axis the layer names, the cell's panel draws no other
-   column, and the cell's columns together with the layer's are a
-   number of columns the layer type draws from. A `lay-*` call on a composite asks this to
-   decide where its layer goes."
+   column, on an axis the layer writes `nil` it draws none, and the
+   cell's columns together with the layer's are a number of columns the
+   layer type draws from. `pj/elaborate` asks this, for a facet over
+   columns, whether one layer naming no column is drawn in exactly the
+   cells that chose its type (`facet-cells-filled`)."
   [pose layer]
   (let [m (or (:mapping pose) {})
         entries (leaf-entries (dissoc pose :mapping) m {} [])]
@@ -6162,8 +6219,9 @@
    - A layer holds the panel's columns it reads, where it names none
      or names one and its layer type needs two -- see
      `read-panel-columns`.
-   - A layer written as `:infer` takes the type the data chooses for
-     the place it draws at.
+   - The layer `{:layer-type :infer}` this step puts on a leaf with a
+     place and no layer takes the type the data chooses for the place
+     it draws at.
 
    Idempotent: a second call finds nothing left to choose."
   [leaf]
@@ -6206,8 +6264,7 @@
 (defn elaborate
   "`elaborate-leaf` on every leaf of a pose, each read with the context
    its ancestors give it, and each leaf's choices written back onto that
-   leaf. An ancestor's `:infer` layer, which reaches several leaves, is
-   left to the plan."
+   leaf."
   ([pose] (binding [*where-warnings* (atom #{})] (elaborate pose {})))
   ([pose parent-ctx]
    (cond
@@ -6417,6 +6474,16 @@
            (= [:x :y] missing)
            (str "Name both on the layer -- " (lay ":x-column" ":y-column")
                 " -- or in the pose's mapping, which every layer of the pose reads.")
+
+           ;; Series in pairs on the pose's mapping reach only a layer
+           ;; reading both axes (`effective-series`), so the pose's
+           ;; mapping is no place for this layer's column.
+           (and (= [:x] missing)
+                (resolve/series-columns (:x leaf-mapping))
+                (resolve/series-columns (:y leaf-mapping)))
+           (str "Name it on the layer -- " (lay ":x-column")
+                ": the pose's mapping holds series in pairs, which reach only"
+                " a layer reading both axes.")
 
            (and (= [:x] missing) (nil? y))
            (str "Name it on the layer -- " (lay ":x-column")
@@ -6732,7 +6799,8 @@
                            {:layer-mapping layer-mapping
                             :layer-type-info layer-type-info
                             :layer-type-key (:layer-type layer)
-                            :layer-own-data? layer-own-data?})
+                            :layer-own-data? layer-own-data?
+                            :available (when given-data (rowid/visible-names given-data))})
          (check-layer-columns! resolved d
                                {:layer-mapping (or (:mapping layer) {})
                                 :leaf-mapping leaf-mapping
