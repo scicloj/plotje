@@ -519,7 +519,8 @@ composite-pose
 ;; the current pose's top-level `:layers`. On a leaf, that is the
 ;; leaf's own `:layers`. On a composite, it is the root `:layers`,
 ;; and the layer is drawn in every cell with as many columns as its
-;; layer type draws (Property P-LP1); where no cell has that many
+;; layer type draws (Property P-LP1), apart from a cell where its stat
+;; would read a categorical column (Rule LP2); where no cell has that many
 ;; columns, it is drawn in every cell (Rule LP3) -- a
 ;; histogram added to two scatter cells draws a histogram of each
 ;; cell's `:x` column.
@@ -710,6 +711,38 @@ composite-pose
               (marks (-> (pj/arrange [(pj/pose (rdatasets/ggplot2-mpg) {:x :drv})
                                       (pj/pose (rdatasets/ggplot2-mpg) :drv :hwy)])
                          (pj/lay-bar {:x :drv})))))))])
+
+;; A layer whose stat computes from numbers -- a smooth, a histogram, a
+;; density -- is not drawn in a cell where it would read a categorical
+;; column, where another cell can draw it, and drawing the plot prints a
+;; Note naming the column. A cell left with no layer draws the layer
+;; Plotje chooses for its columns. Where no cell
+;; can draw the layer, the stat reports its error. Here the smooth is
+;; drawn beside the points of `:sepal-length`, and not beside the points
+;; of `:species`:
+
+(-> iris
+    (pj/arrange [{:x :sepal-length :y :sepal-width} {:x :species :y :sepal-width}])
+    pj/lay-point
+    pj/lay-smooth)
+
+(kind/test-last
+ [(fn [pose]
+    (let [marks (fn [p] (mapv #(mapv :mark (-> %
+                                               :plan
+                                               :panels
+                                               first
+                                               :layers))
+                              (:sub-plots (pj/plan p))))]
+      (and (= [[:point :line] [:point]] (marks pose))
+           (re-find #"pj/lay-smooth is not drawn in the panels that draw :species"
+                    (with-out-str (pj/plan pose)))
+           ;; With the smooth alone, the cell of :species takes the
+           ;; boxplot chosen for its columns.
+           (= [[:line] [:boxplot]]
+              (marks (-> iris
+                         (pj/arrange [{:x :sepal-length :y :sepal-width} {:x :species :y :sepal-width}])
+                         pj/lay-smooth))))))])
 
 ;; Cells that split the data with `:where` all draw the pose's columns,
 ;; so a layer naming those columns is drawn in every cell, as it is
@@ -1909,7 +1942,10 @@ s2-tree
 ;; layer written above it that fits the leaf, by Rule LP2 (Property
 ;; P-LP1 for a layer naming no columns). A layer that fits no
 ;; leaf below the composite is drawn in every leaf (Rule LP3). A leaf drawing none
-;; of these layers has a layer inferred for it.
+;; of these layers has a layer inferred for it where a column or a value
+;; is mapped to its `:x` or `:y`, or where its data has one to three
+;; columns, which gives it a default mapping. Any other such leaf draws
+;; nothing, and a Note says so.
 
 (-> iris
     (pj/arrange [{:x :sepal-length :y :sepal-width} {:x :petal-length :y :petal-width}])
@@ -2165,9 +2201,10 @@ l4-shared
 ;; they cross. Its axes, tick labels and strips are a facet's (Rule L3).
 ;; The same list in both places is a scatter plot matrix.
 ;;
-;; A panel with one column on both axes draws a histogram of that
-;; column, and every other panel draws the layer type inferred for its
-;; two columns -- a scatter for two numerical columns. A layer added
+;; With no layer written, a panel with one column on both axes draws
+;; what that column draws alone -- a histogram of a numerical or
+;; temporal column, a bar of counts of a categorical column -- and every
+;; other panel draws the layer type inferred for its two columns -- a scatter for two numerical columns. A layer added
 ;; with `pj/lay-*` is drawn in the panels with as many columns as its
 ;; layer type draws, so `pj/lay-point` after the facet leaves the
 ;; histograms on the diagonal (Property P-LP1). `pj/pose` given pairs of

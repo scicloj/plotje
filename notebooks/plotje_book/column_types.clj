@@ -274,8 +274,8 @@
                  (some (fn [l] (re-find #"^[A-Z][a-z]{2}-\d\d$" l))
                        (:labels ticks)))))])
 
-;; A `LocalTime` -- a time of day with no date -- and a `Duration` have
-;; name no day on a calendar, so a column of either is drawn as
+;; A `LocalTime` -- a time of day with no date -- and a `Duration` name
+;; no day on a calendar, so a column of either is drawn as
 ;; categories, after a warning that says what the values are and how
 ;; to convert them:
 

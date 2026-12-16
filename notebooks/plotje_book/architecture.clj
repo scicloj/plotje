@@ -623,8 +623,10 @@ graph LR
 ;;   one to three columns: one column to `:x`, two columns to `:x` and
 ;;   `:y`, and a third column to `:color`. It runs in `pj/elaborate`, on
 ;;   every leaf, the cells of a composite and of a facet over columns
-;;   included, and `pj/pose->draft` makes the same choice for a pose
-;;   given to it without that step. On a leaf where a series is written,
+;;   included, apart from a cell of a composite where writing the
+;;   default would change which cells a layer above it is drawn in.
+;;   `pj/pose->draft` gives that cell its default, and makes the same
+;;   choice for a pose given to it without `pj/elaborate`. On a leaf where a series is written,
 ;;   the default is the one read after the series is pivoted. It writes the
 ;;   default in two cases: where no
 ;;   mapping and no layer names an `:x` or a `:y` column, and where the

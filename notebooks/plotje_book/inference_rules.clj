@@ -941,10 +941,11 @@ explicit-group-pose
 ;; | any other pair | | scatter (fallback) | `:point` + `:identity` |
 ;;
 ;; A temporal column is read as a numerical column here, so a
-;; categorical column against a temporal column is a boxplot too. The
-;; pairs that fall back to a scatter are categorical with categorical
-;; and temporal with temporal. These are rarer in practice, and giving
-;; them a dedicated inference is deferred. You can always override with
+;; categorical column against a temporal column is a boxplot too, and
+;; two temporal columns, or a numerical column on `:x` against a
+;; temporal one on `:y`, are a scatter. The pair that falls back to a
+;; scatter is two categorical columns. It is rarer in practice, and
+;; giving it a dedicated inference is deferred. You can always override with
 ;; an explicit `pj/lay-*` call; the inferred layer type is only a
 ;; default.
 ;;

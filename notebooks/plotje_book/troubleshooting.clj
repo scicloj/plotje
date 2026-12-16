@@ -182,11 +182,13 @@
 ;; given one numeric column reports the error. The fix below gives
 ;; evenly spaced bands in both cases.
 ;;
-;; **Cause**: The column contains numbers, so column-type inference
-;; classifies it as `:numerical`. These marks need `:categorical`.
+;; **Cause**: The column's tech.ml.dataset column dtype is an integer
+;; or floating-point dtype, so its Plotje column type is `:numerical`.
+;; These marks need `:categorical`.
 ;;
-;; A boxplot keyed by hour runs into this -- `:hour` looks like
-;; integers, so it is inferred numerical:
+;; A boxplot keyed by hour runs into this -- `:hour` holds integers,
+;; whose tech.ml.dataset column dtype is `:int64`, so its Plotje column
+;; type is numerical:
 
 (try
   (-> {:hour [9 9 10 10 11 11] :value [1 2 3 4 5 6]}
@@ -206,8 +208,9 @@
 
 (kind/test-last [(fn [v] (pos? (:polygons (pj/svg-summary v))))])
 
-;; The override propagates into `infer-column-types`, so every
-;; downstream step (scale type, tick placement, domain) treats
+;; The written type is the Plotje column type of `:x` wherever Plotje
+;; reads one -- `pj/column-type` answers it -- so the scale, the ticks,
+;; the domain, and the layer type of a pose with no layer all treat
 ;; `:hour` as categorical. The same switch works for `:y-type` when
 ;; a numeric column is on the y axis of a horizontal boxplot or
 ;; similar layout. See
@@ -637,8 +640,8 @@
 ;; one on :x and one on :y, and this layer has no column on :x"`.
 ;;
 ;; **Cause**: A layer reads its columns from its own mapping, from the
-;; pose's mapping, and from the panel's columns -- those of the first
-;; layer naming any. Where none of the three names a column the layer
+;; pose's mapping, and from the panel's columns -- on an axis the pose
+;; names none, every column the other layers name there. Where none of the three names a column the layer
 ;; type draws from, there is nothing to draw. Data of four or more
 ;; columns gives no default mapping, so on such data every column has
 ;; to be named somewhere. The message names the layer, the axis that is
@@ -1296,7 +1299,7 @@
 ;;   on the panel of the series, on the axis of the values of the
 ;;   series. With no `:color` specified the layer takes a colour and a
 ;;   legend entry named after its column, and the axis title lists the
-;;   layer's column after the columns of the series.
+;;   columns in the order the layers are written.
 ;; - **`pj/pose` called again to add a panel.** A later `pj/pose`
 ;;   replaces the pose's columns, and every layer naming no columns
 ;;   reads the new ones, so the plot draws the new columns once for each
@@ -1515,7 +1518,14 @@
                                                                 :sales [3 5 4]}
                                                                :day :sales))))))])
 
-;; Three ways of writing a plot that drew in 0.19.0 report an error:
+;; Ratios and Clojure `BigInt` values have the tech.ml.dataset column
+;; dtype `:object` too, so a column of them, which 0.19.0 drew on a
+;; numerical axis, is drawn as categories, and the warning names the
+;; conversion to `:float64`. A column mixing numbers and text, which
+;; reported an error in 0.19.0, is drawn as categories with the same
+;; warning.
+;;
+;; These ways of writing a plot that drew in 0.19.0 report an error:
 ;;
 ;; - `:infer` as a layer type, given to `pj/lay` or written in a pose.
 ;;   Leave the layer out, and Plotje chooses it; or call `pj/elaborate`
@@ -1528,9 +1538,14 @@
 ;; - A draft layer with no `:mark`, given to `pj/draft->plan`.
 ;;   `pj/pose->draft` writes the `:mark`; on a draft written or edited by
 ;;   hand, write it, as in `{:mark :point}`.
+;; - A column with no values -- empty, or all `nil` -- mapped to `:size`
+;;   or `:alpha`, where 0.19.0 drew an empty panel.
+;; - Under `:strict`, a column whose row of `pj/dtype-column-types`
+;;   warns: `:object` columns such as `#inst` dates, and columns of
+;;   `LocalTime` or `Duration` values.
 ;;
-;; For the second case, leave `:y` out of the layer, and it draws the
-;; series of the layer beside it:
+;; For the layer naming `:value`, leave `:y` out of the layer, and it
+;; draws the series of the layer beside it:
 
 (-> {:quarter ["Q1" "Q2" "Q3" "Q4"]
      :revenue [120 150 140 190]
@@ -1569,7 +1584,11 @@
 ;; - A layer written with `nil` on `:x` or `:y`, added to a composite, is
 ;;   drawn only in the cells that draw no column on that axis.
 ;; - A layer naming one column, added to an arrangement whose cell draws
-;;   several columns on that axis, is drawn in that cell alone.
+;;   several columns on that axis, is drawn in that cell, whichever of
+;;   the cell's columns it names.
+;; - A layer naming no column, on a panel whose layers name several
+;;   columns on an axis, draws each of those columns, each in that
+;;   column's colour, as it does beside a series of those columns.
 ;; - Layers drawing different columns on one panel, in the cells of an
 ;;   arrangement or of a facet over columns, share one legend, and each
 ;;   column keeps one colour in every cell.

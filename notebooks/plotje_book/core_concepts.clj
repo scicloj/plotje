@@ -381,8 +381,9 @@
 ;; | 3 | `:x`, `:y`, `:color` |
 ;;
 ;; With four or more columns the library does not guess -- you
-;; have to name the columns you want, and a layer that names none
-;; reports an error. Column inference is most useful for quick
+;; have to name the columns you want. A pose that names none and has
+;; no layer draws nothing, and a Note says so; a layer that names none,
+;; where nothing above it names one either, reports an error. Column inference is most useful for quick
 ;; sketches of small, focused datasets.
 ;;
 ;; Here the first column is `:weight`, so `:weight` is on the x axis:

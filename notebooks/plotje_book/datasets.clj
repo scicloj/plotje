@@ -25,9 +25,9 @@
 ;;   categorical axis. When you pass plain Clojure data, its
 ;;   tech.ml.dataset column dtypes are inferred on coercion; a vector of
 ;;   `#inst` dates is given the tech.ml.dataset column dtype `:object`
-;;   and draws as categories,
-;;   and [Column Types](./plotje_book.column_types.html) shows the
-;;   conversion. Working with datasets gives you explicit control.
+;;   and draws as categories, and
+;;   [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
+;;   shows the conversion to `Instant`. Working with datasets gives you explicit control.
 ;;
 ;; This chapter gives a brief introduction. For full documentation, see
 ;; the [Tablecloth](https://scicloj.github.io/tablecloth/) and

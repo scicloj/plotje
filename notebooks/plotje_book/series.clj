@@ -65,8 +65,8 @@ sales-by-region
 
 ;; A series draws what one layer per column draws, except where
 ;; `:position :stack` or `:fill` places the columns against each other,
-;; or a `:color` is written on the pose -- the sections below show both
-;; cases. The three layers below share the pose's one panel, and each
+;; or a `:color` is written on the pose above a series written in a
+;; `pj/lay-*` call -- the sections below show both cases. The three layers below share the pose's one panel, and each
 ;; takes a colour and a legend entry naming its column, as the measures
 ;; of the series do -- the two plots are equal, titles and legend
 ;; included:
@@ -503,8 +503,11 @@ sales-by-region
                                (pj/lay-line :quarter :revenue)
                                (pj/lay-line :quarter :cost))))))])
 
-;; A column of the series that no panel draws is drawn in every panel.
-;; The columns that land in one panel are drawn there as one series, each
+;; A column of the series that no panel draws is drawn in every panel,
+;; beside what that panel draws. Where a panel would draw that column
+;; alone, drawing the pose reports an error naming it: the series
+;; `[:revenue :tax]` on these panels leaves the panel of `:cost` with
+;; `:tax` alone. The columns that land in one panel are drawn there as one series, each
 ;; in its own colour, and the legend the panels share lists the columns
 ;; in the order the series is written. Here each panel of the facet draws
 ;; its own measure, and `:tax` beside it:
@@ -520,7 +523,16 @@ sales-by-region
                     (select-keys s [:panels :lines]))
                  ;; one legend, in the order the series is written
                  (= ["revenue" "cost" "tax"]
-                    (filterv #{"revenue" "cost" "tax"} (:texts s))))))])
+                    (filterv #{"revenue" "cost" "tax"} (:texts s)))
+                 ;; a panel left with :tax alone reports an error
+                 (re-find #"names :tax on :y, in the series \[:revenue :tax\], and no panel draws it"
+                          (try (-> sales
+                                   (pj/pose {:x :quarter})
+                                   (pj/facet {:y [:revenue :cost]})
+                                   (pj/lay-line :quarter [:revenue :tax])
+                                   pj/plan)
+                               ""
+                               (catch clojure.lang.ExceptionInfo e (ex-message e)))))))])
 
 ;; ## Examples
 
@@ -1216,7 +1228,8 @@ sales-by-region
 
 ;; A layer naming a column the pivot did not consume is drawn on the
 ;; series' panel, its column on the axis of the series' values. The
-;; axis title names the layer's column after the columns of the series.
+;; axis title lists the columns in the order the layers are written --
+;; here the columns of the series, then the layer's column.
 ;; With no `:color` specified, the layer takes a colour and a legend
 ;; entry named after its column, beside the entries of the series:
 

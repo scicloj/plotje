@@ -231,7 +231,7 @@
                                 (= 3 (count (distinct (map first boxes))))
                                 (= 1 (count (distinct (map second boxes)))))))])
 
-;; A layer that names none of the facet's columns is drawn in every
+;; A layer that names no column on `:x` or `:y` is drawn in every
 ;; panel. Name the column the panels have in common on the pose, and
 ;; leave the other column to the facet:
 

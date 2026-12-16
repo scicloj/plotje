@@ -333,7 +333,7 @@ plants
 ;; | `:value` | `true` | one data value | one color from the palette, with a legend entry for that value |
 ;;
 ;; The rows naming a palette are the rows for a column of categories,
-;; which `:species` is. A column of numbers is read as a quantity
+;; which `:species` is. A numerical column is read as a quantity
 ;; instead and drawn through a gradient, with a bar in place of the
 ;; per-value legend rows -- `:weight` and `:height` on this data are
 ;; both of those. The Plotje column type decides, as

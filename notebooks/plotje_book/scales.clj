@@ -675,9 +675,9 @@ gapminder-2007
 ;; ### What settles continuous or categorical
 ;;
 ;; Nothing above asked for a continuous scale or a categorical one. The
-;; Plotje column type decides, and the scale's type does not: a column of
-;; numbers is read as a quantity, a column of anything else as a set of
-;; categories, and a scale's `:type` then chooses between `:linear` and
+;; Plotje column type decides, and the scale's type does not: a
+;; numerical or temporal column is read as a quantity, a categorical
+;; column as a set of categories, and a scale's `:type` then chooses between `:linear` and
 ;; `:log` for the numbers. Writing `:categorical` as a scale type cannot
 ;; make a column categorical -- on a numeric column it reports an error.
 ;; On a categorical axis the types `:categorical` and `:linear` change

@@ -22,8 +22,8 @@
 ;; describes one plot panel; a composite pose contains other poses
 ;; arranged together. Every pose-shaping function in the API
 ;; (`pj/pose`, `pj/lay-*`, `pj/facet`, `pj/arrange`, `pj/options`,
-;; `pj/scale`, `pj/coord`) takes a pose and returns a pose, and
-;; `pj/matrix` and `pj/marginal` return poses too.
+;; `pj/scale`, `pj/coord`, `pj/elaborate`) takes a pose and returns a
+;; pose, and `pj/matrix` and `pj/marginal` return poses too.
 ;; `pj/->pose` is the polymorphic lift (a function that wraps a
 ;; value into a richer type) -- it accepts raw data or a pose and
 ;; returns a pose, so any of the output functions can start from a
@@ -159,24 +159,29 @@ my-pose
 ;; - **On a leaf** -- every `pj/lay-*` adds its layer to the leaf, and
 ;;   the layer draws on the leaf's one panel, whatever columns it
 ;;   names. A layer naming no columns reads the panel's columns -- the
-;;   ones `pj/pose` wrote, or the ones the first `pj/lay-*` call naming
-;;   columns named. A layer naming one column reads the panel's other
-;;   column where its layer type draws from two.
+;;   ones `pj/pose` wrote, and on an axis where the pose names none,
+;;   every column the `pj/lay-*` calls name there, drawn as a series of
+;;   those columns. A layer naming one column reads the panel's columns
+;;   on the other axis where its layer type draws from two.
 ;; - **Under a facet over columns** -- including `pj/matrix` -- the pose
 ;;   is a leaf, but its panels become cells when the pose is drawn, and
 ;;   each layer is placed among those cells as on a composite, below.
 ;; - **On a composite** -- every call adds its layer at the root, and
-;;   the layer is drawn in the cells it fits. Each cell has at most one
-;;   column on `:x` and one on `:y`: the column the cell's mapping names
-;;   on that axis, after the mappings above the cell are merged in, or,
-;;   where that mapping names none, the column of the cell's first layer
-;;   that names one on that axis. A cell fits a layer when, on each axis
-;;   where the layer names a column, the cell's column is the same one or
-;;   the cell has none; and when the cell's columns and the layer's,
-;;   counted together one per axis, are a number the layer type draws --
-;;   one for a histogram, density or rug, two for a scatter, line or
-;;   smooth, and either for a bar. A call naming no columns is fitted by
-;;   that count alone. [Rule
+;;   the layer is drawn in the cells it fits. A cell's columns on an
+;;   axis are the columns the cell's mapping names there, after the
+;;   mappings above the cell are merged in -- one column, or the columns
+;;   of a series -- or, where that mapping names none, every column the
+;;   cell's layers name on that axis. A cell fits a layer when, on each
+;;   axis where the layer names a column, that column is one of the
+;;   cell's columns or the cell has none there; when, on an axis where
+;;   the layer is written with `nil`, the cell draws no column; and when
+;;   the cell's columns and the layer's, counted together one per axis,
+;;   are a number the layer type draws -- one for a histogram, density
+;;   or rug, two for a scatter, line or smooth, and either for a bar. A
+;;   call naming no columns is fitted by that count alone. A layer whose
+;;   stat computes from numbers, such as a smooth or a histogram, is not
+;;   drawn in a cell where it would read a categorical column, where
+;;   another cell can draw it, and a Note names that column. [Rule
 ;;   LP2](./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it)
 ;;   in Pose Rules states the rule with examples. Where no cell fits, the call
 ;;   is drawn in every cell, as written, on that cell's panel; a
@@ -1238,8 +1243,8 @@ my-pose
 ;; A series draws the marks, colors and titles that one layer per
 ;; column draws, with two exceptions. `:position :stack` and `:fill`
 ;; place the columns against each other in one band, which separate
-;; layers do not do. A `:color` written on the pose does not reach a
-;; series' marks;
+;; layers do not do. A `:color` written on the pose does not reach the
+;; marks of a series written in a `pj/lay-*` call;
 ;; [Series](./plotje_book.series.html#colouring-by-another-column)
 ;; shows where to write it.
 

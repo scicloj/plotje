@@ -561,8 +561,9 @@ weighted
                  (<= lo 4.0)
                  (>= hi 21.0))))])
 
-;; Columns that go together have to hold one type of value: numbers
-;; with numbers, dates with dates, categories with categories. A group
+;; Columns that go together have to share one Plotje column type:
+;; numerical with numerical, temporal with temporal, categorical with
+;; categorical. A group
 ;; holding a numeric column and a categorical one reports an error:
 
 (try
@@ -1197,7 +1198,10 @@ dashboard
 ;;   (for example `:color :species` in all cells), each cell is given one
 ;;   scale for it -- the categories of all the cells together, or the
 ;;   range of all their values -- and a single legend is drawn for the
-;;   composite. A category is then the same color, and a value the
+;;   composite. Cells whose layers draw different columns, with no
+;;   `:color` written, share one legend in the same way: each column
+;;   keeps one colour in every cell, as a series of those columns does.
+;;   A category is then the same color, and a value the
 ;;   same shade, in every cell, even where the cells hold different
 ;;   data. A legend is drawn once, so its scale has to hold in every
 ;;   cell; cells with data of their own share an axis only where

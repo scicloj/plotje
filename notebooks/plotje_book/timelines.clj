@@ -17,8 +17,14 @@
 ;; Pipeline reminder: every example threads data through one or
 ;; more `pj/lay-*` calls, then through `pj/options` for titles
 ;; and axis labels.
-;; Plotje detects temporal columns automatically and picks
-;; calendar-aware tick labels for the date axis.
+;; Plotje draws a column of `LocalDate`, `LocalDateTime`, `Instant` or
+;; `ZonedDateTime` values on a date axis, with calendar-aware tick
+;; labels. The examples here write `#inst` dates and convert them to
+;; `Instant`, because tech.ml.dataset gives `#inst` values the
+;; tech.ml.dataset column dtype `:object`, which Plotje draws as
+;; categories --
+;; [Change Over Time](./plotje_book.change_over_time.html#dates-on-the-x-axis)
+;; shows the conversion.
 
 (ns plotje-book.timelines
   (:require
