@@ -293,3 +293,34 @@
                  #(pj/elaborate (pj/pose d :day :sales))
                  #(pj/pose->draft (pj/pose d :day :sales))]]
         (is (re-find #"names the column :day, whose tech.ml.dataset column dtype is :object" (str (message f))))))))
+
+(deftest a-value-on-x-or-y-chooses-a-layer-as-the-draft-reads-it-test
+  ;; A value on :x or :y is read as a column holding it on every row,
+  ;; as the draft reads it. In 0.19.0 the plan chose these layers; the
+  ;; step chose none, and the drawing reported a draft layer with no :mark.
+  (let [iris (rdatasets/datasets-iris)]
+    (is (= [:point] (layer-types (pj/elaborate (pj/pose iris {:x 5 :y 6})))))
+    (is (= 1 (:points (pj/svg-summary (pj/pose iris {:x 5 :y 6})))))
+    (is (= 1 (:polygons (pj/svg-summary (pj/pose iris {:x {:value 3}})))))
+    (is (= 150 (:points (pj/svg-summary (pj/pose iris {:x :sepal-length :y {:value 3}})))))))
+
+(deftest a-matrix-with-a-categorical-column-on-y-alone-draws-test
+  ;; The step writes a bar with {:y :class :x nil} for the cell
+  ;; [nil :class]; an :x written nil names no column (Rule S3), so the
+  ;; bar is drawn on its side, as without the step.
+  (let [mpg (rdatasets/ggplot2-mpg)
+        marg (pj/matrix mpg [:displ nil] [nil :class])]
+    (is (= 3 (:panels (pj/svg-summary marg))))
+    (let [cell-marks (fn [plan]
+                       (mapv (fn [sub] (mapv :mark (mapcat :layers (:panels (:plan sub)))))
+                             (:sub-plots plan)))]
+      (is (= [[:bar] [] [:boxplot] [:rect]]
+             (cell-marks (pj/plan marg))
+             (cell-marks (-> marg
+                             pj/pose->draft
+                             pj/draft->plan)))))
+    (testing "a layer with :x nil and its one column on :y is drawn on its side"
+      (is (= 7 (:polygons (pj/svg-summary (-> (pj/pose mpg {:y :class})
+                                              (pj/lay-bar {:x nil}))))))
+      (is (= (pj/svg-summary (pj/lay-histogram mpg {:y :hwy}))
+             (pj/svg-summary (pj/lay-histogram mpg {:y :hwy :x nil})))))))

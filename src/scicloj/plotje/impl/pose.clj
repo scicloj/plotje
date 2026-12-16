@@ -5895,16 +5895,26 @@
 (defn- infer-layer-type-key
   "The layer type the data chooses for a layer drawn at `mapping` --
    the choice `resolve/infer-layer-type` makes, named as a registered
-   layer type. Nil where there is nothing to choose from (no data, no
-   column) or the columns cannot be read; the layer then stays `:infer`,
+   layer type. Nil where there is nothing to choose from (no data, or
+   nothing on `:x` or `:y`) or the columns cannot be read; the layer then stays `:infer`,
    is drafted with no `:mark`, and `pj/draft->plan` reports it. An error
-   Plotje reports about a column is thrown here."
+   Plotje reports about a column is thrown here.
+
+   A value on `:x` or `:y` -- `{:x 5 :y 6}`, `{:y {:value 3}}` -- is
+   read as the draft reads it, by `resolve-positional-values`: a
+   column holding that value on every row. So the choice is the one the
+   draft's columns give, as it was in 0.19.0, when the plan chose."
   [mapping data]
   (let [x (mapping-source (:x mapping))
         y (mapping-source (:y mapping))]
     (when (and data (or x y))
       (try
-        (let [ds (coerce-dataset data)
+        (let [[mapping ds] (resolve-positional-values
+                            (normalize-explicit-mappings mapping)
+                            (coerce-dataset data)
+                            false)
+              x (:x mapping)
+              y (:y mapping)
               cols (set (tc/column-names ds))
               ;; One column chooses the same type on either axis: read
               ;; on `:y` alone it is asked as if on `:x`, and `side-on`
@@ -6037,11 +6047,14 @@
 
 (defn- keeps-from-side-on?
   "Whether a layer keeps its leaf from being drawn on its side: its
-   layer type does not draw from one column, or it names an `:x`."
+   layer type does not draw from one column, or it names an `:x`. An
+   `:x` written `nil` names none (Rule S3), so `pj/elaborate`'s bar for
+   a matrix cell `[nil :b]`, which carries `{:x nil}`, is drawn on its
+   side as `(pj/lay-bar data {:y :b})` is."
   [layer]
   (not (and (keyword? (:layer-type layer))
             (contains? (layer-type/column-counts (:layer-type layer)) 1)
-            (not (contains? (:mapping layer) :x)))))
+            (nil? (:x (:mapping layer))))))
 
 (defn- drawn-on-side?
   "Whether `leaf` is drawn on its side (`side-on`): it names a column
@@ -6081,8 +6094,14 @@
         ;; stat reads it as `:x-type` once the column is on `:x`. An
         ;; `:x-type` written beside it is left where it is, so a pose
         ;; that already draws keeps drawing.
+        ;; An `:x` written `nil` names no column, and on its side the
+        ;; column comes onto `:x`: kept, the `nil` cancelled it on a
+        ;; layer whose column is on the pose's `:y`.
         on-x (fn [mapping]
                (cond-> mapping
+                 (and (contains? mapping :x) (nil? (:x mapping)))
+                 (dissoc :x)
+
                  (contains? mapping :y)
                  (-> (dissoc :y) (assoc :x (:y mapping)))
 
