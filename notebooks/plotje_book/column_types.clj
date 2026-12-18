@@ -652,9 +652,9 @@
 ;; ## Overriding the inferred Plotje column type
 
 ;; The Plotje column type is read from the tech.ml.dataset column dtype,
-;; and that dtype does not always match what the values stand for. A
-;; year, a postcode and a region code are numbers that name something
-;; rather than measure it. `:x-type`, `:y-type` and `:color-type`
+;; and that tech.ml.dataset column dtype does not always match what the
+;; values stand for. A year, a postcode and a region code are numbers
+;; that name something rather than measure it. `:x-type`, `:y-type` and `:color-type`
 ;; override the inference for one axis or one mapping:
 
 (-> {:year [2020 2021 2023] :revenue [10 20 40]}

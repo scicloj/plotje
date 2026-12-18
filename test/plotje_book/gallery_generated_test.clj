@@ -302,8 +302,8 @@
         (tree-seq coll? seq)
         (filter
          (fn*
-          [p1__79505#]
-          (and (vector? p1__79505#) (= :polygon (first p1__79505#)))))
+          [p1__92606#]
+          (and (vector? p1__92606#) (= :polygon (first p1__92606#)))))
         set))]
      (=
       (bars v)
@@ -401,9 +401,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__79506#]
+    [p1__92607#]
     (#{"Australia" "Brazil" "Japan" "Nigeria" "Germany"}
-     (:country p1__79506#))))
+     (:country p1__92607#))))
   (pj/pose :year :life-exp {:color :country})
   pj/lay-line
   pj/lay-point
@@ -798,7 +798,7 @@
  v116_l619
  (->
   (rdatasets/gapminder-gapminder)
-  (tc/select-rows (fn* [p1__79507#] (= 2007 (:year p1__79507#))))
+  (tc/select-rows (fn* [p1__92608#] (= 2007 (:year p1__92608#))))
   (pj/lay-point :gdp-percap :life-exp {:color :continent, :size :pop})
   (pj/scale :x :log)
   (pj/options
@@ -818,9 +818,9 @@
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
    (fn*
-    [p1__79508#]
+    [p1__92609#]
     (#{"Brazil" "United States" "Japan" "China" "India"}
-     (:country p1__79508#))))
+     (:country p1__92609#))))
   (pj/lay-line :year :life-exp {:color :country})
   (pj/options
    {:title "Life Expectancy Over Time",
@@ -1144,8 +1144,8 @@
   (rdatasets/ggplot2-txhousing)
   (tc/select-rows
    (fn*
-    [p1__79509#]
-    (#{"Houston" "Dallas" "San Antonio" "Austin"} (:city p1__79509#))))
+    [p1__92610#]
+    (#{"Houston" "Dallas" "San Antonio" "Austin"} (:city p1__92610#))))
   (pj/pose :date :median {:color :city})
   pj/lay-line
   (pj/options
@@ -1188,7 +1188,7 @@
  (->
   (rdatasets/lme4-sleepstudy)
   (tc/select-rows
-   (fn* [p1__79510#] (= "308" (str (:subject p1__79510#)))))
+   (fn* [p1__92611#] (= "308" (str (:subject p1__92611#)))))
   (pj/pose :days :reaction)
   pj/lay-step
   pj/lay-point
@@ -1306,7 +1306,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__79511#] (= 2007 (:year p1__79511#))))
+   (fn* [p1__92612#] (= 2007 (:year p1__92612#))))
   (pj/lay-point
    :gdp-percap
    :life-exp
@@ -1841,8 +1841,8 @@
      [ds]
      (map
       (fn*
-       [p1__79512#]
-       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__79512#))
+       [p1__92613#]
+       (get {5 "May", 6 "Jun", 7 "Jul", 8 "Aug", 9 "Sep"} p1__92613#))
       (ds :month)))))))
 
 
@@ -2140,10 +2140,10 @@
 (def
  v319_l1570
  (->
-  {:row (mapcat (fn* [p1__79513#] (repeat 6 p1__79513#)) (range 6)),
+  {:row (mapcat (fn* [p1__92614#] (repeat 6 p1__92614#)) (range 6)),
    :col (flatten (repeat 6 (range 6))),
    :value
-   (map (fn* [p1__79514#] (Math/sin (* p1__79514# 0.5))) (range 36))}
+   (map (fn* [p1__92615#] (Math/sin (* p1__92615# 0.5))) (range 36))}
   (pj/pose :col :row {:fill :value})
   pj/lay-tile
   (pj/options
@@ -2644,7 +2644,7 @@
  (->
   (tc/select-rows
    (rdatasets/gapminder-gapminder)
-   (fn* [p1__79515#] (= 2007 (:year p1__79515#))))
+   (fn* [p1__92616#] (= 2007 (:year p1__92616#))))
   (pj/pose :gdp-percap :life-exp)
   pj/lay-point
   (pj/scale :x :log)
@@ -2806,10 +2806,10 @@
      (tc/aggregate
       {:total-bill
        (fn*
-        [p1__79516#]
+        [p1__92617#]
         (/
-         (reduce + (:total-bill p1__79516#))
-         (tc/row-count p1__79516#)))})),
+         (reduce + (:total-bill p1__92617#))
+         (tc/row-count p1__92617#)))})),
     :alpha 0.4})
   (pj/lay-point {:jitter true})
   (pj/options
@@ -2877,7 +2877,7 @@
   {:task ["Design" "Build" "Integration" "Testing" "Launch"],
    :start
    (mapv
-    (fn* [p1__79517#] (.toInstant p1__79517#))
+    (fn* [p1__92618#] (.toInstant p1__92618#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-15T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
@@ -2885,7 +2885,7 @@
      #inst "2024-06-01T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__79518#] (.toInstant p1__79518#))
+    (fn* [p1__92619#] (.toInstant p1__92619#))
     [#inst "2024-02-15T00:00:00.000-00:00"
      #inst "2024-04-15T00:00:00.000-00:00"
      #inst "2024-05-01T00:00:00.000-00:00"

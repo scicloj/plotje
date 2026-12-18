@@ -504,6 +504,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#panel" id="toc-panel" class="nav-link" data-scroll-target="#panel">Panel</a></li>
   <li><a href="#plan-layer" id="toc-plan-layer" class="nav-link" data-scroll-target="#plan-layer">Plan Layer</a></li>
   <li><a href="#dataset" id="toc-dataset" class="nav-link" data-scroll-target="#dataset">Dataset</a></li>
+  <li><a href="#plotje-column-type" id="toc-plotje-column-type" class="nav-link" data-scroll-target="#plotje-column-type">Plotje Column Type</a></li>
   <li><a href="#pipeline" id="toc-pipeline" class="nav-link" data-scroll-target="#pipeline">Pipeline</a></li>
   <li><a href="#sub-plot" id="toc-sub-plot" class="nav-link" data-scroll-target="#sub-plot">Sub-plot</a></li>
   <li><a href="#resolve-tree" id="toc-resolve-tree" class="nav-link" data-scroll-target="#resolve-tree">Resolve Tree</a></li>
@@ -589,7 +590,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <section id="pose" class="level2">
 <h2 class="anchored" data-anchor-id="pose">Pose</h2>
-<p>A <strong>pose</strong> is the composable value in Plotje. A leaf pose describes one plot panel; a composite pose contains other poses arranged together. Every pose-shaping function in the API (<code>pj/pose</code>, <code>pj/lay-*</code>, <code>pj/facet</code>, <code>pj/arrange</code>, <code>pj/options</code>, <code>pj/scale</code>, <code>pj/coord</code>) takes a pose and returns a pose, and <code>pj/matrix</code> and <code>pj/marginal</code> return poses too. <code>pj/-&gt;pose</code> is the polymorphic lift (a function that wraps a value into a richer type) – it accepts raw data or a pose and returns a pose, so any of the output functions can start from a dataset directly. Poses auto-render in <a href="https://scicloj.github.io/kindly-noted/">Kindly</a>-compatible tools like <a href="https://scicloj.github.io/clay/">Clay</a>.</p>
+<p>A <strong>pose</strong> is the composable value in Plotje. A leaf pose describes one plot panel; a composite pose contains other poses arranged together. Every pose-shaping function in the API (<code>pj/pose</code>, <code>pj/lay-*</code>, <code>pj/facet</code>, <code>pj/arrange</code>, <code>pj/options</code>, <code>pj/scale</code>, <code>pj/coord</code>, <code>pj/elaborate</code>) takes a pose and returns a pose, and <code>pj/matrix</code> and <code>pj/marginal</code> return poses too. <code>pj/-&gt;pose</code> is the polymorphic lift (a function that wraps a value into a richer type) – it accepts raw data or a pose and returns a pose, so any of the output functions can start from a dataset directly. Poses auto-render in <a href="https://scicloj.github.io/kindly-noted/">Kindly</a>-compatible tools like <a href="https://scicloj.github.io/clay/">Clay</a>.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>(<span class="bu">def</span><span class="fu"> my-pose</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  (<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
@@ -690,9 +691,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <p>Where a layer goes depends on whether <code>pj/lay-*</code> is called on a leaf or on a composite:</p>
 <ul>
-<li><p><strong>On a leaf</strong> – every <code>pj/lay-*</code> adds its layer to the leaf, and the layer draws on the leaf’s one panel, whatever columns it names. A layer naming no columns reads the panel’s columns – the ones <code>pj/pose</code> wrote, or the ones the first <code>pj/lay-*</code> call naming columns named. A layer naming one column reads the panel’s other column where its layer type draws from two.</p></li>
+<li><p><strong>On a leaf</strong> – every <code>pj/lay-*</code> adds its layer to the leaf, and the layer draws on the leaf’s one panel, whatever columns it names. A layer naming no columns reads the panel’s columns – the ones <code>pj/pose</code> wrote, and on an axis where the pose names none, every column the <code>pj/lay-*</code> calls name there, drawn as a series of those columns. A layer naming one column reads the panel’s columns on the other axis where its layer type draws from two.</p></li>
 <li><p><strong>Under a facet over columns</strong> – including <code>pj/matrix</code> – the pose is a leaf, but its panels become cells when the pose is drawn, and each layer is placed among those cells as on a composite, below.</p></li>
-<li><p><strong>On a composite</strong> – every call adds its layer at the root, and the layer is drawn in the cells it fits. Each cell has at most one column on <code>:x</code> and one on <code>:y</code>: the column the cell’s mapping names on that axis, after the mappings above the cell are merged in, or, where that mapping names none, the column of the cell’s first layer that names one on that axis. A cell fits a layer when, on each axis where the layer names a column, the cell’s column is the same one or the cell has none; and when the cell’s columns and the layer’s, counted together one per axis, are a number the layer type draws – one for a histogram, density or rug, two for a scatter, line or smooth, and either for a bar. A call naming no columns is fitted by that count alone. <a href="./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it">Rule LP2</a> in Pose Rules states the rule with examples. Where no cell fits, the call is drawn in every cell, as written, on that cell’s panel; a <code>pj/lay-*</code> call adds no cell, and <code>(pj/arrange pose [cell])</code> adds one. Where a cell would then hold no layer at all and the call names a column no cell draws, an error names the columns. A call naming one column reads the cell’s column on the other axis where its layer type draws from two. Layers added at the root are drawn under a cell’s own layers.</p></li>
+<li><p><strong>On a composite</strong> – every call adds its layer at the root, and the layer is drawn in the cells it fits. A cell’s columns on an axis are the columns the cell’s mapping names there, after the mappings above the cell are merged in – one column, or the columns of a series – or, where that mapping names none, every column the cell’s layers name on that axis. A cell fits a layer when, on each axis where the layer names a column, that column is one of the cell’s columns or the cell has none there; when, on an axis where the layer is written with <code>nil</code>, the cell draws no column; and when the cell’s columns and the layer’s, counted together one per axis, are a number the layer type draws – one for a histogram, density or rug, two for a scatter, line or smooth, and either for a bar. A call naming no columns is fitted by that count alone. A layer whose stat computes from numbers, such as a smooth or a histogram, is not drawn in a cell where it would read a categorical column, where another cell can draw it, and a Note names that column. <a href="./plotje_book.pose_rules.html#rule-lp2-on-a-composite-a-lay--naming-columns-is-drawn-in-every-cell-that-fits-it">Rule LP2</a> in Pose Rules states the rule with examples. Where no cell fits, the call is drawn in every cell, as written, on that cell’s panel; a <code>pj/lay-*</code> call adds no cell, and <code>(pj/arrange pose [cell])</code> adds one. Where a cell would then hold no layer at all and the call names a column no cell draws, an error names the columns. A call naming one column reads the cell’s column on the other axis where its layer type draws from two. Layers added at the root are drawn under a cell’s own layers.</p></li>
 </ul>
 <p>In each case the columns a <code>pj/lay-*</code> call names are written on the layer’s own mapping, never on the pose’s.</p>
 <p>Below, the first two cells draw <code>:sepal-width</code> on <code>:y</code>, against different columns on <code>:x</code>, and the third draws <code>:petal-width</code> on <code>:y</code>. A smooth naming <code>{:y :sepal-width}</code> fits the first two cells and is drawn in each; the third cell draws another column on <code>:y</code>, so it draws its points alone:</p>
@@ -708,7 +709,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="panels-columns" class="level2">
 <h2 class="anchored" data-anchor-id="panels-columns">Panel’s Columns</h2>
-<p>The <strong>panel’s column</strong> on an axis is the column the pose names there, and where the pose names none, the column of the first layer that names a column there. A layer naming no column reads the panel’s column on both axes. A layer naming one column reads the panel’s column on the other axis where its layer type draws from two columns. The <a href="./plotje_book.layer_types.html#columns-a-layer-type-draws-from">Layer Types</a> chapter lists how many columns each layer type draws from.</p>
+<p>The <strong>panel’s columns</strong> on an axis are the column the pose names there, and where the pose names none, every column its layers name there. A layer naming no column reads the panel’s columns on both axes. A layer naming one column reads the panel’s columns on the other axis where its layer type draws from two columns. Where the panel has several columns on an axis, such a layer draws each of them, as a series of those columns does. The <a href="./plotje_book.layer_types.html#columns-a-layer-type-draws-from">Layer Types</a> chapter lists how many columns each layer type draws from.</p>
 </section>
 <section id="mark" class="level2">
 <h2 class="anchored" data-anchor-id="mark">Mark</h2>
@@ -870,7 +871,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="header">
 <th style="text-align: left;">Key</th>
 <th style="text-align: left;">Controls</th>
-<th style="text-align: left;">Column type</th>
+<th style="text-align: left;">Plotje column type</th>
 </tr>
 </thead>
 <tbody>
@@ -907,7 +908,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="header">
 <th style="text-align: left;">Key</th>
 <th style="text-align: left;">Controls</th>
-<th style="text-align: left;">Column type</th>
+<th style="text-align: left;">Plotje column type</th>
 </tr>
 </thead>
 <tbody>
@@ -954,7 +955,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="header">
 <th style="text-align: left;">Key</th>
 <th style="text-align: left;">Controls</th>
-<th style="text-align: left;">Column type</th>
+<th style="text-align: left;">Plotje column type</th>
 </tr>
 </thead>
 <tbody>
@@ -976,7 +977,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="header">
 <th style="text-align: left;">Key</th>
 <th style="text-align: left;">Controls</th>
-<th style="text-align: left;">Column type</th>
+<th style="text-align: left;">Plotje column type</th>
 </tr>
 </thead>
 <tbody>
@@ -1225,7 +1226,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="inference" class="level2">
 <h2 class="anchored" data-anchor-id="inference">Inference</h2>
 <p><strong>Inference</strong> is Plotje filling in, from the data, what a pose leaves unsaid: which columns to read when none is named, the type of each column, the layer type when no <code>pj/lay-*</code> is called, groups, domains, ticks, axis titles, legends and layout. Each inferred choice has an explicit override, and <a href="./plotje_book.inference_rules.html">Inference Rules</a> lists them.</p>
-<p>The layer type is the best-known case: when you pass columns to <code>pj/pose</code> and call no <code>pj/lay-*</code>, Plotje picks a layer type based on column types: numerical x and y defaults to <code>:point</code>, categorical x with numerical y to <code>:boxplot</code>, a single numerical column to <code>:histogram</code>, and so on. Use <code>:x-type</code> / <code>:y-type</code> on a pose or layer to override the detected type.</p>
+<p>The layer type is the best-known case: when you pass columns to <code>pj/pose</code> and call no <code>pj/lay-*</code>, Plotje picks a layer type based on Plotje column types: numerical x and y defaults to <code>:point</code>, categorical x with numerical y to <code>:boxplot</code>, a single numerical column to <code>:histogram</code>, and so on. Use <code>:x-type</code> / <code>:y-type</code> on a pose or layer to override the detected Plotje column type. <code>pj/elaborate</code> writes the chosen layer, and the default mapping, into the pose, as the <code>pj/lay-*</code> functions write them, so the choice can be read and built on.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> (rdatasets/datasets-iris)</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    (pj/pose <span class="at">:sepal-length</span> <span class="at">:sepal-width</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1502,9 +1503,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>A <strong>dataset</strong> is the tabular data backing a plot. Plotje uses <a href="https://github.com/techascent/tech.ml.dataset">tech.ml.dataset</a> datasets internally – column-oriented, dtype-next-backed tables. The most convenient way to create and manipulate them is the <a href="https://scicloj.github.io/tablecloth/">Tablecloth</a> API, which is a Clojure-idiomatic wrapper over <code>tech.ml.dataset</code>.</p>
 <p>Raw input (a map of <code>{column-name [values]}</code>, a sequence of row-maps, or a CSV/URL string) is coerced via <code>tablecloth.api/dataset</code> at construction time. The dataset lives on a pose under <code>:data</code>; layers can override with their own <code>:data</code>, and inside a composite each pose in <code>:poses</code> can carry its own <code>:data</code> too.</p>
 </section>
+<section id="plotje-column-type" class="level2">
+<h2 class="anchored" data-anchor-id="plotje-column-type">Plotje Column Type</h2>
+<p>A column’s <strong>Plotje column type</strong> is one of <code>:numerical</code>, <code>:temporal</code> and <code>:categorical</code>. It decides the axis the column is drawn on, whether a color mapping on it splits the rows into groups, and which layer types accept it. Plotje reads it from the column’s <strong>tech.ml.dataset column dtype</strong> (<code>:int64</code>, <code>:string</code>, <code>:packed-local-date</code>, and others), grouped as Tablecloth groups tech.ml.dataset column dtypes into <strong>Tablecloth column types</strong>. <code>:x-type</code>, <code>:y-type</code> and <code>:color-type</code> write a Plotje column type in a mapping. <code>pj/dtype-column-types</code> lists the rule, and <code>pj/column-type</code> answers it for one aesthetic – see <a href="./plotje_book.column_types.html">Column Types</a>.</p>
+</section>
 <section id="pipeline" class="level2">
 <h2 class="anchored" data-anchor-id="pipeline">Pipeline</h2>
-<p>The <strong>pipeline</strong> is the five-stage flow from user code to rendered output: <code>pose -&gt; draft -&gt; plan -&gt; membrane -&gt; plot</code>. A pose is what you compose; <code>pj/draft</code> flattens it into a draft (a <code>LeafDraft</code> or <code>CompositeDraft</code> record); <code>pj/plan</code> resolves geometry and layout; the membrane stage turns the plan into drawable primitives; the plot is the terminal SVG hiccup or PNG output. See the <a href="./plotje_book.architecture.html#the-single-step-transitions">Architecture</a> chapter for the per-stage details.</p>
+<p>The <strong>pipeline</strong> is the five-stage flow from user code to rendered output: <code>pose -&gt; draft -&gt; plan -&gt; membrane -&gt; plot</code>. A pose is what you compose; <code>pj/elaborate</code> writes into the pose what it leaves out for Plotje to choose, and the shortcuts run it first; <code>pj/draft</code> flattens the pose into a draft (a <code>LeafDraft</code> or <code>CompositeDraft</code> record); <code>pj/plan</code> resolves geometry and layout; the membrane stage turns the plan into drawable primitives; the plot is the terminal SVG hiccup or PNG output. See the <a href="./plotje_book.architecture.html#the-single-step-transitions">Architecture</a> chapter for the per-stage details.</p>
 </section>
 <section id="sub-plot" class="level2">
 <h2 class="anchored" data-anchor-id="sub-plot">Sub-plot</h2>
@@ -1512,14 +1517,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="resolve-tree" class="level2">
 <h2 class="anchored" data-anchor-id="resolve-tree">Resolve Tree</h2>
-<p>The <strong>resolve tree</strong> is the scope-merge walk that propagates a root pose’s <code>:mapping</code>, <code>:opts</code>, and root-attached <code>:layers</code> downward into every descendant leaf during plan construction. Lower (narrower) scopes override higher ones; root-attached layers reach every applicable leaf in the tree.</p>
+<p>The <strong>resolve tree</strong> is the scope-merge walk that propagates a root pose’s <code>:mapping</code>, <code>:opts</code>, and root-attached <code>:layers</code> downward into every descendant leaf during drafting (<code>pj/pose-&gt;draft</code>). Lower (narrower) scopes override higher ones; root-attached layers reach every applicable leaf in the tree.</p>
 </section>
 <section id="domain" class="level2">
 <h2 class="anchored" data-anchor-id="domain">Domain</h2>
 <p>A <strong>domain</strong> is the extent of data values a scale reads – along an axis, or on an appearance aesthetic such as <code>:size</code>. It is the data side of a scale; the visible side is its range.</p>
 <ul>
 <li><p>Numerical: <code>[min max]</code>, where <code>min</code>/<code>max</code> are the raw data extent extended by 5% on each side so points do not sit on the panel edge. For <code>my-pose</code> above, sepal-length runs from <code>4.3</code> to <code>7.9</code> in the data; the x-domain becomes <code>[4.12 8.08]</code>.</p></li>
-<li><p>Temporal: same <code>[min max]</code> form, but the values are epoch-milliseconds (Plotje converts <code>LocalDate</code>, <code>LocalDateTime</code>, <code>Instant</code>, and <code>java.util.Date</code> automatically). Tick labels stay calendar-aware.</p></li>
+<li><p>Temporal: same <code>[min max]</code> form, but the values are epoch-milliseconds (Plotje converts a column of <code>LocalDate</code>, <code>LocalDateTime</code>, <code>Instant</code> or <code>ZonedDateTime</code> values). Tick labels stay calendar-aware.</p></li>
 <li><p>Categorical: a vector of distinct values <strong>in the order they first appear in the data</strong>, not alphabetical (for example, iris gives <code>["setosa" "versicolor" "virginica"]</code>).</p></li>
 </ul>
 <p>Each panel carries its own <code>:x-domain</code> and <code>:y-domain</code>. By default the panels of a facet share each axis among the panels that draw the same column on it; <code>:share-scales</code> names the axes they share, and a panel computes its own domain on an axis left out, so under <code>{:share-scales #{}}</code> each panel computes both.</p>
@@ -1595,7 +1600,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>Scales are created at render time, not stored in the plan. The plan stores scale <em>specs</em>: <code>:type</code> and <code>:domain</code>, which every scale has, and the keys each aesthetic reads beside them. <code>pj/aesthetic-scales</code> publishes which those are, aesthetic by aesthetic, and <a href="./plotje_book.scales.html#what-each-aesthetics-scale-takes">Scales</a> prints the table.</p>
-<p><strong>Temporal columns</strong> (<code>LocalDate</code>, <code>LocalDateTime</code>, <code>Instant</code>, <code>java.util.Date</code>) are detected automatically and converted to epoch-milliseconds – one number per value – before any scale is built. The axis is then an ordinary <code>:linear</code> scale over those numbers, and the domain the plan carries is a pair of epoch-millisecond numbers. That is all “treated as numerical” means: it describes the scaling, not the display. The tick labels are written as dates or times, in a format that follows the span the axis covers. See <a href="./plotje_book.inference_rules.html#temporal-columns">Inference Rules</a> for the conversion and the tick formats, worked through.</p>
+<p><strong>Temporal columns</strong> (of <code>LocalDate</code>, <code>LocalDateTime</code>, <code>Instant</code> or <code>ZonedDateTime</code> values) are converted to epoch-milliseconds – one number per value – before any scale is built. The axis is then an ordinary <code>:linear</code> scale over those numbers, and the domain the plan carries is a pair of epoch-millisecond numbers. That is all “treated as numerical” means: it describes the scaling, not the display. The tick labels are written as dates or times, in a format that follows the span the axis covers. See <a href="./plotje_book.inference_rules.html#temporal-columns">Inference Rules</a> for the conversion and the tick formats, worked through.</p>
 </section>
 <section id="coord" class="level2">
 <h2 class="anchored" data-anchor-id="coord">Coord</h2>
@@ -1666,7 +1671,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="series" class="level2">
 <h2 class="anchored" data-anchor-id="series">Series</h2>
-<p>A <strong>series</strong> is a vector of columns written where one column goes, as in <code>{:y [:sepal-width :petal-width]}</code>. The columns are drawn on one panel, each in a color of its own, and the axis is titled by them. A series draws the marks, colors and titles that one layer per column draws, with two exceptions. <code>:position :stack</code> and <code>:fill</code> place the columns against each other in one band, which separate layers do not do. A <code>:color</code> written on the pose does not reach a series’ marks; <a href="./plotje_book.series.html#colouring-by-another-column">Series</a> shows where to write it.</p>
+<p>A <strong>series</strong> is a vector of columns written where one column goes, as in <code>{:y [:sepal-width :petal-width]}</code>. The columns are drawn on one panel, each in a color of its own, and the axis is titled by them. A series draws the marks, colors and titles that one layer per column draws, with two exceptions. <code>:position :stack</code> and <code>:fill</code> place the columns against each other in one band, which separate layers do not do. A <code>:color</code> written on the pose does not reach the marks of a series written in a <code>pj/lay-*</code> call; <a href="./plotje_book.series.html#colouring-by-another-column">Series</a> shows where to write it.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>(pj/lay-point (rdatasets/datasets-iris) <span class="at">:sepal-length</span> [<span class="at">:sepal-width</span> <span class="at">:petal-width</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1678,7 +1683,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="row-filter" class="level2">
 <h2 class="anchored" data-anchor-id="row-filter">Row Filter</h2>
-<p>A <strong>row filter</strong> is the <code>:where</code> of a pose: a map from a column to a value, or to a set of values, that keeps the rows matching it. A pose with a <code>:where</code> draws what the filtered data draws; a layer that carries its own <code>:data</code> is not filtered. <code>pj/pose</code> writes one beside a mapping, as in <code>(pj/pose data {:where {:species "setosa"}})</code>. Two filters that meet – a later <code>pj/pose</code>, a cell under its composite – combine column by column: a column named in both takes the later or inner value. An arrangement of cells with a <code>:where</code> each, in the order the categories appear in the data, draws what a facet over categories draws, and <a href="./plotje_book.faceting.html#facet-or-arrange">Facet or Arrange</a> in the Faceting chapter shows where the two poses differ.</p>
+<p>A <strong>row filter</strong> is the <code>:where</code> of a pose: a map from a column to a value, or to a set of values, that keeps the rows matching it. A pose with a <code>:where</code> draws what the filtered data draws; a layer that carries its own <code>:data</code> is filtered too where that data has the filter’s column, and drawn whole where it does not. <code>pj/pose</code> writes one beside a mapping, as in <code>(pj/pose data {:where {:species "setosa"}})</code>. Two filters that meet – a later <code>pj/pose</code>, a cell under its composite – combine column by column: a column named in both takes the later or inner value. An arrangement of cells with a <code>:where</code> each, in the order the categories appear in the data, draws what a facet over categories draws, and <a href="./plotje_book.faceting.html#facet-or-arrange">Facet or Arrange</a> in the Faceting chapter shows where the two poses differ.</p>
 </section>
 <section id="marginal" class="level2">
 <h2 class="anchored" data-anchor-id="marginal">Marginal</h2>
@@ -4533,7 +4538,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td style="text-align: left;">Resolve tree</td>
 <td style="text-align: left;">Scope-merge walk: root mappings propagate to every leaf</td>
-<td style="text-align: left;">Internal to <code>pj/plan</code></td>
+<td style="text-align: left;">Internal to <code>pj/pose-&gt;draft</code></td>
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Draft</td>
@@ -4567,7 +4572,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="odd">
 <td style="text-align: left;">Inference</td>
-<td style="text-align: left;">Filling in, from the data, what a pose leaves unsaid: columns, column types, layer type, groups, domains, labels</td>
+<td style="text-align: left;">Filling in, from the data, what a pose leaves unsaid: columns, Plotje column types, layer type, groups, domains, labels</td>
 <td style="text-align: left;">When columns or <code>pj/lay-*</code> are omitted</td>
 </tr>
 <tr class="even">

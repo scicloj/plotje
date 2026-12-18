@@ -72,7 +72,7 @@
       (=
        [:bar]
        (remove
-        (fn* [p1__83539#] (:stat (layer-type/lookup p1__83539#)))
+        (fn* [p1__83595#] (:stat (layer-type/lookup p1__83595#)))
         layer-type/layer-type-order))
       (=
        (pj/plot (pj/lay-bar sales :city))
@@ -123,9 +123,9 @@
  v15_l174
  (mapv
   (fn*
-   [p1__83540#]
+   [p1__83596#]
    (select-keys
-    (layer-type/lookup p1__83540#)
+    (layer-type/lookup p1__83596#)
     [:mark :stat :defaults]))
   [:text :label]))
 
@@ -223,16 +223,16 @@
     (and
      (apply
       distinct?
-      (map (fn* [p1__83541#] (get p1__83541# "Stat")) (:row-maps t)))
+      (map (fn* [p1__83597#] (get p1__83597# "Stat")) (:row-maps t)))
      (not-any?
       #{"(no description)"}
       (map
-       (fn* [p1__83542#] (get p1__83542# "What it computes"))
+       (fn* [p1__83598#] (get p1__83598# "What it computes"))
        (:row-maps t)))
      (every?
       seq
       (map
-       (fn* [p1__83543#] (get p1__83543# "Used by"))
+       (fn* [p1__83599#] (get p1__83599# "Used by"))
        (:row-maps t)))))
    v23_l239)))
 
@@ -285,15 +285,15 @@
           [s]
           (mapv
            (fn*
-            [p1__83544#]
-            (mapv parse-double (str/split p1__83544# #",")))
+            [p1__83600#]
+            (mapv parse-double (str/split p1__83600# #",")))
            (str/split s #" "))))))
       bar-centers
       (fn
        [pose]
        (->>
         (outlines pose)
-        (filter (fn* [p1__83545#] (= 5 (count p1__83545#))))
+        (filter (fn* [p1__83601#] (= 5 (count p1__83601#))))
         (map
          (fn
           [corners]
@@ -308,10 +308,10 @@
         (outlines pose)
         (filter
          (fn*
-          [p1__83546#]
+          [p1__83602#]
           (and
-           (= 2 (count p1__83546#))
-           (= (ffirst p1__83546#) (first (second p1__83546#))))))
+           (= 2 (count p1__83602#))
+           (= (ffirst p1__83602#) (first (second p1__83602#))))))
         (map ffirst)
         sort))
       aligned?
@@ -322,7 +322,7 @@
         (and
          (= 4 (count centers) (count xs))
          (every?
-          (fn* [p1__83547#] (< (abs p1__83547#) 0.1))
+          (fn* [p1__83603#] (< (abs p1__83603#) 0.1))
           (map - centers xs)))))]
      (and
       (aligned? v)

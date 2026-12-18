@@ -52,7 +52,7 @@
        (let
         [panel (-> pose pj/frames :panels first)]
         (mapv
-         (fn* [p1__83563#] (second (pj/to-drawing panel p1__83563# 1)))
+         (fn* [p1__92308#] (second (pj/to-drawing panel p1__92308# 1)))
          ["A" "B" "C"])))]
      (and
       (apply > (heights bars))
@@ -158,8 +158,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__83564#]
-         (-> p1__83564# :plan :panels first :layers first))
+         [p1__92309#]
+         (-> p1__92309# :plan :panels first :layers first))
         (:sub-plots (pj/plan pose))))]
      (and
       (re-find
@@ -309,7 +309,7 @@
         (not= (draw :identity) (draw :dodge))))]
      (and
       (not-any?
-       (fn* [p1__83565#] (dodges? p1__83565# {}))
+       (fn* [p1__92310#] (dodges? p1__92310# {}))
        [pj/lay-line pj/lay-step pj/lay-area])
       (let
        [measured
@@ -607,10 +607,10 @@
      (and
       (every?
        (fn*
-        [p1__83566#]
+        [p1__92311#]
         (re-find
          #"does not recognize \[:fill\]"
-         (printed p1__83566# {:fill :site})))
+         (printed p1__92311# {:fill :site})))
        [pj/lay-bar pj/lay-area pj/lay-violin])
       (= "" (printed pj/lay-tile {:fill :site}))
       (contains?

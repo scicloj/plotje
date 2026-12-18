@@ -735,7 +735,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>The rows naming a palette are the rows for a column of categories, which <code>:species</code> is. A column of numbers is read as a quantity instead and drawn through a gradient, with a bar in place of the per-value legend rows – <code>:weight</code> and <code>:height</code> on this data are both of those. The column’s type decides, as <a href="./plotje_book.column_types.html#what-the-type-decides-about-color">Column Types</a> explains.</p>
+<p>The rows naming a palette are the rows for a column of categories, which <code>:species</code> is. A numerical column is read as a quantity instead and drawn through a gradient, with a bar in place of the per-value legend rows – <code>:weight</code> and <code>:height</code> on this data are both of those. The Plotje column type decides, as <a href="./plotje_book.column_types.html#what-the-plotje-column-type-decides-about-color">Column Types</a> explains.</p>
 <div class="sourceClojure">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode clojure code-with-copy"><code class="sourceCode clojure"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>(<span class="kw">-&gt;</span> plants</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    (pj/lay-point <span class="at">:height</span> <span class="at">:weight</span> {<span class="at">:color</span> <span class="at">:weight</span>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>

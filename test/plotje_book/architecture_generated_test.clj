@@ -119,13 +119,13 @@
       (and
        (= [:point :line] (mapv :mark layers))
        (every?
-        (fn* [p1__81755#] (= :petal-length (:x p1__81755#)))
+        (fn* [p1__93572#] (= :petal-length (:x p1__93572#)))
         layers)
        (every?
-        (fn* [p1__81756#] (= :petal-width (:y p1__81756#)))
+        (fn* [p1__93573#] (= :petal-width (:y p1__93573#)))
         layers)
        (every?
-        (fn* [p1__81757#] (= :species (:color p1__81757#)))
+        (fn* [p1__93574#] (= :species (:color p1__93574#)))
         layers)))
      (= {} (:opts d))))
    v20_l273)))
@@ -188,7 +188,7 @@
  (->>
   trace-membrane
   :drawables
-  (mapv (fn* [p1__81758#] (.getSimpleName (class p1__81758#))))))
+  (mapv (fn* [p1__93575#] (.getSimpleName (class p1__93575#))))))
 
 
 (deftest
@@ -293,13 +293,13 @@
        2
        (count
         (filter
-         (fn* [p1__81759#] (.startsWith p1__81759# "rgb"))
+         (fn* [p1__93576#] (.startsWith p1__93576# "rgb"))
          (:colors s)))))))
    v52_l610)))
 
 
 (def
- v55_l683
+ v55_l685
  (->>
   (->
    {:a [1 2 3 4], :b [2 4 3 5], :c ["u" "u" "v" "v"]}
@@ -309,11 +309,11 @@
    pj/pose->draft)
   :layers
   (mapv
-   (fn* [p1__81760#] (select-keys p1__81760# [:mark :x :y :color])))))
+   (fn* [p1__93577#] (select-keys p1__93577# [:mark :x :y :color])))))
 
 
 (deftest
- t56_l691
+ t56_l693
  (is
   ((fn
     [layers]
@@ -321,11 +321,11 @@
      [{:mark :point, :x :a, :y :b, :color :c}
       {:mark :line, :x :a, :y :b, :color :c}]
      layers))
-   v55_l683)))
+   v55_l685)))
 
 
 (def
- v58_l707
+ v58_l709
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :class :hwy)
@@ -334,7 +334,7 @@
 
 
 (deftest
- t59_l712
+ t59_l714
  (is
   ((fn
     [layers]
@@ -346,11 +346,11 @@
        (rdatasets/ggplot2-mpg)
        (pj/pose :class :hwy)
        pj/elaborate))))
-   v58_l707)))
+   v58_l709)))
 
 
 (def
- v61_l725
+ v61_l727
  (->
   (rdatasets/ggplot2-mpg)
   (pj/pose :class :hwy)
@@ -359,18 +359,18 @@
 
 
 (deftest
- t62_l730
+ t62_l732
  (is
   ((fn
     [v]
     (=
      {:polygons 7, :points 253}
      (select-keys (pj/svg-summary v) [:polygons :points])))
-   v61_l725)))
+   v61_l727)))
 
 
 (def
- v64_l762
+ v64_l764
  (def
   composite-pose
   (->
@@ -381,37 +381,37 @@
    (pj/pose {:color :species}))))
 
 
-(def v65_l768 composite-pose)
+(def v65_l770 composite-pose)
 
 
 (deftest
- t66_l770
+ t66_l772
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 2 (:panels s)) (= 300 (:points s)))))
-   v65_l768)))
+   v65_l770)))
 
 
-(def v68_l778 (-> composite-pose pj/draft kind/pprint))
+(def v68_l780 (-> composite-pose pj/draft kind/pprint))
 
 
 (deftest
- t69_l782
+ t69_l784
  (is
   ((fn [d] (and (pj/composite-draft? d) (= 2 (count (:sub-drafts d)))))
-   v68_l778)))
+   v68_l780)))
 
 
 (def
- v71_l793
+ v71_l795
  (-> composite-pose pj/draft :sub-drafts first (update :draft count)))
 
 
 (deftest
- t72_l799
+ t72_l801
  (is
   ((fn
     [sub-draft]
@@ -420,29 +420,29 @@
      (= [0 0] (:path sub-draft))
      (= 1 (:draft sub-draft))
      (true? (-> sub-draft :opts :suppress-color-legend))))
-   v71_l793)))
+   v71_l795)))
 
 
-(def v74_l821 (pj/plan composite-pose))
+(def v74_l823 (pj/plan composite-pose))
 
 
 (deftest
- t75_l823
+ t75_l825
  (is
   ((fn [p] (and (pj/composite-plan? p) (= 2 (count (:sub-plots p)))))
-   v74_l821)))
+   v74_l823)))
 
 
 (def
- v77_l829
+ v77_l831
  (-> composite-pose pj/plan :sub-plots first :plan pj/leaf-plan?))
 
 
-(deftest t78_l836 (is (true? v77_l829)))
+(deftest t78_l838 (is (true? v77_l831)))
 
 
 (def
- v80_l843
+ v80_l845
  (->
   composite-pose
   pj/membrane
@@ -450,35 +450,35 @@
 
 
 (deftest
- t81_l847
+ t81_l849
  (is
-  ((fn [m] (and (number? (:width m)) (number? (:height m)))) v80_l843)))
+  ((fn [m] (and (number? (:width m)) (number? (:height m)))) v80_l845)))
 
 
 (def
- v82_l850
+ v82_l852
  (->>
   composite-pose
   pj/membrane
   :drawables
-  (mapv (fn* [p1__81761#] (.getSimpleName (class p1__81761#))))))
+  (mapv (fn* [p1__93578#] (.getSimpleName (class p1__93578#))))))
 
 
 (deftest
- t83_l855
- (is ((fn [names] (every? #{"Translate"} names)) v82_l850)))
+ t83_l857
+ (is ((fn [names] (every? #{"Translate"} names)) v82_l852)))
 
 
-(def v85_l860 (-> composite-pose pj/plot pj/svg-summary))
+(def v85_l862 (-> composite-pose pj/plot pj/svg-summary))
 
 
 (deftest
- t86_l864
- (is ((fn [s] (and (= 2 (:panels s)) (= 300 (:points s)))) v85_l860)))
+ t86_l866
+ (is ((fn [s] (and (= 2 (:panels s)) (= 300 (:points s)))) v85_l862)))
 
 
 (def
- v88_l893
+ v88_l895
  (def
   north
   {:week ["w1" "w1" "w2" "w2"],
@@ -487,7 +487,7 @@
 
 
 (def
- v89_l898
+ v89_l900
  (def
   south
   {:week ["w1" "w1" "w2" "w2"],
@@ -496,7 +496,7 @@
 
 
 (def
- v90_l903
+ v90_l905
  (def
   arranged-clinics
   (pj/arrange
@@ -505,16 +505,16 @@
    {:share-scales #{:y}})))
 
 
-(def v91_l908 arranged-clinics)
+(def v91_l910 arranged-clinics)
 
 
 (deftest
- t92_l910
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v91_l908)))
+ t92_l912
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v91_l910)))
 
 
 (def
- v93_l912
+ v93_l914
  (def
   faceted-clinics
   (->
@@ -535,11 +535,11 @@
    (pj/facet :clinic))))
 
 
-(def v94_l921 faceted-clinics)
+(def v94_l923 faceted-clinics)
 
 
 (deftest
- t95_l923
+ t95_l925
  (is
   ((fn
     [v]
@@ -547,21 +547,21 @@
      (pj/composite-plan? (pj/plan arranged-clinics))
      (not (pj/composite-plan? (pj/plan v)))
      (= 2 (count (:panels (pj/plan v))))))
-   v94_l921)))
+   v94_l923)))
 
 
-(def v97_l937 (->> arranged-clinics pj/draft :sub-drafts (mapv :share)))
+(def v97_l939 (->> arranged-clinics pj/draft :sub-drafts (mapv :share)))
 
 
 (deftest
- t98_l942
+ t98_l944
  (is
   ((fn [shares] (= [{:y {:group 0}} {:y {:group 0}}] shares))
-   v97_l937)))
+   v97_l939)))
 
 
 (def
- v100_l961
+ v100_l963
  (->>
   arranged-clinics
   pj/draft
@@ -573,14 +573,14 @@
 
 
 (deftest
- t101_l967
+ t101_l969
  (is
   ((fn [extents] (= [[0.0 50.0] [0.0 105.0]] (mapv :y extents)))
-   v100_l961)))
+   v100_l963)))
 
 
 (def
- v103_l978
+ v103_l980
  (->>
   arranged-clinics
   pj/plan
@@ -589,12 +589,12 @@
 
 
 (deftest
- t104_l983
- (is ((fn [domains] (= [[0.0 105.0] [0.0 105.0]] domains)) v103_l978)))
+ t104_l985
+ (is ((fn [domains] (= [[0.0 105.0] [0.0 105.0]] domains)) v103_l980)))
 
 
 (def
- v106_l988
+ v106_l990
  (->>
   arranged-clinics
   pj/plan
@@ -604,19 +604,19 @@
 
 
 (deftest
- t107_l993
+ t107_l995
  (is
   ((fn
     [domains]
     (and (apply = domains) (< 105.0 (second (first domains)))))
-   v106_l988)))
+   v106_l990)))
 
 
-(def v109_l1013 (->> faceted-clinics pj/plan :panels (mapv :y-domain)))
+(def v109_l1015 (->> faceted-clinics pj/plan :panels (mapv :y-domain)))
 
 
 (deftest
- t110_l1018
+ t110_l1020
  (is
   ((fn
     [domains]
@@ -625,18 +625,18 @@
      (mapv
       (fn [sub-plot] (:y-domain (first (:panels (:plan sub-plot)))))
       (:sub-plots (pj/plan arranged-clinics)))))
-   v109_l1013)))
+   v109_l1015)))
 
 
 (def
- v112_l1037
+ v112_l1039
  (def
   weekly-visits
   {:week [1 2 3 4], :adults [30 25 28 35], :children [20 15 18 22]}))
 
 
 (def
- v113_l1042
+ v113_l1044
  (def
   series-by-key
   (->
@@ -645,21 +645,21 @@
    (pj/facet :series))))
 
 
-(def v114_l1047 series-by-key)
+(def v114_l1049 series-by-key)
 
 
 (deftest
- t115_l1049
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v114_l1047)))
+ t115_l1051
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v114_l1049)))
 
 
 (def
- v117_l1055
+ v117_l1057
  (-> series-by-key pose/expand-facet-nodes (dissoc :data) kind/pprint))
 
 
 (deftest
- t118_l1060
+ t118_l1062
  (is
   ((fn
     [expanded]
@@ -668,21 +668,21 @@
      (=
       [{:y :adults} {:y :children}]
       (mapv :mapping (mapcat :poses (:poses expanded))))))
-   v117_l1055)))
+   v117_l1057)))
 
 
-(def v120_l1072 (->> series-by-key pj/draft :sub-drafts (mapv :share)))
+(def v120_l1074 (->> series-by-key pj/draft :sub-drafts (mapv :share)))
 
 
 (deftest
- t121_l1077
+ t121_l1079
  (is
   ((fn [shares] (= [{:x {:group 0}} {:x {:group 0}}] shares))
-   v120_l1072)))
+   v120_l1074)))
 
 
 (def
- v123_l1106
+ v123_l1108
  (kind/table
   {:column-names
    ["Mistake" "Reported by" "First sentence of the message"],
@@ -769,7 +769,7 @@
 
 
 (deftest
- t124_l1158
+ t124_l1160
  (is
   ((fn
     [table]
@@ -780,4 +780,4 @@
       ["pj/elaborate"]
       (repeat 3 "pj/draft->plan"))
      (map second (:row-vectors table))))
-   v123_l1106)))
+   v123_l1108)))

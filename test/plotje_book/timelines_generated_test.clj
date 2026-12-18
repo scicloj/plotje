@@ -9,12 +9,12 @@
 
 
 (def
- v3_l54
+ v3_l60
  (def
   computing-milestones
   {:date
    (mapv
-    (fn* [p1__76382#] (.toInstant p1__76382#))
+    (fn* [p1__84979#] (.toInstant p1__84979#))
     [#inst "1936-01-01T00:00:00.000-00:00"
      #inst "1947-12-23T00:00:00.000-00:00"
      #inst "1969-10-29T00:00:00.000-00:00"
@@ -30,7 +30,7 @@
 
 
 (def
- v4_l64
+ v4_l70
  (->
   computing-milestones
   (pj/lay-point :date :y {:size 6, :color "#2c3e50"})
@@ -43,7 +43,7 @@
 
 
 (deftest
- t5_l72
+ t5_l78
  (is
   ((fn
     [v]
@@ -58,16 +58,16 @@
         "ARPANET first link"
         "World Wide Web"
         "iPhone"]))))
-   v4_l64)))
+   v4_l70)))
 
 
 (def
- v7_l84
+ v7_l90
  (def with-staggered-y (assoc computing-milestones :y [2 1 1.5 2 1])))
 
 
 (def
- v8_l87
+ v8_l93
  (->
   with-staggered-y
   (pj/lay-point :date :y {:size 6, :color "#2c3e50"})
@@ -80,32 +80,32 @@
 
 
 (deftest
- t9_l95
+ t9_l101
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 5 (:points s)) (= 1 (:panels s)))))
-   v8_l87)))
+   v8_l93)))
 
 
 (def
- v11_l112
+ v11_l118
  (def
   unemployment
   (->
    (rdatasets/ggplot2-economics)
    (tc/select-rows
     (fn*
-     [p1__76383#]
+     [p1__84980#]
      (let
-      [d (:date p1__76383#)]
+      [d (:date p1__84980#)]
       (and (>= (.getYear d) 2000) (<= (.getYear d) 2014))))))))
 
 
 (def
- v12_l118
+ v12_l124
  (->
   unemployment
   (pj/lay-line :date :unemploy {:color "#34495e"})
@@ -123,23 +123,23 @@
 
 
 (deftest
- t13_l129
+ t13_l135
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 3 (:lines s)))))
-   v12_l118)))
+   v12_l124)))
 
 
 (def
- v15_l153
+ v15_l159
  (def
   project
   {:start
    (mapv
-    (fn* [p1__76384#] (.toInstant p1__76384#))
+    (fn* [p1__84981#] (.toInstant p1__84981#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-15T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
@@ -147,7 +147,7 @@
      #inst "2024-06-20T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__76385#] (.toInstant p1__76385#))
+    (fn* [p1__84982#] (.toInstant p1__84982#))
     [#inst "2024-03-15T00:00:00.000-00:00"
      #inst "2024-04-20T00:00:00.000-00:00"
      #inst "2024-06-30T00:00:00.000-00:00"
@@ -158,7 +158,7 @@
 
 
 (def
- v16_l161
+ v16_l167
  (->
   project
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
@@ -170,18 +170,18 @@
 
 
 (deftest
- t17_l168
+ t17_l174
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v16_l161)))
+   v16_l167)))
 
 
 (def
- v19_l177
+ v19_l183
  (->
   (rdatasets/ggplot2-presidential)
   (pj/lay-interval-h :start :name {:x-end :end, :color :party})
@@ -194,7 +194,7 @@
 
 
 (deftest
- t20_l186
+ t20_l192
  (is
   ((fn
     [v]
@@ -213,11 +213,11 @@
           :let
           [[r _ b] color]]
          [label (if (< r b) :blue :red)]))))))
-   v19_l177)))
+   v19_l183)))
 
 
 (def
- v22_l207
+ v22_l213
  (->
   project
   (pj/lay-interval-h
@@ -232,7 +232,7 @@
 
 
 (deftest
- t23_l215
+ t23_l221
  (is
   ((fn
     [_]
@@ -262,15 +262,15 @@
      (and
       (== 0.7 (:interval-thickness default-style))
       (== 0.4 (:interval-thickness custom-style)))))
-   v22_l207)))
+   v22_l213)))
 
 
 (def
- v25_l245
+ v25_l251
  (->
   {:start
    (mapv
-    (fn* [p1__76386#] (.toInstant p1__76386#))
+    (fn* [p1__84983#] (.toInstant p1__84983#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-15T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
@@ -278,7 +278,7 @@
      #inst "2024-06-20T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__76387#] (.toInstant p1__76387#))
+    (fn* [p1__84984#] (.toInstant p1__84984#))
     [#inst "2024-03-15T00:00:00.000-00:00"
      #inst "2024-04-20T00:00:00.000-00:00"
      #inst "2024-06-30T00:00:00.000-00:00"
@@ -295,18 +295,18 @@
 
 
 (deftest
- t26_l257
+ t26_l263
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v25_l245)))
+   v25_l251)))
 
 
 (def
- v28_l269
+ v28_l275
  (->
   project
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
@@ -316,18 +316,18 @@
 
 
 (deftest
- t29_l275
+ t29_l281
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 5 (:polygons s)))))
-   v28_l269)))
+   v28_l275)))
 
 
 (def
- v31_l298
+ v31_l304
  (def
   trains
   (let
@@ -356,7 +356,7 @@
 
 
 (def
- v32_l319
+ v32_l325
  (->
   trains
   (pj/lay-line :time :station {:color :train, :size 1.5})
@@ -372,7 +372,7 @@
 
 
 (deftest
- t33_l328
+ t33_l334
  (is
   ((fn
     [v]
@@ -385,16 +385,16 @@
       (=
        ["Marseille" "Avignon" "Lyon" "Dijon" "Paris"]
        (-> v pj/plan :panels first :y-domain)))))
-   v32_l319)))
+   v32_l325)))
 
 
 (def
- v35_l360
+ v35_l366
  (def
   activity-datetime
   {:start
    (mapv
-    (fn* [p1__76388#] (.toInstant p1__76388#))
+    (fn* [p1__84985#] (.toInstant p1__84985#))
     [#inst "2024-06-03T09:00:00.000-00:00"
      #inst "2024-06-03T10:30:00.000-00:00"
      #inst "2024-06-03T13:00:00.000-00:00"
@@ -412,7 +412,7 @@
      #inst "2024-06-07T15:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__76389#] (.toInstant p1__76389#))
+    (fn* [p1__84986#] (.toInstant p1__84986#))
     [#inst "2024-06-03T10:30:00.000-00:00"
      #inst "2024-06-03T12:00:00.000-00:00"
      #inst "2024-06-03T17:00:00.000-00:00"
@@ -463,7 +463,7 @@
 
 
 (def
- v36_l381
+ v36_l387
  (->
   activity-datetime
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -475,18 +475,18 @@
 
 
 (deftest
- t37_l388
+ t37_l394
  (is
   ((fn
     [v]
     (let
      [s (pj/svg-summary v)]
      (and (= 1 (:panels s)) (= 15 (:polygons s)))))
-   v36_l381)))
+   v36_l387)))
 
 
 (def
- v39_l405
+ v39_l411
  (def
   activity
   {:start
@@ -556,7 +556,7 @@
 
 
 (def
- v40_l429
+ v40_l435
  (->
   activity
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -568,7 +568,7 @@
 
 
 (deftest
- t41_l436
+ t41_l442
  (is
   ((fn
     [v]
@@ -586,14 +586,14 @@
          (:start activity)
          (:end activity)
          (:kind activity))
-        (filter (fn* [p1__76390#] (= "deep work" (last p1__76390#))))
+        (filter (fn* [p1__84987#] (= "deep work" (last p1__84987#))))
         (apply max-key (fn [[_ start end]] (- end start)))
         (take 3))))))
-   v40_l429)))
+   v40_l435)))
 
 
 (def
- v43_l461
+ v43_l467
  (->
   activity
   (pj/lay-interval-h :start :day {:x-end :end, :color :kind})
@@ -606,7 +606,7 @@
 
 
 (deftest
- t44_l469
+ t44_l475
  (is
   ((fn
     [v]
@@ -618,11 +618,11 @@
       (=
        [[0 0] [1 0]]
        (mapv (juxt :row :col) (:panels (pj/frames v)))))))
-   v43_l461)))
+   v43_l467)))
 
 
 (def
- v46_l485
+ v46_l491
  (->
   project
   (pj/lay-interval-h :start :task {:x-end :end, :color :team})
@@ -635,7 +635,7 @@
 
 
 (deftest
- t47_l493
+ t47_l499
  (is
   ((fn
     [v]
@@ -657,13 +657,13 @@
        (mapv :y-domain panels))
       (apply = (mapv :x-domain panels))
       (every?
-       (fn* [p1__76391#] (= 5 (count (:y-domain p1__76391#))))
+       (fn* [p1__84988#] (= 5 (count (:y-domain p1__84988#))))
        shared))))
-   v46_l485)))
+   v46_l491)))
 
 
 (def
- v49_l519
+ v49_l525
  (->
   (rdatasets/ggplot2-presidential)
   (pj/lay-interval-h :start :name {:x-end :end, :color :party})
@@ -675,11 +675,11 @@
 
 
 (deftest
- t50_l527
+ t50_l533
  (is
   ((fn
     [pose]
     (let
      [s (str (pj/plot pose))]
      (and (re-find #":data-tooltip" s) (re-find #" → " s))))
-   v49_l519)))
+   v49_l525)))

@@ -114,7 +114,7 @@
          :size-label}
        (set
         (filter
-         (fn* [p1__84567#] (re-find #"-label$" (name p1__84567#)))
+         (fn* [p1__87871#] (re-find #"-label$" (name p1__87871#)))
          (keys (dissoc pj/plot-option-docs :x-label :y-label)))))
       (some #{"Iris Measurements"} (:texts s))
       (some (fn [t] (.contains t "Sepal dimensions")) (:texts s)))))
@@ -278,7 +278,7 @@
  v39_l222
  (->
   {:product
-   (map (fn* [p1__84568#] (str "Product " p1__84568#)) (range 12)),
+   (map (fn* [p1__87872#] (str "Product " p1__87872#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45})))
@@ -299,7 +299,7 @@
  v42_l236
  (->
   {:product
-   (map (fn* [p1__84569#] (str "Product " p1__84569#)) (range 12)),
+   (map (fn* [p1__87873#] (str "Product " p1__87873#)) (range 12)),
    :revenue [120 95 140 60 175 80 110 150 90 130 70 160]}
   (pj/lay-bar :product :revenue)
   (pj/options {:x-tick-angle -45, :x-tick-label-pad 90})))
@@ -457,7 +457,7 @@
    (pj/options {:thousands-separator ","})
    pj/svg-summary
    :texts)
-  (filter (fn* [p1__84570#] (re-find #"," p1__84570#)))
+  (filter (fn* [p1__87874#] (re-find #"," p1__87874#)))
   distinct
   sort))
 
@@ -834,11 +834,11 @@
         :panels
         first
         :layers
-        (filter (fn* [p1__84571#] (= :text (:mark p1__84571#))))
+        (filter (fn* [p1__87875#] (= :text (:mark p1__87875#))))
         (mapv
          (fn*
-          [p1__84572#]
-          (-> p1__84572# :style :box :corner-radius))))))))
+          [p1__87876#]
+          (-> p1__87876# :style :box :corner-radius))))))))
    v110_l620)))
 
 
@@ -944,7 +944,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__84573#] (= :band-v (:mark p1__84573#))))
+       (filter (fn* [p1__87877#] (= :band-v (:mark p1__87877#))))
        first)]
      (= [(/ 42 255.0) (/ 157 255.0) (/ 143 255.0) 1.0] (:color band))))
    v128_l720)))
@@ -986,8 +986,8 @@
        :panels
        (mapv
         (fn*
-         [p1__84574#]
-         (-> p1__84574# :layers second :groups count)))))))
+         [p1__87878#]
+         (-> p1__87878# :layers second :groups count)))))))
    v131_l748)))
 
 
@@ -1224,7 +1224,7 @@
         pj/plan
         :layout
         :legend-columns
-        (mapv (fn* [p1__84575#] (mapv :kind (:legends p1__84575#))))))]
+        (mapv (fn* [p1__87879#] (mapv :kind (:legends p1__87879#))))))]
      (and
       (= [[:color :size] [:alpha :shape]] (columns v))
       (= 1 (count (columns (pj/options v {:height 400})))))))

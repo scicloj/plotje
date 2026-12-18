@@ -340,7 +340,7 @@
         (pj/lay-point
          {:wait
           (map
-           (fn* [p1__11193#] (java.time.Duration/ofMinutes p1__11193#))
+           (fn* [p1__82638#] (java.time.Duration/ofMinutes p1__82638#))
            [5 10 20]),
           :visitors [12 30 25]}
          :wait
@@ -577,28 +577,28 @@
      (and
       (every?
        (fn*
-        [p1__11194#]
-        (re-find #"requires a categorical" (message p1__11194# :n :m)))
+        [p1__82639#]
+        (re-find #"requires a categorical" (message p1__82639# :n :m)))
        [pj/lay-violin pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (nil? (message pj/lay-violin :m :c))
       (every?
        (fn*
-        [p1__11195#]
+        [p1__82640#]
         (re-find
          #"requires a categorical :x"
-         (message p1__11195# :m :c)))
+         (message p1__82640# :m :c)))
        [pj/lay-lollipop pj/lay-summary pj/lay-ridgeline])
       (every?
        (fn*
-        [p1__11196#]
-        (re-find #"requires a numeric column" (message p1__11196# :c)))
+        [p1__82641#]
+        (re-find #"requires a numeric column" (message p1__82641# :c)))
        [pj/lay-histogram pj/lay-density])
       (every?
        (fn*
-        [p1__11197#]
+        [p1__82642#]
         (re-find
          #"requires a numeric column"
-         (message p1__11197# :c :m)))
+         (message p1__82642# :c :m)))
        [pj/lay-smooth pj/lay-density-2d pj/lay-contour pj/lay-tile]))))
    v80_l567)))
 
@@ -651,8 +651,8 @@
        [:packed-local-date :packed-instant]
        (mapv
         (fn*
-         [p1__11198#]
-         (tcc/typeof (p1__11198# (tc/dataset (:data v)))))
+         [p1__82643#]
+         (tcc/typeof (p1__82643# (tc/dataset (:data v)))))
         [:planned :shipped]))
       (false? (-> plan :panels first :y-ticks :categorical?))
       (= 2 (-> plan :legend :entries count)))))
@@ -765,7 +765,7 @@
   (tc/map-columns
    :time
    [:time]
-   (fn* [p1__11199#] (java.time.Instant/ofEpochMilli p1__11199#)))
+   (fn* [p1__82644#] (java.time.Instant/ofEpochMilli p1__82644#)))
   (pj/lay-line :time :level)))
 
 
@@ -779,7 +779,7 @@
      (and
       (false? (:categorical? ticks))
       (every?
-       (fn* [p1__11200#] (re-matches #"\d\d:\d\d" p1__11200#))
+       (fn* [p1__82645#] (re-matches #"\d\d:\d\d" p1__82645#))
        (:labels ticks))
       (try
        (->

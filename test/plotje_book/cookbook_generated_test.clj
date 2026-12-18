@@ -103,8 +103,8 @@
    :value
    (map
     (fn*
-     [p1__88074#]
-     (+ 100.0 (* 30.0 (Math/sin (* (double p1__88074#) 0.12)))))
+     [p1__85519#]
+     (+ 100.0 (* 30.0 (Math/sin (* (double p1__85519#) 0.12)))))
     (range 52))}))
 
 
@@ -148,14 +148,14 @@
   {:task ["Design" "Build" "Test" "Ship"],
    :start
    (mapv
-    (fn* [p1__88075#] (.toInstant p1__88075#))
+    (fn* [p1__85520#] (.toInstant p1__85520#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-15T00:00:00.000-00:00"
      #inst "2024-04-15T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__88076#] (.toInstant p1__88076#))
+    (fn* [p1__85521#] (.toInstant p1__85521#))
     [#inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-20T00:00:00.000-00:00"
      #inst "2024-04-15T00:00:00.000-00:00"
@@ -211,17 +211,17 @@
       baselines
       (->>
        shapes
-       (filter (fn* [p1__88077#] (= :polygon (first p1__88077#))))
-       (map (fn* [p1__88078#] (reduce max (ys p1__88078#)))))
+       (filter (fn* [p1__85522#] (= :polygon (first p1__85522#))))
+       (map (fn* [p1__85523#] (reduce max (ys p1__85523#)))))
       grid-heights
       (->>
        shapes
-       (filter (fn* [p1__88079#] (= :polyline (first p1__88079#))))
+       (filter (fn* [p1__85524#] (= :polyline (first p1__85524#))))
        (map ys)
        (filter
         (fn*
-         [p1__88080#]
-         (and (= 2 (count p1__88080#)) (apply = p1__88080#))))
+         [p1__85525#]
+         (and (= 2 (count p1__85525#)) (apply = p1__85525#))))
        (map first))]
      (and
       (= 3 (count baselines))
@@ -229,7 +229,7 @@
        (fn
         [b]
         (some
-         (fn* [p1__88081#] (< (abs (- b p1__88081#)) 0.1))
+         (fn* [p1__85526#] (< (abs (- b p1__85526#)) 0.1))
          grid-heights))
        baselines))))
    v26_l134)))
@@ -605,7 +605,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__88082#] (= :text (:mark p1__88082#))))
+       (filter (fn* [p1__85527#] (= :text (:mark p1__85527#))))
        first)]
      (= :right (-> text-layer :style :align-x))))
    v76_l424)))
@@ -632,7 +632,7 @@
       :panels
       first
       :layers
-      (filter (fn* [p1__88083#] (= :text (:mark p1__88083#))))
+      (filter (fn* [p1__85528#] (= :text (:mark p1__85528#))))
       first
       :groups
       first
@@ -664,7 +664,7 @@
        [mark]
        (->>
         layers
-        (filter (fn* [p1__88084#] (= mark (:mark p1__88084#))))
+        (filter (fn* [p1__85529#] (= mark (:mark p1__85529#))))
         first
         :groups
         (mapv (juxt :label :dodge-idx))))]
@@ -726,8 +726,8 @@
  (->
   {:x (range 20),
    :y
-   (map (fn* [p1__88085#] (Math/sin (/ p1__88085# 3.0))) (range 20)),
-   :change (map (fn* [p1__88086#] (- p1__88086# 10)) (range 20))}
+   (map (fn* [p1__85530#] (Math/sin (/ p1__85530# 3.0))) (range 20)),
+   :change (map (fn* [p1__85531#] (- p1__85531# 10)) (range 20))}
   (pj/lay-line :x :y {:color "#999999"})
   (pj/lay-point :x :y {:color :change, :size 5})
   (pj/options
@@ -933,9 +933,9 @@
    (rdatasets/gapminder-gapminder)
    (tc/select-rows
     (fn*
-     [p1__88087#]
+     [p1__85532#]
      (#{"Cambodia" "Botswana" "Japan" "Rwanda" "China"}
-      (:country p1__88087#))))
+      (:country p1__85532#))))
    (tc/select-columns [:country :year :life-exp]))))
 
 
@@ -962,7 +962,7 @@
    {:data
     (tc/select-rows
      life-tracks
-     (fn* [p1__88088#] (= 2007 (:year p1__88088#)))),
+     (fn* [p1__85533#] (= 2007 (:year p1__85533#)))),
     :x :year,
     :y :life-exp,
     :text :country,
@@ -995,7 +995,7 @@
  (->
   (rdatasets/gapminder-gapminder)
   (tc/select-rows
-   (fn* [p1__88089#] (= "Rwanda" (:country p1__88089#))))
+   (fn* [p1__85534#] (= "Rwanda" (:country p1__85534#))))
   (pj/lay-line :year :life-exp {:color "#4477aa"})
   (pj/lay-point
    {:data {:year [1992], :life-exp [23.599]},
@@ -1058,7 +1058,7 @@
   ends-highest
   (->
    life-history
-   (tc/select-rows (fn* [p1__88090#] (= 2007 (:year p1__88090#))))
+   (tc/select-rows (fn* [p1__85535#] (= 2007 (:year p1__85535#))))
    (tc/order-by :life-exp :desc)
    (tc/rows :as-maps)
    first
@@ -1127,7 +1127,7 @@
    chosen
    (tc/select-rows
     life-history
-    (fn* [p1__88091#] (named (:country p1__88091#))))]
+    (fn* [p1__85536#] (named (:country p1__85536#))))]
   (->
    life-history
    (pj/lay-line :year :life-exp {:group :country, :color "#d0d0d0"})
@@ -1137,7 +1137,7 @@
     {:data
      (tc/select-rows
       chosen
-      (fn* [p1__88092#] (= 2007 (:year p1__88092#)))),
+      (fn* [p1__85537#] (= 2007 (:year p1__85537#)))),
      :x :year,
      :y :life-exp,
      :text :country,
@@ -1190,11 +1190,11 @@
       (every? (set (:texts s)) ["Japan" "Oman" "Rwanda"])
       (some
        (fn*
-        [p1__88093#]
-        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__88093#))
+        [p1__85538#]
+        (re-find #"^Rwanda, 1992: a fall of 20 years" p1__85538#))
        (:texts s))
       (some
-       (fn* [p1__88094#] (= "142 countries, 1952-2007" p1__88094#))
+       (fn* [p1__85539#] (= "142 countries, 1952-2007" p1__85539#))
        (:texts s)))))
    v136_l874)))
 
@@ -1209,8 +1209,8 @@
    ys
    (map
     (fn*
-     [p1__88095#]
-     (+ (* 3 p1__88095#) 5 (* 2 (- (rng/drandom r) 0.5))))
+     [p1__85540#]
+     (+ (* 3 p1__85540#) 5 (* 2 (- (rng/drandom r) 0.5))))
     xs)]
   (->
    {:x xs, :y ys}
@@ -1638,7 +1638,7 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__88096#] (bit-and p1__88096# 255)) (vec bs))))))
+    (mapv (fn* [p1__85541#] (bit-and p1__85541# 255)) (vec bs))))))
 
 
 (deftest

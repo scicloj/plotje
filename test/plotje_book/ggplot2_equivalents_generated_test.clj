@@ -78,7 +78,7 @@
     :data
     (tc/select-rows
      (rdatasets/datasets-iris)
-     (fn* [p1__84037#] (= "setosa" (:species p1__84037#))))})
+     (fn* [p1__92193#] (= "setosa" (:species p1__92193#))))})
   (pj/facet :species)))
 
 
@@ -130,9 +130,9 @@
        (rdatasets/datasets-iris)
        summary
        (fn*
-        [p1__84038#]
+        [p1__92194#]
         (select-keys
-         (pj/svg-summary p1__84038#)
+         (pj/svg-summary p1__92194#)
          [:points :lines :polygons]))]
       (and
        (some
@@ -311,7 +311,7 @@
        (tc/row-count
         (tc/select-rows
          (rdatasets/datasets-iris)
-         (fn* [p1__84039#] (<= 3 (:sepal-width p1__84039#) 3.5)))))
+         (fn* [p1__92195#] (<= 3 (:sepal-width p1__92195#) 3.5)))))
       (= 150 (:points (pj/svg-summary (pj/coord v :flip))))
       (= 150 (:points (pj/svg-summary (pj/coord v :fixed)))))))
    v19_l271)))

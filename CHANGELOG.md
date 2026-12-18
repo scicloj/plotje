@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file. This change
 
 ## [Unreleased]
 
+## [0.20.0 - 2026-12-18]
+
 This release is mostly about the choices Plotje makes for a pose that leaves something out, and about writing those choices into the pose. The main changes:
 
 - `pj/elaborate` writes into a pose the choices Plotje makes when it draws the pose. Plotje chooses layers for each panel that holds no layer, from the columns that panel draws, and where no column is named, it maps the columns of data of one to three columns to `:x`, `:y` and `:color`, in order. A layer added to a pose takes the place of the chosen layers in the panels it reaches. After `pj/elaborate`, the chosen layers are written in the pose, and a layer added next is drawn on the same panels with them.

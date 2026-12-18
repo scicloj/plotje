@@ -116,7 +116,7 @@
    sales
    :hover
    (fn*
-    [p1__82936#]
+    [p1__90318#]
     (map
      (fn
       [month revenue margin]
@@ -126,9 +126,9 @@
        (format "%.1fM" (/ (double revenue) 1000000.0))
        " at "
        (format "%.1f%%" (* 100.0 margin))))
-     (:month p1__82936#)
-     (:revenue p1__82936#)
-     (:margin p1__82936#))))))
+     (:month p1__90318#)
+     (:revenue p1__90318#)
+     (:margin p1__90318#))))))
 
 
 (def v16_l121 sales-labelled)
@@ -165,7 +165,7 @@
    sales
    :hover
    (fn*
-    [p1__82937#]
+    [p1__90319#]
     (map
      (fn
       [month revenue margin]
@@ -177,9 +177,9 @@
        [:br]
        "margin "
        [:code (format "%.1f%%" (* 100.0 margin))]])
-     (:month p1__82937#)
-     (:revenue p1__82937#)
-     (:margin p1__82937#))))))
+     (:month p1__90319#)
+     (:revenue p1__90319#)
+     (:margin p1__90319#))))))
 
 
 (def v22_l172 sales-rich)
@@ -226,8 +226,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__82938#]
-         (and (vector? p1__82938#) (map? (second p1__82938#)))))
+         [p1__90320#]
+         (and (vector? p1__90320#) (map? (second p1__90320#)))))
        (map second))]
      (=
       ["<b>one reading per point</b>"]
@@ -254,8 +254,8 @@
        (tree-seq vector? seq (pj/plot pose))
        (filter
         (fn*
-         [p1__82939#]
-         (and (vector? p1__82939#) (map? (second p1__82939#)))))
+         [p1__90321#]
+         (and (vector? p1__90321#) (map? (second p1__90321#)))))
        (map second))]
      (and
       (some :data-tooltip attrs)
@@ -324,7 +324,7 @@
  (->
   {:start
    (mapv
-    (fn* [p1__82940#] (.toInstant p1__82940#))
+    (fn* [p1__90322#] (.toInstant p1__90322#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-15T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
@@ -332,7 +332,7 @@
      #inst "2024-06-20T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__82941#] (.toInstant p1__82941#))
+    (fn* [p1__90323#] (.toInstant p1__90323#))
     [#inst "2024-03-15T00:00:00.000-00:00"
      #inst "2024-04-20T00:00:00.000-00:00"
      #inst "2024-06-30T00:00:00.000-00:00"

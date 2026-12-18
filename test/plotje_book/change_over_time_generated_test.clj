@@ -13,7 +13,7 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__11199#] (Math/sin (* p1__11199# 0.3))) (range 30))}))
+   (map (fn* [p1__84750#] (Math/sin (* p1__84750# 0.3))) (range 30))}))
 
 
 (def v4_l21 (-> wave (pj/lay-line :x :y)))
@@ -37,10 +37,10 @@
   (tc/dataset
    {:x (range 30),
     :sin
-    (map (fn* [p1__11200#] (Math/sin (* p1__11200# 0.3))) (range 30)),
+    (map (fn* [p1__84751#] (Math/sin (* p1__84751# 0.3))) (range 30)),
     :cos
     (map
-     (fn* [p1__11201#] (Math/cos (* p1__11201# 0.3)))
+     (fn* [p1__84752#] (Math/cos (* p1__84752# 0.3)))
      (range 30))})))
 
 
@@ -197,7 +197,7 @@
  (->
   {:x (range 30),
    :y
-   (map (fn* [p1__11202#] (Math/sin (* p1__11202# 0.3))) (range 30))}
+   (map (fn* [p1__84753#] (Math/sin (* p1__84753# 0.3))) (range 30))}
   (pj/lay-area :x :y)))
 
 
@@ -284,7 +284,7 @@
   (->
    {:date
     (mapv
-     (fn* [p1__11203#] (.toInstant p1__11203#))
+     (fn* [p1__84754#] (.toInstant p1__84754#))
      [#inst "2024-01-01T00:00:00.000-00:00"
       #inst "2024-02-01T00:00:00.000-00:00"
       #inst "2024-03-01T00:00:00.000-00:00"
@@ -315,7 +315,7 @@
       (= 6 (:points s))
       (= 1 (:lines s))
       (some
-       (fn* [p1__11204#] (re-find #"[A-Z][a-z]{2}" p1__11204#))
+       (fn* [p1__84755#] (re-find #"[A-Z][a-z]{2}" p1__84755#))
        tick-labels)
       (let
        [unconverted
@@ -345,7 +345,7 @@
  (def
   months
   (mapv
-   (fn* [p1__11205#] (.toInstant p1__11205#))
+   (fn* [p1__84756#] (.toInstant p1__84756#))
    [#inst "2024-01-01T00:00:00.000-00:00"
     #inst "2024-02-01T00:00:00.000-00:00"
     #inst "2024-03-01T00:00:00.000-00:00"
@@ -384,8 +384,8 @@
           (filter map?)
           (keep
            (fn*
-            [p1__11206#]
-            (or (:points p1__11206#) (:d p1__11206#))))
+            [p1__84757#]
+            (or (:points p1__84757#) (:d p1__84757#))))
           set))]
        (=
         (paths v)
@@ -401,7 +401,7 @@
  (->
   {:date
    (mapv
-    (fn* [p1__11207#] (.toInstant p1__11207#))
+    (fn* [p1__84758#] (.toInstant p1__84758#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"
@@ -429,7 +429,7 @@
   zurich
   {:date
    (mapv
-    (fn* [p1__11208#] (.toInstant p1__11208#))
+    (fn* [p1__84759#] (.toInstant p1__84759#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"
@@ -445,7 +445,7 @@
   athens
   {:date
    (mapv
-    (fn* [p1__11209#] (.toInstant p1__11209#))
+    (fn* [p1__84760#] (.toInstant p1__84760#))
     [#inst "2024-05-01T00:00:00.000-00:00"
      #inst "2024-06-01T00:00:00.000-00:00"
      #inst "2024-07-01T00:00:00.000-00:00"
@@ -474,7 +474,7 @@
     (let
      [panels
       (mapv
-       (fn* [p1__11210#] (-> p1__11210# :plan :panels first))
+       (fn* [p1__84761#] (-> p1__84761# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
@@ -483,7 +483,7 @@
       (apply
        not=
        (mapv
-        (fn* [p1__11211#] (:labels (:x-ticks p1__11211#)))
+        (fn* [p1__84762#] (:labels (:x-ticks p1__84762#)))
         panels)))))
    v55_l338)))
 
@@ -499,20 +499,20 @@
     (let
      [panels
       (mapv
-       (fn* [p1__11212#] (-> p1__11212# :plan :panels first))
+       (fn* [p1__84763#] (-> p1__84763# :plan :panels first))
        (:sub-plots (pj/plan v)))
       widths
       (->>
        (tree-seq vector? seq (pj/plot v))
        (filter
         (fn*
-         [p1__11213#]
+         [p1__84764#]
          (and
-          (vector? p1__11213#)
-          (= :rect (first p1__11213#))
-          (= "rgb(232,232,232)" (:fill (second p1__11213#))))))
+          (vector? p1__84764#)
+          (= :rect (first p1__84764#))
+          (= "rgb(232,232,232)" (:fill (second p1__84764#))))))
        (mapv
-        (fn* [p1__11214#] (double (:width (second p1__11214#))))))]
+        (fn* [p1__84765#] (double (:width (second p1__84765#))))))]
      (and
       (= 2 (:panels (pj/svg-summary v)))
       (= 12 (:points (pj/svg-summary v)))
@@ -529,7 +529,7 @@
   sightings
   {:date
    (mapv
-    (fn* [p1__11215#] (.toInstant p1__11215#))
+    (fn* [p1__84766#] (.toInstant p1__84766#))
     [#inst "2021-03-14T00:00:00.000-00:00"
      #inst "2021-07-02T00:00:00.000-00:00"
      #inst "2021-11-28T00:00:00.000-00:00"
@@ -563,7 +563,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__11216#] (-> p1__11216# :plan :panels first))
+       (fn* [p1__84767#] (-> p1__84767# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
@@ -579,7 +579,7 @@
  (->
   {:date
    (mapv
-    (fn* [p1__11217#] (.toInstant p1__11217#))
+    (fn* [p1__84768#] (.toInstant p1__84768#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"

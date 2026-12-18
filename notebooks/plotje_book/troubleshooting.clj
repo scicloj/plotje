@@ -1494,9 +1494,10 @@
 ;;
 ;; A column's Plotje column type is read from its tech.ml.dataset column
 ;; dtype. A column of `#inst` dates has the tech.ml.dataset column dtype
-;; `:object`, which tech.ml.dataset gives values it has no other dtype
-;; for, so a plot written for 0.19.0 draws such dates as categories
-;; where 0.19.0 drew a date axis, and a warning names the conversion.
+;; `:object`, which tech.ml.dataset gives a column whose values share no
+;; other tech.ml.dataset column dtype, so a plot written for 0.19.0
+;; draws such dates as categories where 0.19.0 drew a date axis, and a
+;; warning names the conversion.
 ;; Converted to `Instant`, the dates are drawn on a date axis:
 
 (-> {:day [#inst "2024-01-01" #inst "2024-02-01" #inst "2024-03-01"]

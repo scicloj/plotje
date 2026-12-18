@@ -148,7 +148,7 @@
         :groups
         (mapcat :bars)))]
      (every?
-      (fn* [p1__82604#] (< (Math/abs (- 1.0 p1__82604#)) 1.0E-9))
+      (fn* [p1__84263#] (< (Math/abs (- 1.0 p1__84263#)) 1.0E-9))
       (vals tops))))
    v18_l107)))
 
@@ -189,7 +189,7 @@
       (= 1 (:panels s))
       (pos? (:polygons s))
       (some
-       (fn* [p1__82605#] (= "Distribution of Total Bill" p1__82605#))
+       (fn* [p1__84264#] (= "Distribution of Total Bill" p1__84264#))
        (:texts s)))))
    v24_l140)))
 
@@ -212,8 +212,8 @@
       (pj/svg-summary v)
       domain
       (fn*
-       [p1__82606#]
-       (-> p1__82606# pj/plan :panels first :x-domain))]
+       [p1__84265#]
+       (-> p1__84265# pj/plan :panels first :x-domain))]
      (and
       (= 1 (:panels s))
       (= 10 (:polygons s))
@@ -420,8 +420,8 @@
       (pj/svg-summary v)
       domain
       (fn*
-       [p1__82607#]
-       (-> p1__82607# pj/plan :panels first :x-domain))]
+       [p1__84266#]
+       (-> p1__84266# pj/plan :panels first :x-domain))]
      (and
       (= 1 (:panels s))
       (= 1 (:polygons s))
@@ -484,7 +484,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__82608#] (= :boxplot (:mark p1__82608#))))
+       (filter (fn* [p1__84267#] (= :boxplot (:mark p1__84267#))))
        first
        :boxes)
       within-fences?
@@ -538,7 +538,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__82609#] (= :boxplot (:mark p1__82609#))))
+       (filter (fn* [p1__84268#] (= :boxplot (:mark p1__84268#))))
        first)]
      (and
       (= 1 (:panels s))
@@ -645,7 +645,7 @@
        :panels
        first
        :layers
-       (filter (fn* [p1__82610#] (= :violin (:mark p1__82610#))))
+       (filter (fn* [p1__84269#] (= :violin (:mark p1__84269#))))
        first)]
      (and
       (= 1 (:panels s))

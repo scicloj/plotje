@@ -21,7 +21,7 @@
    (:layers pose)
    (update
     :layers
-    (partial mapv (fn* [p1__82662#] (dissoc p1__82662# :data))))
+    (partial mapv (fn* [p1__81765#] (dissoc p1__81765# :data))))
    (:poses pose)
    (update :poses (partial mapv strip-data)))))
 
@@ -41,7 +41,7 @@
   cells
   [pose]
   (filterv
-   (fn* [p1__82663#] (not (contains? p1__82663# :poses)))
+   (fn* [p1__81766#] (not (contains? p1__81766# :poses)))
    (rest (tree-seq :poses :poses pose)))))
 
 
@@ -487,7 +487,7 @@
      (=
       [2 2]
       (mapv
-       (fn* [p1__82664#] (count (:poses p1__82664#)))
+       (fn* [p1__81767#] (count (:poses p1__81767#)))
        (:poses pose)))
      (=
       [{:x :sepal-length} {:x :sepal-width}]
@@ -523,7 +523,7 @@
       (=
        [1 1]
        (mapv
-        (fn* [p1__82665#] (count (:poses p1__82665#)))
+        (fn* [p1__81768#] (count (:poses p1__81768#)))
         (:poses one-per-row))))))
    v84_l443)))
 
@@ -652,8 +652,8 @@
        [pose]
        (mapv
         (fn*
-         [p1__82666#]
-         (mapv :mark (-> p1__82666# :plan :panels first :layers)))
+         [p1__81769#]
+         (mapv :mark (-> p1__81769# :plan :panels first :layers)))
         (:sub-plots (pj/plan pose))))]
      (and
       (= [0 1] counts)
@@ -722,14 +722,14 @@
      (= 2 (count (cells pose)))
      (= [:point :smooth] (mapv :layer-type (:layers pose)))
      (every?
-      (fn* [p1__82667#] (empty? (:layers p1__82667#)))
+      (fn* [p1__81770#] (empty? (:layers p1__81770#)))
       (cells pose))
      (=
       [[:point :line] [:point]]
       (mapv
        (fn*
-        [p1__82668#]
-        (mapv :mark (-> p1__82668# :plan :panels first :layers)))
+        [p1__81771#]
+        (mapv :mark (-> p1__81771# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
    v103_l653)))
 
@@ -752,8 +752,8 @@
      [[:point :line] [:line]]
      (mapv
       (fn*
-       [p1__82669#]
-       (mapv :mark (-> p1__82669# :plan :panels first :layers)))
+       [p1__81772#]
+       (mapv :mark (-> p1__81772# :plan :panels first :layers)))
       (:sub-plots (pj/plan pose)))))
    v106_l676)))
 
@@ -778,8 +778,8 @@
        [p]
        (mapv
         (fn*
-         [p1__82670#]
-         (mapv :mark (-> p1__82670# :plan :panels first :layers)))
+         [p1__81773#]
+         (mapv :mark (-> p1__81773# :plan :panels first :layers)))
         (:sub-plots (pj/plan p))))]
      (and
       (= [[:rect] [:boxplot]] (marks pose))
@@ -816,8 +816,8 @@
        [p]
        (mapv
         (fn*
-         [p1__82671#]
-         (mapv :mark (-> p1__82671# :plan :panels first :layers)))
+         [p1__81774#]
+         (mapv :mark (-> p1__81774# :plan :panels first :layers)))
         (:sub-plots (pj/plan p))))]
      (and
       (= [[:point :line] [:point]] (marks pose))
@@ -912,8 +912,8 @@
       [[:point] [:line :point]]
       (mapv
        (fn*
-        [p1__82672#]
-        (mapv :mark (-> p1__82672# :plan :panels first :layers)))
+        [p1__81775#]
+        (mapv :mark (-> p1__81775# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 300, :lines 1}
@@ -942,8 +942,8 @@
       [[:point :line] [:point]]
       (mapv
        (fn*
-        [p1__82673#]
-        (mapv :mark (-> p1__82673# :plan :panels first :layers)))
+        [p1__81776#]
+        (mapv :mark (-> p1__81776# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 300, :lines 1}
@@ -978,8 +978,8 @@
       [[:point :point] [:point :point]]
       (mapv
        (fn*
-        [p1__82674#]
-        (mapv :mark (-> p1__82674# :plan :panels first :layers)))
+        [p1__81777#]
+        (mapv :mark (-> p1__81777# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       {:panels 2, :points 600}
@@ -1008,8 +1008,8 @@
       [[:point :bar] [:point :bar]]
       (mapv
        (fn*
-        [p1__82675#]
-        (mapv :mark (-> p1__82675# :plan :panels first :layers)))
+        [p1__81778#]
+        (mapv :mark (-> p1__81778# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))
      (=
       2
@@ -1113,14 +1113,14 @@
      (=
       [3]
       (mapv
-       (fn* [p1__82676#] (count (:poses p1__82676#)))
+       (fn* [p1__81779#] (count (:poses p1__81779#)))
        (:poses pose)))
      (=
       [[:point] [:point] [:point :line]]
       (mapv
        (fn*
-        [p1__82677#]
-        (mapv :mark (-> p1__82677# :plan :panels first :layers)))
+        [p1__81780#]
+        (mapv :mark (-> p1__81780# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
    v139_l946)))
 
@@ -1602,9 +1602,9 @@
       panel-groups
       (mapv
        (fn*
-        [p1__82678#]
+        [p1__81781#]
         (->
-         p1__82678#
+         p1__81781#
          :plan
          :panels
          first
@@ -2048,8 +2048,8 @@
       rule
       (some
        (fn*
-        [p1__82679#]
-        (when (= :rule-h (:layer-type p1__82679#)) p1__82679#))
+        [p1__81782#]
+        (when (= :rule-h (:layer-type p1__81782#)) p1__81782#))
        layers)]
      (and (some? rule) (= 3.0 (get-in rule [:mapping :y-intercept])))))
    v262_l1843)))
@@ -2077,8 +2077,8 @@
       [[:rule-h] [:point]]
       (mapv
        (fn*
-        [p1__82680#]
-        (mapv :mark (-> p1__82680# :plan :panels first :layers)))
+        [p1__81783#]
+        (mapv :mark (-> p1__81783# :plan :panels first :layers)))
        (:sub-plots (pj/plan pose))))))
    v265_l1858)))
 
@@ -2100,8 +2100,8 @@
     (let
      [y-domain
       (fn*
-       [p1__82681#]
-       (-> p1__82681# pj/plan :panels first :y-domain))
+       [p1__81784#]
+       (-> p1__81784# pj/plan :panels first :y-domain))
       points
       (-> iris (pj/pose :sepal-length :sepal-width) pj/lay-point)]
      (and
@@ -2174,8 +2174,8 @@
       panel-layer-counts
       (mapv
        (fn*
-        [p1__82682#]
-        (-> p1__82682# :plan :panels first :layers count))
+        [p1__81785#]
+        (-> p1__81785# :plan :panels first :layers count))
        (:sub-plots plan))]
      (= [2 1] panel-layer-counts)))
    v277_l1950)))
@@ -2424,8 +2424,8 @@
        [p]
        (mapv
         (fn*
-         [p1__82683#]
-         (get-in p1__82683# [:plan :panels 0 :x-domain]))
+         [p1__81786#]
+         (get-in p1__81786# [:plan :panels 0 :x-domain]))
         (:sub-plots (pj/plan p))))
       domains
       (x-domains pose)
@@ -2436,13 +2436,13 @@
         [(->
           iris
           (tc/select-rows
-           (fn* [p1__82684#] (= "setosa" (:species p1__82684#))))
+           (fn* [p1__81787#] (= "setosa" (:species p1__81787#))))
           (pj/pose :sepal-length :sepal-width)
           pj/lay-point)
          (->
           iris
           (tc/select-rows
-           (fn* [p1__82685#] (= "virginica" (:species p1__82685#))))
+           (fn* [p1__81788#] (= "virginica" (:species p1__81788#))))
           (pj/pose :sepal-length :petal-width)
           pj/lay-point)]
         (if share {:share-scales #{:x}} {})))]
@@ -2456,8 +2456,8 @@
        =
        (mapv
         (fn*
-         [p1__82686#]
-         (get-in p1__82686# [:plan :panels 0 :y-domain]))
+         [p1__81789#]
+         (get-in p1__81789# [:plan :panels 0 :y-domain]))
         (:sub-plots
          (pj/plan
           (->
@@ -2468,20 +2468,20 @@
        =
        (mapv
         (fn*
-         [p1__82687#]
-         (get-in p1__82687# [:plan :panels 0 :y-domain]))
+         [p1__81790#]
+         (get-in p1__81790# [:plan :panels 0 :y-domain]))
         (:sub-plots
          (pj/plan
           (pj/arrange
            [(->
              iris
              (tc/select-rows
-              (fn* [p1__82688#] (= "setosa" (:species p1__82688#))))
+              (fn* [p1__81791#] (= "setosa" (:species p1__81791#))))
              (pj/lay-histogram :sepal-length))
             (->
              iris
              (tc/select-rows
-              (fn* [p1__82689#] (= "virginica" (:species p1__82689#))))
+              (fn* [p1__81792#] (= "virginica" (:species p1__81792#))))
              (pj/lay-histogram :sepal-length))]
            {:share-scales #{:y}}))))))))
    v308_l2192)))

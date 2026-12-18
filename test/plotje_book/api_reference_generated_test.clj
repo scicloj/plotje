@@ -166,7 +166,7 @@
   wave
   {:x (range 30),
    :y
-   (map (fn* [p1__86197#] (Math/sin (* p1__86197# 0.3))) (range 30))}))
+   (map (fn* [p1__91032#] (Math/sin (* p1__91032# 0.3))) (range 30))}))
 
 
 (def v36_l148 (-> wave (pj/lay-line :x :y)))
@@ -360,7 +360,7 @@
  (->
   {:month
    (mapv
-    (fn* [p1__86198#] (.toInstant p1__86198#))
+    (fn* [p1__91033#] (.toInstant p1__91033#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-02-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"]),
@@ -405,9 +405,9 @@
     :y
     (mapv
      (fn*
-      [p1__86199#]
+      [p1__91034#]
       (+
-       (Math/sin (* p1__86199# 0.2))
+       (Math/sin (* p1__91034# 0.2))
        (* 0.3 (- (rng/drandom r) 0.5))))
      xs)})
   (pj/lay-point :x :y)
@@ -716,13 +716,13 @@
  (->
   {:start
    (mapv
-    (fn* [p1__86200#] (.toInstant p1__86200#))
+    (fn* [p1__91035#] (.toInstant p1__91035#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-03-01T00:00:00.000-00:00"
      #inst "2024-05-01T00:00:00.000-00:00"]),
    :end
    (mapv
-    (fn* [p1__86201#] (.toInstant p1__86201#))
+    (fn* [p1__91036#] (.toInstant p1__91036#))
     [#inst "2024-04-01T00:00:00.000-00:00"
      #inst "2024-06-01T00:00:00.000-00:00"
      #inst "2024-08-01T00:00:00.000-00:00"]),
@@ -830,7 +830,7 @@
  (->
   {:date
    (mapv
-    (fn* [p1__86202#] (.toInstant p1__86202#))
+    (fn* [p1__91037#] (.toInstant p1__91037#))
     [#inst "2024-01-01T00:00:00.000-00:00"
      #inst "2024-04-01T00:00:00.000-00:00"
      #inst "2024-08-01T00:00:00.000-00:00"]),
@@ -1258,7 +1258,7 @@
       (pj/svg-summary v)
       panels
       (mapv
-       (fn* [p1__86203#] (-> p1__86203# :plan :panels first))
+       (fn* [p1__91038#] (-> p1__91038# :plan :panels first))
        (:sub-plots (pj/plan v)))]
      (and
       (= 2 (:panels s))
@@ -1546,7 +1546,7 @@
    (:canvas f)
    boxes
    (mapv
-    (fn* [p1__86204#] (-> p1__86204# :frames :panel-box))
+    (fn* [p1__91039#] (-> p1__91039# :frames :panel-box))
     (:panels f))
    inside?
    (fn
@@ -1557,7 +1557,7 @@
    :every-box-inside-the-canvas (every? inside? boxes),
    :panel-rectangle-keys
    (mapv
-    (fn* [p1__86205#] (vec (keys (:frames p1__86205#))))
+    (fn* [p1__91040#] (vec (keys (:frames p1__91040#))))
     (:panels f))}))
 
 
@@ -1572,7 +1572,7 @@
      (apply not= (map first (:panel-boxes m)))
      (true? (:every-box-inside-the-canvas m))
      (every?
-      (fn* [p1__86206#] (= [:panel-box :drawing-area] p1__86206#))
+      (fn* [p1__91041#] (= [:panel-box :drawing-area] p1__91041#))
       (:panel-rectangle-keys m))))
    v297_l1075)))
 
@@ -1614,7 +1614,7 @@
   (->>
    (pj/to-drawing panel 2 5)
    (apply pj/to-data panel)
-   (mapv (fn* [p1__86207#] (Math/round (double p1__86207#)))))))
+   (mapv (fn* [p1__91042#] (Math/round (double p1__91042#)))))))
 
 
 (deftest t309_l1137 (is ((fn [v] (= [2 5] v)) v308_l1129)))
@@ -2037,7 +2037,7 @@
  v427_l1479
  (->>
   pj/dtype-column-types
-  (filter (fn* [p1__86208#] (= [:object] (:dtypes p1__86208#))))
+  (filter (fn* [p1__91043#] (= [:object] (:dtypes p1__91043#))))
   first))
 
 
@@ -2197,7 +2197,7 @@
    (let
     [bs (byte-array 8)]
     (.read in bs)
-    (mapv (fn* [p1__86209#] (bit-and p1__86209# 255)) (vec bs))))))
+    (mapv (fn* [p1__91044#] (bit-and p1__91044# 255)) (vec bs))))))
 
 
 (deftest
@@ -2218,7 +2218,7 @@
    (let
     [bs (byte-array 4)]
     (.read in bs)
-    (mapv (fn* [p1__86210#] (bit-and p1__86210# 255)) (vec bs))))))
+    (mapv (fn* [p1__91045#] (bit-and p1__91045# 255)) (vec bs))))))
 
 
 (deftest t475_l1611 (is ((fn [bs] (= [137 80 78 71] bs)) v474_l1602)))
