@@ -39,6 +39,7 @@
   {:height  [1 2 3 4]
    :weight  [1 2 3 4]
    :depth   [1.6 2.3 3.4 4.7]
+   :length  [2.5 3.1 4.4 5.2]
    :species ["a" "a" "b" "b"]})
 
 ;; ## The panel of a leaf pose
@@ -204,6 +205,35 @@
 (kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
                            (and (= 2 (:panels s))
                                 (= 1 (count (filter #{"weight"} (:texts s)))))))])
+
+;; The layers may name several columns on the axis the facet leaves
+;; alone. Below, one line layer names `:weight` on `:y` and the other
+;; names `:length`, and the facet splits `:x`. Every panel draws both
+;; columns, and the plot has one legend and one title on `:y`:
+
+(-> measurements
+    (pj/lay-line {:y :weight})
+    (pj/lay-line {:y :length})
+    (pj/facet {:x [:height :depth]}))
+
+(kind/test-last [(fn [v] (let [s (pj/svg-summary v)]
+                           (and (= 2 (:panels s))
+                                ;; two lines in each of the two panels
+                                (= 4 (:lines s))
+                                (= 1 (count (filter #{"weight, length"} (:texts s))))
+                                ;; one legend entry per column
+                                (= ["weight" "length"]
+                                   (filterv #{"weight" "length"} (:texts s)))
+                                ;; the plot of the series described below
+                                (= s (-> measurements
+                                         (pj/pose {:y [:weight :length]})
+                                         pj/lay-line
+                                         (pj/facet {:x [:height :depth]})
+                                         pj/svg-summary)))))])
+
+;; Writing the two columns as a series on the pose,
+;; `(pj/pose {:y [:weight :length]})`, with one `pj/lay-line`, draws the
+;; same plot.
 
 ;; ## A matrix of columns
 

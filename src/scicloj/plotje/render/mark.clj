@@ -267,7 +267,7 @@
   (cond
     (float? v) (defaults/fmt-root "%.4g" (double v))
     (double? v) (defaults/fmt-root "%.4g" (double v))
-    :else (str v)))
+    :else (defaults/value-text v)))
 
 (defn- make-tooltip
   "Build a tooltip text string from context and point data."
@@ -301,7 +301,7 @@
   [group layer i built-in]
   (let [tooltips (:tooltips group)
         fixed (:fixed-tooltip layer)
-        keep-shape (fn [v] (if (vector? v) v (str v)))]
+        keep-shape (fn [v] (if (vector? v) v (defaults/value-text v)))]
     (cond
       tooltips (let [v (nth tooltips i nil)] (when (some? v) (keep-shape v)))
       (some? fixed) (keep-shape fixed)

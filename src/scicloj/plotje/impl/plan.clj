@@ -2861,7 +2861,7 @@
                       i (.indexOf ^java.util.List vals val)]
                   [(max 0 i)
                    (cond (nil? val) nil
-                         (facet-key? k) (str val)
+                         (facet-key? k) (defaults/value-text val)
                          ;; A single column needs no strip -- the axis
                          ;; title already names it.
                          (> (count vals) 1) (defaults/fmt-name val))]))

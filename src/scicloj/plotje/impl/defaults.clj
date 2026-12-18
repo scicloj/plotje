@@ -926,6 +926,26 @@
 
 ;; ---- Name Formatting ----
 
+(defn value-text
+  "A data value as text: `str`, except that a `java.util.Date` is
+   written in UTC, as the `Instant` it converts to is --
+   2024-01-01T00:00:00Z.
+
+   `str` of a `Date` reads the JVM's default time zone, so one plot had
+   different labels on different machines, and `#inst \"2024-01-01\"` was
+   labelled as a day of 2023 west of UTC. `fmt-root` pins the locale for
+   the same reason.
+
+   `java.sql.Date` and `java.sql.Time` keep `str`: each names a calendar
+   day or a time of day with no zone, which is what `str` writes, and
+   `.toInstant` of either throws."
+  [v]
+  (if (and (instance? java.util.Date v)
+           (not (instance? java.sql.Date v))
+           (not (instance? java.sql.Time v)))
+    (str (.toInstant ^java.util.Date v))
+    (str v)))
+
 (defn fmt-name
   "Format a column name for display: :sepal-length becomes sepal length.
    Hyphens and underscores turn into spaces in a keyword or a symbol,
@@ -938,7 +958,7 @@
   [k]
   (if (instance? clojure.lang.Named k)
     (str/replace (name k) #"[-_]" " ")
-    (str k)))
+    (value-text k)))
 
 (declare fmt-name)
 

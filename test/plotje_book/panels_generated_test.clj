@@ -13,19 +13,20 @@
   {:height [1 2 3 4],
    :weight [1 2 3 4],
    :depth [1.6 2.3 3.4 4.7],
+   :length [2.5 3.1 4.4 5.2],
    :species ["a" "a" "b" "b"]}))
 
 
-(def v4_l49 (-> measurements (pj/lay-point :height :weight)))
+(def v4_l50 (-> measurements (pj/lay-point :height :weight)))
 
 
 (deftest
- t5_l52
- (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v4_l49)))
+ t5_l53
+ (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v4_l50)))
 
 
 (def
- v7_l57
+ v7_l58
  (->
   measurements
   (pj/lay-point :height :weight)
@@ -33,12 +34,12 @@
 
 
 (deftest
- t8_l61
- (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v7_l57)))
+ t8_l62
+ (is ((fn [v] (= 1 (:panels (pj/svg-summary v)))) v7_l58)))
 
 
 (def
- v10_l68
+ v10_l69
  (->
   measurements
   (pj/lay-point :height :weight)
@@ -46,7 +47,7 @@
 
 
 (deftest
- t11_l72
+ t11_l73
  (is
   ((fn
     [v]
@@ -65,43 +66,43 @@
       (=
        ["height" "depth"]
        (->> plan :legend :entries (mapv :label))))))
-   v10_l68)))
+   v10_l69)))
 
 
 (def
- v13_l103
+ v13_l104
  (-> measurements (pj/lay-point :height :weight) pj/lay-smooth))
 
 
 (deftest
- t14_l107
+ t14_l108
  (is
   ((fn
     [v]
     (=
      [:height :weight]
      (-> v pj/draft :layers second ((juxt :x :y)))))
-   v13_l103)))
+   v13_l104)))
 
 
 (def
- v16_l119
+ v16_l120
  (-> measurements pj/lay-smooth (pj/lay-point :height :weight)))
 
 
 (deftest
- t17_l123
+ t17_l124
  (is
   ((fn
     [v]
     (=
      [[:height :weight] [:height :weight]]
      (->> v pj/draft :layers (mapv (juxt :x :y)))))
-   v16_l119)))
+   v16_l120)))
 
 
 (def
- v19_l133
+ v19_l134
  (->
   measurements
   (pj/lay-point :height :weight)
@@ -109,18 +110,18 @@
 
 
 (deftest
- t20_l137
+ t20_l138
  (is
   ((fn
     [v]
     (and
      (= [:height :depth] (-> v pj/draft :layers second ((juxt :x :y))))
      (some #{"weight, depth"} (-> v pj/svg-summary :texts))))
-   v19_l133)))
+   v19_l134)))
 
 
 (def
- v22_l152
+ v22_l153
  (->
   measurements
   (pj/lay-point :height :weight)
@@ -128,18 +129,18 @@
 
 
 (deftest
- t23_l156
+ t23_l157
  (is
   ((fn
     [v]
     (let
      [rug (-> v pj/draft :layers second)]
      (and (= :depth (:x rug)) (nil? (:y rug)))))
-   v22_l152)))
+   v22_l153)))
 
 
 (def
- v25_l169
+ v25_l170
  (->
   measurements
   (pj/lay-point :height :weight)
@@ -148,12 +149,12 @@
 
 
 (deftest
- t26_l174
- (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v25_l169)))
+ t26_l175
+ (is ((fn [v] (= 2 (:panels (pj/svg-summary v)))) v25_l170)))
 
 
 (def
- v28_l183
+ v28_l184
  (->
   measurements
   (pj/lay-line :height :weight)
@@ -161,7 +162,7 @@
 
 
 (deftest
- t29_l187
+ t29_l188
  (is
   ((fn
     [v]
@@ -174,11 +175,11 @@
       (=
        ["weight" "depth" "height"]
        (filterv #{"height" "depth" "weight"} (:texts s))))))
-   v28_l183)))
+   v28_l184)))
 
 
 (def
- v31_l199
+ v31_l200
  (->
   measurements
   (pj/pose {:y :weight})
@@ -187,7 +188,7 @@
 
 
 (deftest
- t32_l204
+ t32_l205
  (is
   ((fn
     [v]
@@ -196,11 +197,43 @@
      (and
       (= 2 (:panels s))
       (= 1 (count (filter #{"weight"} (:texts s)))))))
-   v31_l199)))
+   v31_l200)))
 
 
 (def
- v34_l219
+ v34_l214
+ (->
+  measurements
+  (pj/lay-line {:y :weight})
+  (pj/lay-line {:y :length})
+  (pj/facet {:x [:height :depth]})))
+
+
+(deftest
+ t35_l219
+ (is
+  ((fn
+    [v]
+    (let
+     [s (pj/svg-summary v)]
+     (and
+      (= 2 (:panels s))
+      (= 4 (:lines s))
+      (= 1 (count (filter #{"weight, length"} (:texts s))))
+      (= ["weight" "length"] (filterv #{"length" "weight"} (:texts s)))
+      (=
+       s
+       (->
+        measurements
+        (pj/pose {:y [:weight :length]})
+        pj/lay-line
+        (pj/facet {:x [:height :depth]})
+        pj/svg-summary)))))
+   v34_l214)))
+
+
+(def
+ v37_l249
  (->
   measurements
   (pj/facet
@@ -210,7 +243,7 @@
 
 
 (deftest
- t35_l224
+ t38_l254
  (is
   ((fn
     [v]
@@ -228,18 +261,18 @@
        :sub-plots
        (mapv
         (fn*
-         [p1__80845#]
-         (-> p1__80845# :plan :panels first :layers first :mark)))))))
-   v34_l219)))
+         [p1__11193#]
+         (-> p1__11193# :plan :panels first :layers first :mark)))))))
+   v37_l249)))
 
 
 (def
- v37_l243
+ v40_l273
  (-> measurements (pj/matrix [:height :weight :depth]) pj/lay-point))
 
 
 (deftest
- t38_l247
+ t41_l277
  (is
   ((fn
     [v]
@@ -251,16 +284,16 @@
        {:col {:x [:height :weight :depth]},
         :row {:y [:height :weight :depth]}})
       pj/lay-point)))
-   v37_l243)))
+   v40_l273)))
 
 
 (def
- v40_l257
+ v43_l287
  (-> measurements (pj/lay-point :height :weight) (pj/facet :species)))
 
 
 (deftest
- t41_l261
+ t44_l291
  (is
   ((fn
     [v]
@@ -272,18 +305,18 @@
       (apply = (map :y-domain panels))
       (< lo 1)
       (> hi 4))))
-   v40_l257)))
+   v43_l287)))
 
 
 (def
- v43_l283
+ v46_l313
  (pj/arrange
   [(pj/lay-point measurements :height :weight)
    (pj/lay-point measurements :depth :weight)]))
 
 
 (deftest
- t44_l286
+ t47_l316
  (is
   ((fn
     [v]
@@ -292,11 +325,11 @@
      (and
       (= 2 (:panels s))
       (= 2 (count (filter #{"weight"} (:texts s)))))))
-   v43_l283)))
+   v46_l313)))
 
 
 (def
- v46_l296
+ v49_l326
  (->
   (pj/arrange
    measurements
@@ -305,7 +338,7 @@
 
 
 (deftest
- t47_l300
+ t50_l330
  (is
   ((fn
     [v]
@@ -314,11 +347,11 @@
      (and
       (= 2 (:panels s))
       (= 1 (count (filter #{"weight"} (:texts s)))))))
-   v46_l296)))
+   v49_l326)))
 
 
 (def
- v49_l317
+ v52_l347
  (->
   (pj/arrange
    measurements
@@ -328,7 +361,7 @@
 
 
 (deftest
- t50_l322
+ t53_l352
  (is
   ((fn
     [v]
@@ -338,18 +371,18 @@
       [[:point] [:point :line]]
       (mapv
        (fn*
-        [p1__80846#]
-        (mapv :mark (-> p1__80846# :plan :panels first :layers)))
+        [p1__11194#]
+        (mapv :mark (-> p1__11194# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       {:panels 2, :points 8, :lines 1}
       (select-keys (pj/svg-summary v) [:panels :points :lines]))
      (= "" (with-out-str (pj/plan v)))))
-   v49_l317)))
+   v52_l347)))
 
 
 (def
- v52_l348
+ v55_l378
  (->
   (pj/arrange
    measurements
@@ -359,7 +392,7 @@
 
 
 (deftest
- t53_l353
+ t56_l383
  (is
   ((fn
     [v]
@@ -368,8 +401,8 @@
       [[:point :bar] [:point :bar]]
       (mapv
        (fn*
-        [p1__80847#]
-        (mapv :mark (-> p1__80847# :plan :panels first :layers)))
+        [p1__11195#]
+        (mapv :mark (-> p1__11195# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       2
@@ -377,11 +410,11 @@
        (re-seq
         #"Note: the layers of this pose share one panel"
         (with-out-str (pj/plan v)))))))
-   v52_l348)))
+   v55_l378)))
 
 
 (def
- v55_l369
+ v58_l399
  (->
   (pj/arrange
    measurements
@@ -391,7 +424,7 @@
 
 
 (deftest
- t56_l374
+ t59_l404
  (is
   ((fn
     [v]
@@ -400,17 +433,17 @@
       [[:point] [:point] [:bar]]
       (mapv
        (fn*
-        [p1__80848#]
-        (mapv :mark (-> p1__80848# :plan :panels first :layers)))
+        [p1__11196#]
+        (mapv :mark (-> p1__11196# :plan :panels first :layers)))
        (-> v pj/plan :sub-plots)))
      (=
       {:panels 3, :points 8, :polygons 3}
       (select-keys (pj/svg-summary v) [:panels :points :polygons]))))
-   v55_l369)))
+   v58_l399)))
 
 
 (def
- v58_l392
+ v61_l422
  (pj/arrange
   measurements
   [(->
@@ -420,18 +453,18 @@
 
 
 (deftest
- t59_l396
+ t62_l426
  (is
   ((fn
     [v]
     (=
      {:panels 2, :points 8, :lines 1}
      (select-keys (pj/svg-summary v) [:panels :points :lines])))
-   v58_l392)))
+   v61_l422)))
 
 
 (def
- v61_l403
+ v64_l433
  (->
   (pj/arrange
    measurements
@@ -440,7 +473,7 @@
 
 
 (deftest
- t62_l407
+ t65_l437
  (is
   ((fn
     [v]
@@ -448,14 +481,14 @@
      [[:line :point] [:line]]
      (mapv
       (fn*
-       [p1__80849#]
-       (mapv :mark (-> p1__80849# :plan :panels first :layers)))
+       [p1__11197#]
+       (mapv :mark (-> p1__11197# :plan :panels first :layers)))
       (-> v pj/plan :sub-plots))))
-   v61_l403)))
+   v64_l433)))
 
 
 (def
- v64_l431
+ v67_l461
  (->
   measurements
   (pj/pose {:x :height, :y :weight})
@@ -464,7 +497,7 @@
 
 
 (deftest
- t65_l437
+ t68_l467
  (is
   ((fn
     [v]
@@ -476,11 +509,11 @@
        (pj/pose {:x :height, :y :weight})
        pj/lay-point
        (pj/facet :species)))))
-   v64_l431)))
+   v67_l461)))
 
 
 (def
- v67_l446
+ v70_l476
  (->
   {"species" ["a" "a" "b" "b"], "height" [1 2 3 4], "weight" [1 3 2 4]}
   (pj/pose "height" "weight")
@@ -489,12 +522,12 @@
 
 
 (deftest
- t68_l452
- (is ((fn [v] (= 4 (:points (pj/svg-summary v)))) v67_l446)))
+ t71_l482
+ (is ((fn [v] (= 4 (:points (pj/svg-summary v)))) v70_l476)))
 
 
 (def
- v70_l459
+ v73_l489
  (->
   measurements
   (pj/pose {:x :height, :y :weight})
@@ -504,18 +537,18 @@
 
 
 (deftest
- t71_l466
+ t74_l496
  (is
   ((fn
     [v]
     (=
      {:panels 2, :lines 2}
      (select-keys (pj/svg-summary v) [:panels :lines])))
-   v70_l459)))
+   v73_l489)))
 
 
 (def
- v73_l481
+ v76_l511
  (->
   measurements
   (pj/pose {:x :height})
@@ -524,12 +557,12 @@
 
 
 (deftest
- t74_l486
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v73_l481)))
+ t77_l516
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v76_l511)))
 
 
 (def
- v76_l491
+ v79_l521
  (->
   measurements
   (pj/pose {:x :height})
@@ -539,7 +572,7 @@
 
 
 (deftest
- t77_l497
+ t80_l527
  (is
   ((fn
     [v]
@@ -553,11 +586,11 @@
         base
         (pj/facet :species)
         (pj/facet {:y [:weight :depth]}))))))
-   v76_l491)))
+   v79_l521)))
 
 
 (def
- v79_l511
+ v82_l541
  (->
   (pj/arrange
    [(pj/pose measurements :height :weight)
@@ -567,5 +600,5 @@
 
 
 (deftest
- t80_l516
- (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v79_l511)))
+ t83_l546
+ (is ((fn [v] (= 4 (:panels (pj/svg-summary v)))) v82_l541)))
